@@ -20,7 +20,7 @@ Point BLOCK_LETTERS_DB at your existing SQLite file **before first startup** to 
 
 The server stores salted scrypt verifiers, hashed session tokens and completed results in SQLite. The default database is ~/.block-letters/game.sqlite3. Set BLOCK_LETTERS_DB to an absolute file path on a private persistent disk before starting. Protect the database and its backups. Never place it under docs or commit it to Git. Login sessions expire after 12 hours. Browser credentials are held in memory. A reload requires sign-in. Only the last room code is saved per player in tab storage. Sign out on shared devices.
 
-Leaderboard ranks only completed online house-list games created with the Tournament preset by wins, then total final points, then highest game, then player name. A tie for first counts as a tie, not a win. Top 50 and your own row are shown. All other presets, including Custom set to 25 minutes, shared-device, incomplete and preview games are excluded. Older results remain in their previous tables and never enter the new house-list standings. The server calculates scores, binds seats to accounts and stores each result once. Rankings persist across restarts when the same disk is mounted. In-progress rooms are in memory. Rankings are intended for friendly games; collusion, multiple accounts and intentional acceptance of invalid words remain possible. Manual rulings are unranked.
+Leaderboard ranks only completed online house-list games created with the Tournament preset by wins, then total final points, then highest game, then player name. A tie for first counts as a tie, not a win. Only the top 10 players are displayed. All other presets, including Custom set to 25 minutes, shared-device, incomplete and preview games are excluded. Older results remain in their previous tables and never enter the new house-list standings. The server calculates scores, binds seats to accounts and stores each result once. Rankings persist across restarts when the same disk is mounted. In-progress rooms are in memory. Rankings are intended for friendly games; collusion, multiple accounts and intentional acceptance of invalid words remain possible. Manual rulings are unranked.
 
 ## Hosting
 
@@ -78,3 +78,6 @@ Run `python3 test.py` for HTTP and rule tests. For client logic, run `BLOCK_LETT
 ### Optional Cloudflare Workers Free backend (v3.7 beta candidate)
 
 See [CLOUDFLARE.md](CLOUDFLARE.md) for the separate serverless implementation, release gates, test instructions, free-tier assumptions and deployment settings. The original Docker/Python backend is unchanged. Do not configure a production frontend URL until the Cloudflare build and runtime tests succeed.
+
+## Solo play (Cloudflare)
+Easy is practice. Signed-in players may submit self-reported personal bests for completed Medium or Hard games. Only one best score per account and difficulty is stored, together with the opponent score and game speed. Each category displays the top 10. Solo play runs locally and sends no move history. The Python backend does not support shared solo rankings.
