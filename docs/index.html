@@ -272,9 +272,14 @@ const hosted=location.hostname.endsWith('.github.io')||location.protocol==='file
 // A preview uses the same line and bonus rules as the online referee.
 function face(c){return /^[a-z]$/.test(c)?'?':c}
 function preview(s,move){
- if(!move.length)return null
- const board=s.board.slice(), lines=new Map(), cells=move.map(m=>m[0])
- for(const [i,c] of move)board[i]=c
+ if(!Array.isArray(move)||!move.length||move.length>RACK_SIZE)return null
+ const board=s.board.slice(),lines=new Map(),cells=[]
+ for(const pair of move){
+  if(!Array.isArray(pair)||pair.length!==2)return null
+  const [i,c]=pair
+  if(!Number.isInteger(i)||i<0||i>=225||board[i]||typeof c!=='string'||!(/^[A-Za-z]$/).test(c))return null
+  board[i]=c;cells.push(i)
+ }
  function step(i,d){
   const j=i+d
   return j>=0&&j<225&&(Math.abs(d)===15||Math.floor(i/15)===Math.floor(j/15))?j:-1
@@ -420,9 +425,13 @@ function findBotMove(s,rack,lex,difficulty='medium'){
  return best
 }
 function botNeedsTurn(s){return !!(s?.solo&&!s.over&&(s.review?.eligible.includes(1)||s.turn===1&&!s.review))}
+function botDelay(s){
+ // A quick review, then a human-paced turn. Search stays entirely on-device.
+ return s.review?.eligible.includes(1)?750+Math.floor(Math.random()*500):4000+Math.floor(Math.random()*1001)
+}
 function scheduleBot(s){
  if(!botNeedsTurn(s)||botTimer!==null)return
- botTimer=setTimeout(()=>{botTimer=null;if(state===s&&botNeedsTurn(s))botAct(s)},450)
+ botTimer=setTimeout(()=>{botTimer=null;if(state===s&&botNeedsTurn(s))botAct(s)},botDelay(s))
 }
 function botAct(s){
  if(state!==s||!botNeedsTurn(s))return
@@ -492,6 +501,17 @@ function resolvePlay(s,valid,close=false){
 function localMove(action,extra){
  const s=state,bag=table.bag,rack=s.rack,p=s.players[s.turn],before=s.turn
  if(s.over)return
+ if(action==='play'){
+  const used=extra.move
+  if(!preview(s,used))return notify('Make one connected line.')
+  const remaining=rack.slice()
+  for(const [,c] of used){const k=remaining.indexOf(face(c));if(k<0)return notify('Check your rack letters.');remaining.splice(k,1)}
+ }
+ if(action==='swap'){
+  const used=extra.tiles,remaining=rack.slice()
+  if(!Array.isArray(used)||!used.length||used.length>rack.length||available(s)<7)return notify('Check the tiles available to swap.')
+  for(const c of used){const k=remaining.indexOf(c);if(k<0)return notify('Check your rack letters.');remaining.splice(k,1)}
+ }
  s.elapsed=elapsed(s);s.stamp=Date.now()
  if(expireLocal(s,s.elapsed))return
  if(s.ruling){
@@ -947,6 +967,26 @@ el('back').onclick=()=>{if(!busy&&(!state.local||state.over||confirm('Leave this
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);notify('Code copied')}catch{prompt('Room code',state.code)}}
 el('undo').onclick=()=>{clearDraft();render()}
 function draft(){return Object.entries(pending).map(([i,k])=>[+i,assigned[i]||state.rack[k]])}
+// Draft only along one continuous line. Existing letters may bridge new tiles.
+// The first tile is unrestricted so a player can start at either end of a word.
+// If a middle tile was recalled, allow filling its gap without discarding the rest.
+function canDraftAt(s,i,placed=pending){
+ if(!Number.isInteger(i)||i<0||i>=225||s.board[i]||Object.hasOwn(placed,i))return false
+ const cells=Object.keys(placed).map(Number)
+ if(!cells.length)return true
+ const all=[...cells,i].sort((a,b)=>a-b)
+ for(const d of [1,15]){
+  const fixed=d===1?x=>Math.floor(x/15):x=>x%15
+  if(all.some(x=>fixed(x)!==fixed(all[0])))continue
+  const first=all[0],last=all.at(-1),existing=new Set(cells)
+  let gap=false
+  for(let j=first;j<=last;j+=d)if(j!==i&&!existing.has(j)&&!s.board[j]){gap=true;break}
+  if(!gap)return true
+  // Repair holes created by recalling a middle tile; never extend a broken line.
+  if(i>Math.min(...cells)&&i<Math.max(...cells))return true
+ }
+ return false
+}
 el('play').onclick=()=>send('play',{move:draft()})
 el('pass').onclick=()=>{if(confirm('Pass this turn?'))return send('pass')}
 el('swap').onclick=()=>{
@@ -974,6 +1014,7 @@ function chooseBlank(i){
   const b=document.createElement('button')
   b.textContent=c
   b.onclick=()=>{
+   if(selected<0||!state||state.over||state.me!==state.turn||state.rack[selected]!=='?'||!canDraftAt(state,i)){el('wild').close();return}
    assigned[i]=c.toLowerCase();pending[i]=selected;selected=-1
    el('wild').close();render()
   }
@@ -1005,6 +1046,7 @@ function render(){
  let status=waiting?s.players.length+' of '+s.size+' seated':mine?(s.local?s.players[s.turn][0]+' to play':'Your turn'):s.players[s.turn][0]+' to play'
  if(s.over){const eligible=s.players.filter((_,i)=>i!==s.forfeit),high=Math.max(...eligible.map(p=>p[1])),w=eligible.filter(p=>p[1]===high);status=(Number.isInteger(s.forfeit)?s.players[s.forfeit][0]+' forfeited. ':'')+(w.length===1?'Winner · ':'Tie · ')+w.map(p=>p[0]).join(' & ')}
  if(s.review)status=s.ruling?'Manual ruling':s.review.closing?'Final review':status
+ if(s.solo&&!s.over&&!s.review&&s.turn===1)status='Computer is thinking…'
  el('status').textContent=status
  el('hint').textContent=s.ruling?'Waiting for the agreed ruling.':s.review?.closing?'The scores will be finalized after review.':s.review?'The next player can build while the challenge window is open.':waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':mine?(selected<0?'Tap a letter to start.':'Tap an empty square.'):'Waiting for your opponent.'
  el('bag').textContent=available(s)+' left · '+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
@@ -1026,15 +1068,16 @@ function render(){
  const b=tile('board',c,c?'tile '+(!v?'draft':s.last.includes(i)?'recent':''):'b'+s.bonus[i],()=>{
  if(!mine||v)return
  if(i in pending){selected=pending[i];delete pending[i];delete assigned[i]}
- else if(selected>=0&&s.rack[selected]==='?')return chooseBlank(i)
- else if(selected>=0){pending[i]=selected;selected=-1}
- else return notify('Choose a rack letter first.')
+ else if(selected<0)return notify('Choose a rack letter first.')
+ else if(!canDraftAt(s,i))return notify('Keep all new tiles in one connected row or column.')
+ else if(s.rack[selected]==='?')return chooseBlank(i)
+ else{pending[i]=selected;selected=-1}
  render()})
- if(!c&&selected>=0&&[i-15,i+15,i%15?i-1:-1,i%15<14?i+1:-1].some(j=>s.board[j]||j in pending))b.className+=' target'
+ if(!c&&mine&&selected>=0&&canDraftAt(s,i)&&(Object.keys(pending).length||[i-15,i+15,i%15?i-1:-1,i%15<14?i+1:-1].some(j=>s.board[j])||!s.board.some(Boolean)&&i===112))b.className+=' target'
  if(!c&&s.bonus[i])b.textContent=i===112?'★':s.bonus[i]
  b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c?c.toUpperCase()+' '+pts(s.values[face(c)]):s.bonus[i]||'empty'))
  })
- if(!s.solo||s.turn===0)s.rack.forEach((c,k)=>tile('rack',c,Object.values(pending).includes(k)?'used':selected===k?'selected':'',()=>{if(mine){selected=k===selected?-1:k;render()}}))
+ if(!s.solo||s.turn===0)s.rack.forEach((c,k)=>tile('rack',c,Object.values(pending).includes(k)?'used':selected===k?'selected':'',()=>{if(mine&&!Object.values(pending).includes(k)){selected=k===selected?-1:k;render()}}))
  el('undo').disabled=el('play').disabled=!mine||!Object.keys(pending).length
  el('play').disabled=!mine||!estimate
  if(s.review&&remainingReview(s)>0)updateReview()
