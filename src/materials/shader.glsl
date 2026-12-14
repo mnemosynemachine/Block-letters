@@ -37,7 +37,7 @@ uniform sampler2D uPhoto;
 uniform sampler2D uInlayPhoto; // optional 2x2 atlas of inlay stones: DL turquoise, TL black stone / DW mother-of-pearl, spare  // optional photographic or generated stone texture
 uniform vec4 uPhotoSurf;   // enabled, millimetres covered by one repeat, blend with the procedural stone, unused
 uniform vec2 uLight;
-uniform float uPersp;   // C: inset of the frame's far corners, CSS px (0 = flat)
+uniform float uPersp;   // C: inset of the far corners of the board frame or rack, CSS px (0 = flat)
 varying vec2 vUv;
 
 // ---- noise -----------------------------------------------------------------
@@ -480,6 +480,10 @@ void main(){
   if(p.x<fb)p.x=(p.x-x0)/(fb-x0)*fb;
   else if(p.x>uRes.x-fb)p.x=uRes.x-(uRes.x-p.x-x0)/(fb-x0)*fb;
   if(p.y<fb)p.y=(p.y-y0)/(fb-y0)*fb;}
+ if(uMode==1&&uPersp>0.){ // rack end posts lean in toward the back, like the board's sides; the tile bay is untouched
+  float ew=uRack.z,x0=uPersp*(1.-p.y/uRes.y);
+  if(p.x<ew)p.x=(p.x-x0)/(ew-x0)*ew;
+  else if(p.x>uRes.x-ew)p.x=uRes.x-(uRes.x-p.x-x0)/(ew-x0)*ew;}
  vec2 hs=uRes*.5;
  float e=.5/uK+.25;
  float h0=H(p);
