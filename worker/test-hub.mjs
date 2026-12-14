@@ -43,5 +43,15 @@ try{
  // Alarm must advance review with no polling; inject time only into the persisted test fixture.
  let p=await call({action:'create',size:2,speed:'tournament'},users[0].session);await call({action:'join',code:p.code},users[1].session);p=await call({action:'state',code:p.code},users[0].session);const active=await call({action:'state',code:p.code},users[p.turn].session);const rack=active.rack.map(c=>c==='?'?'a':c);const proposed=await call({action:'play',code:p.code,rev:p.rev,move:[[112,rack[0]],[113,rack[1]]]},users[p.turn].session);const g=service.hub.load(p.code);g.start-=61;g.review.deadline-=61;service.hub.save(p.code,g);await service.hub.alarm();const closed=await call({action:'state',code:p.code},users[0].session);assert(!closed.review);assert.equal(closed.rev,proposed.rev+1);
  const db=service.db;assert(!db.prepare('SELECT * FROM users').all().some(x=>x.verifier===pw||x.salt===pw));assert(!db.prepare('SELECT * FROM sessions').all().some(x=>users.some(u=>u.session===x.key)));db.prepare('UPDATE sessions SET expires=0 WHERE key=(SELECT key FROM sessions LIMIT 1)').run();
+ // A large enough fixture proves the exact ten-row limit on each leaderboard.
+ for(let i=0;i<12;i++){const id=100+i;db.prepare('INSERT INTO users(id,name,salt,verifier) VALUES(?,?,?,?)').run(id,'Fixture'+i,'fixture','fixture');
+  db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'medium',600+i,200,'standard');
+  db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'hard',500+i,200,'standard');
+  db.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run('fixture'+i,id,800+i,1,0)}
+ assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows.length,10);
+ assert.equal(service.hub.soloStandings({difficulty:'hard'}).rows.length,10);
+ assert.equal(service.hub.standings(1).rows.length,10);
+ assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows[0][2],611);
+ console.log('All three leaderboard categories enforce the top-ten limit.');
  console.log('HTTP/SQLite: origin, body bounds, auth, room/rack isolation, WebSocket subscription, rollback, concurrency, persistence, ranking, and scheduled review passed.');
 }finally{service.close();rmSync(dir,{recursive:true,force:true})}
