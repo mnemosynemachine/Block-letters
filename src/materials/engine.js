@@ -404,7 +404,7 @@ const MaterialThemes={
   rack:{mat:12,f1:'#a5ceb7',f2:'#d2e4d9'},
   // Image-assisted stone: used when this file exists, otherwise the procedural jadeite above. photoMM is the width one repeat covers.
   photo:'./textures/jade-surface.jpg',photoMM:220,
-  dl:'#3aa39b',tl:'#17181c',dw:'#ead3bd',tw:'#b4472c',inlayMetal:[0,0,0,0],
+  dl:'#45a9a2',tl:'#23272a',dw:'#ecd9c6',tw:'#a9432f',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
   font:"'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif",
@@ -479,7 +479,7 @@ const MaterialPaint=(()=>{
   const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
    pocket:[Math.max(.4,unit*.28),Math.max(.5,unit*.36),cell*.03,Math.max(.25,unit*.12)],engrave:Math.max(.5,unit*.45)}
   const labels=cx=>{
-   cx.font='700 '+(cell*(cell<34?.5:.43))+'px '+t.font;try{cx.letterSpacing=(cell*.03)+'px'}catch{}
+   cx.font='700 '+(cell*(t.inlaySet===3?(cell<34?.42:.35):(cell<34?.5:.43)))+'px '+t.font;try{cx.letterSpacing=(cell*.02)+'px'}catch{}
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
   const jobs={board:Materials.bake(['b2',pk,name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}

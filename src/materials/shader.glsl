@@ -118,6 +118,8 @@ float blossom(vec2 p,float r){ // five petals and a centre
  float pet=l-r*(.62+.38*abs(cos(a*2.5)));
  return pet;}
 
+// Mesoamerican inlays are set inside each square, leaving a polished jade margin around them.
+float inlayInset(){return uStyle.y>2.5&&uStyle.y<3.5?uUnit*1.7:uPocket.y*.6;}
 // ---- rack geometry -------------------------------------------------------------
 // The rack is drawn in front elevation, seen slightly from above. From the top:
 // a backrest leaning away with a rounded crest, the groove the tiles stand in,
@@ -186,7 +188,8 @@ float H(vec2 p){
  else if(g==1){float b=bonusAt(id);if(b>.5)h-=uPocket.x*.5*clamp(-dc/uPocket.y,0.,1.);}
  else if(g==2){h-=uPocket.x*clamp(-dc/uPocket.y,0.,1.);}
  else{h-=uPocket.x*(1.-clamp(-dc/uPocket.y,0.,1.));}
- if(dc<0.&&bonusAt(id)>.5){float e=txtSoft(p,.8/uK+.3);h-=uInkSurf.z*.8*smoothstep(.5,.85,e);}
+ if(dc<0.&&bonusAt(id)>.5){float e=txtSoft(p,.8/uK+.3);h-=uInkSurf.z*.8*smoothstep(.5,.85,e);
+  if(uStyle.y>2.5&&uStyle.y<3.5)h-=uUnit*.32*smoothstep(-.35,.35,-dc-inlayInset());}
  return h;}
 
 // ---- materials --------------------------------------------------------------
@@ -332,17 +335,29 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
   vec3 veinCol=b>3.5?vec3(.86,.8,.76):b>1.5?ia*.45:vec3(.42,.43,.45);
   c=mix(c,veinCol,clamp(v+patch*.5,0.,1.)*(b>3.5?.75:.55));rough=.09;coat=1.;}
  if(s==3&&im<.5){
-  if(b<1.5){ // turquoise with a dark spiderweb matrix
-   vec2 e=vedge(mm*.5+id*3.);float web=1.-smoothstep(.0,.07,e.x+(vnoise(mm*2.)-.5)*.05);
-   c=ia*(.85+.3*fbm3(mm*.2+id))*(1.-web*.7*step(.35,e.y))+vec3(.05,.08,.02)*web;rough=.3;coat=.5;}
-  else if(b<2.5){ // obsidian: black volcanic glass with a faint sheen band
-   float band=fbm(vec2(mm.x*.05+id.x,mm.y*.5+id.y));c=ia*(.6+.9*smoothstep(.45,.75,band));rough=.05;coat=1.;}
-  else if(b<3.5){ // shell
-   float lay=fbm(mm*.07+id*5.);float gl=.5+.5*sin((mm.x*.7+mm.y+lay*9.)*1.9);
-   c=mix(ia,vec3(.93,.72,.66),smoothstep(.35,.8,lay)*.55)*(.93+.09*gl);
-   c=mix(c,irid(lay*1.1+.05)*.9+.1,.045);rough=.22;coat=.85;}
-  else{ // spondylus: orange-red shell with fine growth lines
-   float gl=.5+.5*sin((mm.y+fbm3(mm*.1+id)*6.)*2.4);c=ia*(.82+.28*gl)*(1.+(fbm3(mm*.07+id)-.5)*.35);rough=.3;coat=.6;}}
+  vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5,lc=(p-c0)/uUnit; // millimetres from the centre of the square
+  if(b<1.5){ // turquoise mosaic: small fitted tesserae, each its own tone, set in dark mastic
+   vec2 tq=lc*.46+id*11.3;vec2 e=vedge(tq+vec2(fbm3(tq*.7),fbm3(tq*.7+3.))*.35);
+   float piece=h12(floor(tq+.5)+e.y*17.);
+   float joint=1.-smoothstep(.02,.09,e.x);
+   vec3 tA=ia*vec3(.86,1.02,1.08),tB=ia*vec3(1.08,1.04,.84);
+   c=mix(tA,tB,piece)*(.86+.24*h12(vec2(e.y,piece)))*(1.+(fbm3(mm*.6)-.5)*.18);
+   float mtx=(1.-smoothstep(0.,.05,vedge(mm*.9).x))*step(.82,piece);c=mix(c,vec3(.32,.27,.2),mtx*.6);
+   c=mix(c,vec3(.07,.09,.07),joint*.9);rough=mix(.24,.6,joint);coat=.6*(1.-joint);bump=-joint*.6+(1.-smoothstep(.0,.2,e.x))*.25;}
+  else if(b<2.5){ // obsidian: one polished piece of volcanic glass, smoky at the edges, with conchoidal ripples
+   float r=length(lc+vec2(3.,-2.)+vec2(fbm3(mm*.2),fbm3(mm*.2+4.))*2.);
+   float rip=.5+.5*sin(r*1.7+fbm(mm*.12)*5.);
+   float smoke=smoothstep(.55,.85,fbm(mm*.09+id));
+   c=ia*(.75+.35*rip)+vec3(.05,.06,.05)*smoke+vec3(.03,.035,.02)*smoothstep(.6,.9,fbm(mm*.3));
+   rough=.04;coat=1.;bump=(rip-.5)*.18;}
+  else if(b<3.5){ // conch shell: cream body, pink blush, fine growth lines and a trace of nacre
+   float lay=fbm(mm*.07+id*5.);float gl=.5+.5*sin((lc.x*.35+lc.y+lay*7.)*2.3);
+   c=mix(ia,vec3(.95,.76,.7),smoothstep(.35,.85,lay+lc.y*.02)*.5)*(.94+.07*gl);
+   c=mix(c,irid(lay*1.4+dot(n,V)*2.)*.85+.15,.06);rough=.2;coat=.9;bump=(gl-.5)*.1;}
+  else{ // spondylus: coral red shell with growth bands and a paler worn rim
+   float gl=.5+.5*sin((lc.y*1.1+fbm3(mm*.1+id)*5.)*1.6);
+   float rim=smoothstep(uGrid.w*.5/uUnit-4.,uGrid.w*.5/uUnit-1.5,max(abs(lc.x),abs(lc.y)));
+   c=ia*(.8+.32*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}}
  if(s==4&&im<.5){
   if(b<2.5){ // mother-of-pearl (DL) and abalone (TL): layered interference colour
    float ab=b<1.5?0.:1.;
@@ -519,10 +534,16 @@ void main(){
    if(g==2){albedo*=.9+.2*h12(id+uSurf.w);}
    if(g==3){albedo*=.97+.06*h12(id+uSurf.w);} // piece-to-piece tone
    float hg=(uGrid.z-uGrid.w)*.5;
-   bool inl=b>.5&&dc<-uPocket.y*.6;
+   bool set3=uStyle.y>2.5&&uStyle.y<3.5;
+   bool inl=b>.5&&dc<-inlayInset();
+   if(set3&&b>.5&&!inl){ // jade margin round the inlay: a dark mastic bedding line where it meets the stone
+    float bed=1.-smoothstep(0.,max(.45,uUnit*.28),-dc-inlayInset()+uUnit*.12);
+    float lip=smoothstep(uUnit*.5,uUnit*.1,-dc-inlayInset()+uUnit*.6)*(1.-bed);
+    albedo=mix(albedo,vec3(.06,.1,.08),bed*.85*smoothstep(-uUnit*.6,0.,-dc-inlayInset()));coat*=1.-bed;rough=mix(rough,.5,bed);
+    emit+=uB*lip*.06*sss;}
    if(inl){
     float ir,im,ic,ib;vec3 c=inlay(b,p,id,n,V,ir,im,ic,ib);
-    float fil=smoothstep(-uPocket.y-1.1,-uPocket.y-.25,dc)*(1.-smoothstep(-uPocket.y-.25,-uPocket.y+.2,dc));
+    float fil=set3?0.:smoothstep(-uPocket.y-1.1,-uPocket.y-.25,dc)*(1.-smoothstep(-uPocket.y-.25,-uPocket.y+.2,dc));
     float fmet=uFrameSurf.z;albedo=mix(c,fmet>.5?uM:c*.25,fil*.9);metal=max(im,fil*fmet);rough=mix(ir,.25,fil);coat=ic*(1.-fil);bump=ib;sss=0.;
     if(int(uStyle.y+.5)==1&&im<.5){ // gold-tooled line inside leather panels
      float tl=smoothstep(.5,.2,abs(-dc-uGrid.w*.13)/max(.5,uUnit*.16));albedo=mix(albedo,uM,tl*.8);metal=max(metal,tl*.8);}
