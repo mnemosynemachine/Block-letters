@@ -66,6 +66,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: caps
+      - run: pip install Pillow==11.2.1
       - name: Commit captures
         shell: bash
         run: |
@@ -78,9 +79,8 @@ jobs:
           for side in current jade-1 redesign-1 production; do
             [ -d ../caps/jade-$side ] || continue
             mkdir -p review/jade/$side
-            for f in ../caps/jade-$side/*.png; do
-              convert "$f" -quality 88 "review/jade/$side/$(basename "${f%.png}").jpg"
-            done
+            # Pillow instead of ImageMagick: the runner image has no convert.
+            python3 -c 'import sys,pathlib;from PIL import Image;[Image.open(f).convert("RGB").save(pathlib.Path(sys.argv[2])/(f.stem+".jpg"),quality=88) for f in sorted(pathlib.Path(sys.argv[1]).glob("*.png"))]' "../caps/jade-$side" "review/jade/$side"
           done
           echo "Captured from $GITHUB_SHA by .github/workflows/jade-review.yml" > review/jade/SOURCE.md
           git add review/jade
