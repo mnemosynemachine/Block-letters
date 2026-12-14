@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#26392e"/><g transform="translate(97 95) rotate(-8 93 93)"><rect y="9" width="186" height="186" rx="19" fill="#a99b7d"/><rect width="186" height="186" rx="19" fill="#f0e2be"/><text x="93" y="121" text-anchor="middle" font-family="Georgia,serif" font-size="112" font-weight="bold" fill="#26392e">T</text><text x="150" y="161" text-anchor="middle" font-family="sans-serif" font-size="25" font-weight="bold" fill="#26392e">1</text></g><g transform="translate(230 228) rotate(8 93 93)"><rect y="9" width="186" height="186" rx="19" fill="#a99b7d"/><rect width="186" height="186" rx="19" fill="#f0e2be"/><text x="93" y="121" text-anchor="middle" font-family="Georgia,serif" font-size="112" font-weight="bold" fill="#26392e">E</text><text x="150" y="161" text-anchor="middle" font-family="sans-serif" font-size="25" font-weight="bold" fill="#26392e">1</text></g><text x="294" y="190" font-family="Georgia,serif" font-weight="bold" font-size="76" fill="#e4be81">&amp;</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Tile &amp; Error</title>
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#31574f"/><stop offset="1" stop-color="#142e29"/></linearGradient>
+<linearGradient id="face" x2=".7" y2="1"><stop stop-color="#fffdf5"/><stop offset=".7" stop-color="#f0ece1"/><stop offset="1" stop-color="#e5dfd1"/></linearGradient>
+<linearGradient id="edge" x2="0" y2="1"><stop stop-color="#e4dfd4"/><stop offset="1" stop-color="#9b998a"/></linearGradient>
+<linearGradient id="green" x2="0" y2="1"><stop stop-color="#9cbda8"/><stop offset="1" stop-color="#507f69"/></linearGradient>
+<filter id="shadow" x="-.3" y="-.3" width="1.6" height="1.8"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#061a16" flood-opacity=".5"/></filter>
+</defs>
+<rect width="512" height="512" rx="105" fill="url(#bg)"/>
+<g filter="url(#shadow)">
+<g transform="translate(82 143)">
+<rect y="12" width="182" height="182" rx="23" fill="url(#edge)"/>
+<rect width="182" height="182" rx="23" fill="url(#face)" stroke="#d5d1c5" stroke-width="2"/>
+<rect x="3" y="3" width="176" height="176" rx="20" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>
+<path fill="#1c352f" d="M32 36h118l5 32h-6c-8-21-19-24-42-24h-5v94c0 9 4 12 18 13v6H62v-6c14-1 18-4 18-13V44h-5C52 44 41 47 33 68h-6z"/>
+</g>
+<g transform="translate(242 178) rotate(-11 91 91)">
+<rect y="13" width="182" height="182" rx="23" fill="url(#green)"/>
+<rect width="182" height="182" rx="23" fill="url(#face)" stroke="#d5d1c5" stroke-width="2"/>
+<rect x="3" y="3" width="176" height="176" rx="20" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>
+<path fill="#1c352f" d="M39 36h105l3 30h-6c-7-19-17-22-40-22H78v49h14c17 0 21-5 23-20h6v48h-6c-2-15-6-20-23-20H78v36c0 10 4 12 16 12h13c23 0 34-5 42-27l6 2-7 33H39v-6c14-1 18-4 18-13V55c0-9-4-12-18-13z"/>
+</g>
+</g></svg>
