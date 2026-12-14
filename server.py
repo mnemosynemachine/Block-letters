@@ -302,7 +302,7 @@ def act(g,data,me):
             maker=g['players'][r['actor']]
             g['board'],g['last'],maker['rack']=r['oldBoard'],r['oldLast'],r['oldRack']
             maker['score']-=r['score']
-            g['log'].insert(0,'Challenge upheld · Play withdrawn · '+maker['name']+' loses turn')
+            g['log'].insert(0,'Play withdrawn · Match ended · '+maker['name']+' loses turn')
         g.update(review=None,ruling=None,forfeit=me,endReason='resigned',over=True)
         g['ranked']=g.get('ranked',False) and g['size']==2 and any(' · Confirmed · ' in x for x in g['log'])
         settle(g)
@@ -513,6 +513,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(503,b'{"status":"unavailable"}')
         elif self.path.split('?')[0] in ('/SCOWL-LICENSE','/WORDNET-LICENSE','/BOT-VOCABULARY-LICENSE.txt','/bot-vocabulary.txt'):
             self.reply(200,(ROOT/'docs'/self.path.split('?')[0][1:]).read_bytes(),'text/plain; charset=utf-8')
+        elif self.path.split('?')[0] in ('/manifest.webmanifest','/sw.js','/icon.svg','/credits.html'):
+            name=self.path.split('?')[0][1:]
+            types={'manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript; charset=utf-8','icon.svg':'image/svg+xml','credits.html':'text/html; charset=utf-8'}
+            self.reply(200,(ROOT/'docs'/name).read_bytes(),types[name])
         elif self.path.split('?')[0]=='/Block-Letters-Words.txt':
             self.reply(200,HOUSE_DATA,'text/plain; charset=utf-8')
         else:
