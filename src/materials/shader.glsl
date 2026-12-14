@@ -217,8 +217,8 @@ float jadeFrameH(vec2 p,float dIn){
   vec2 c2=vec2(min(p.x,uRes.x-p.x),min(p.y,uRes.y-p.y))-w2*.5;
   float brd=abs(f.z-w2*.14);h-=hz*.35*smoothstep(w2*.035,w2*.01,brd)*step(0.,f.z);
   float r=length(c2);
-  h+=hz*.25*smoothstep(w2*.03,0.,abs(r-w2*.25)); // ring
-  h-=hz*.2*smoothstep(w2*.2,w2*.18,r);} // the shell disc sits a little below the ring
+  h+=hz*.25*smoothstep(w2*.03,0.,abs(r-w2*.29)); // ring
+  h-=hz*.2*smoothstep(w2*.23,w2*.21,r);} // the shell disc sits a little below the ring
  return h;}
 // Front sidewall, drawn as its own strip under the board (orthographic oblique view): rounded top arris, flat face, small foot.
 float apronH(vec2 p){
@@ -598,10 +598,10 @@ void main(){
     if(f.z>0.){
      vec2 c2=vec2(min(p.x,uRes.x-p.x),min(p.y,uRes.y-p.y))-uFrame.y*.5;float r=length(c2),w2=uFrame.y;
      albedo*=1.04;
-     float ring=smoothstep(w2*.045,w2*.03,abs(r-w2*.215));
+     float ring=smoothstep(w2*.04,w2*.025,abs(r-w2*.255));
      vec2 e2=vedge(mm*.6+5.);vec3 turq=uDL*(.85+.3*fbm3(mm*.3))*(1.-(1.-smoothstep(0.,.06,e2.x))*.5);
      albedo=mix(albedo,turq,ring);coat=mix(coat,.6,ring);sss*=1.-ring;
-     float disc=1.-smoothstep(w2*.17,w2*.185,r);
+     float disc=1.-smoothstep(w2*.2,w2*.215,r);
      float lay=fbm(mm*.5+3.);float crack=1.-smoothstep(0.,.05,vedge(mm*.35+2.).x);
      vec3 pearl=mix(vec3(.94,.93,.89),irid(lay*1.6+dot(n,V)*3.+r/w2*2.),.32)*(1.-crack*.18);
      albedo=mix(albedo,pearl,disc);metal*=1.-disc;coat=mix(coat,1.,disc);rough=mix(rough,.12,disc);sss*=1.-disc;
