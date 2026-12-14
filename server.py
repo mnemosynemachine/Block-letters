@@ -107,6 +107,7 @@ def play(g,p,move):
     check(any(new.issubset(line) for line in lines),'Use one straight, unbroken line.')
     words=[''.join(board[j] for j in line).upper() for line in sorted(lines)]
     score=0
+    word_scores={}
     for line in lines:
         total,multiplier=0,1
         for i in line:
@@ -114,6 +115,8 @@ def play(g,p,move):
             total+=values[face(board[i])]*{'DL':2,'TL':3}.get(premium,1)
             multiplier*={'DW':2,'TW':3}.get(premium,1)
         score+=total*multiplier
+        word_scores[line]=total*multiplier
+    g['lastWordScores']=[word_scores[line] for line in sorted(lines)]
     if len(new)==RACK_SIZE:
         score+=50
     p['score']+=score
@@ -223,6 +226,20 @@ def watch(store):
 def overtime(seconds,limit=1500):
     return 10*((max(0,int(seconds)-limit)+59)//60)
 
+def note_turn(g,actor,r=None):
+    if not g.get('stats'):
+        return
+    s=g['stats'][actor]
+    s['turns']+=1
+    if r is None:
+        return
+    s['plays']+=1
+    s['points']+=r.get('baseScore',r['score'])
+    s['bingos']+=int(r.get('bingo',False))
+    for word,n in zip(r['words'],r.get('wordScores',[])):
+        if n>s['bestWordPoints']:
+            s['bestWordPoints'],s['bestWord']=n,word
+
 def finish(g,actor,passed,score):
     ps=g['players']
     while True:
@@ -237,6 +254,7 @@ def finish(g,actor,passed,score):
         if not g['lost'][actor]:
             return
         g['lost'][actor]-=1
+        note_turn(g,actor)
         g['log'].insert(0,ps[actor]['name']+' · Turn forfeited')
         passed,score=False,0
 
@@ -249,6 +267,7 @@ def resolve(g,valid,close=False):
         g['board'],g['last'],player['rack']=r['oldBoard'],r['oldLast'],r['oldRack']
         player['score']-=r['score']
         g['review']=None
+        note_turn(g,actor)
         g['log'].insert(0,'Challenge upheld · Play withdrawn · '+player['name']+' loses turn')
         finish(g,actor,False,0)
         return
@@ -270,6 +289,7 @@ def resolve(g,valid,close=False):
         return
     g['review']=None
     deal(g,player)
+    note_turn(g,actor,r)
     g['log'].insert(0,player['name']+' · Confirmed · '+' + '.join(r['words'])+' · +₿'+str(r['score']))
     finish(g,actor,False,r['score'])
 
@@ -277,6 +297,17 @@ def act(g,data,me):
     action=data['action']
     p=g['players'][me]
     r=g['review']
+    if action=='resign':
+        if r:
+            maker=g['players'][r['actor']]
+            g['board'],g['last'],maker['rack']=r['oldBoard'],r['oldLast'],r['oldRack']
+            maker['score']-=r['score']
+            g['log'].insert(0,'Challenge upheld · Play withdrawn · '+maker['name']+' loses turn')
+        g.update(review=None,ruling=None,forfeit=me,endReason='resigned',over=True)
+        g['ranked']=g.get('ranked',False) and g['size']==2 and any(' · Confirmed · ' in x for x in g['log'])
+        settle(g)
+        g['log'].insert(0,p['name']+' · Resigned')
+        return
     if g['ruling']:
         check(action=='rule' and me==r['challenger'] and type(data.get('valid')) is bool,'Enter the agreed ruling.')
         resolve(g,data['valid'])
@@ -308,7 +339,7 @@ def act(g,data,me):
         review=dict(actor=me,oldRack=p['rack'],oldBoard=g['board'],oldLast=g['last'],
                     id=g['rev']+1,deadline=g['start']+60,eligible=[i for i in range(g['size']) if i!=me])
         words,points=play(g,p,data.get('move'))
-        review.update(words=words,score=points)
+        review.update(words=words,score=points,baseScore=points,bingo=len(g['last'])==RACK_SIZE,wordScores=g['lastWordScores'])
         g['review']=review
         set_next(g)
         g['log'].insert(0,p['name']+' · Proposed '+' + '.join(words)+' · +₿'+str(points))
@@ -329,6 +360,7 @@ def act(g,data,me):
             rng.shuffle(g['bag'])
             msg=f'Swapped {len(old)}'
         g['log'].insert(0,p['name']+' · '+msg)
+        note_turn(g,me)
         finish(g,me,action=='pass',0)
 
 def request(data,user,store):
@@ -366,7 +398,7 @@ def request(data,user,store):
             check(speed!='tournament' or dictionary=='BL','Ranked tournaments use the independent house list.')
             check(type(timed)==bool and policy in ('lose','free','five') and dictionary in ('NWL','BL'),'Invalid settings.')
             rooms[code]=dict(gameid=secrets.token_hex(16),size=size,timed=timed,speed=speed,limit=limit,policy=policy,dictionary=dictionary,ranked=speed=='tournament' and dictionary=='BL',lost=[0]*size,
-                             elapsed=[0]*size,review=None,ruling=None,board=board,bag=bag,players=[],turn=0,rev=0,last=[],skips=0,over=False,log=[],seen=now)
+                             elapsed=[0]*size,review=None,ruling=None,board=board,bag=bag,players=[],turn=0,rev=0,last=[],skips=0,over=False,stats=[dict(turns=0,plays=0,points=0,bingos=0,bestWord='',bestWordPoints=0) for _ in range(size)],log=[],seen=now)
         check(code in rooms,'Room unavailable. Check the code.')
         g=rooms[code]
         check(len(g['players'])<g['size'],'All seats are taken.')
@@ -388,7 +420,7 @@ def request(data,user,store):
     expired=expire(g,tick)
     if not expired and action not in ('create','join','state'):
         check(len(ps)==g['size'] and not g['over'],'Game is not active.')
-        check(me==g['turn'] or action in ('challenge','accept','rule'),'Wait for your turn.')
+        check(me==g['turn'] or action in ('challenge','accept','rule','resign'),'Wait for your turn.')
         target=g['review']
         if action in ('challenge','accept'):
             check(target and tick<target['deadline'],'Challenge window closed.')
@@ -410,7 +442,7 @@ def request(data,user,store):
         review.update(remaining=max(0,r['deadline']-time.monotonic()),challenger=r.get('challenger'))
     g['seen']=now
     del g['log'][200:]
-    return dict(ranked=g.get('ranked',False),edition=EDITION if g['dictionary']=='NWL' else 'BL1',speed=g['speed'],limit=g['limit'],forfeit=g.get('forfeit'),adjustments=g.get('adjustments',[]),size=g['size'],code=code,token=token,me=me,rack=p['rack'],bag=len(g['bag']),bonus=bonus,values=values,
+    return dict(ranked=g.get('ranked',False),edition=EDITION if g['dictionary']=='NWL' else 'BL1',speed=g['speed'],limit=g['limit'],forfeit=g.get('forfeit'),endReason=g.get('endReason'),stats=g.get('stats'),adjustments=g.get('adjustments',[]),size=g['size'],code=code,token=token,me=me,rack=p['rack'],bag=len(g['bag']),bonus=bonus,values=values,
                 players=[[s['name'],s['score']] for s in ps],strict=g['dictionary']=='BL' or g['dictionary'] in lexicons,
                 review=review,ruling=g['ruling'],elapsed=clock(g,time.monotonic()),fees=g.get('fees',[]),
                 policy=g['policy'],dictionary=g['dictionary'],timed=g['timed'],
@@ -500,7 +532,7 @@ class Handler(BaseHTTPRequestHandler):
             check(isinstance(data,dict),'Invalid request.')
             store=self.server.accounts
             action=data.get('action')
-            check(isinstance(action,str) and action in ('login','signup','logout','standings','profile','lists','create','join','state','accept','challenge','rule','play','swap','pass'),'Unknown action.')
+            check(isinstance(action,str) and action in ('login','signup','logout','standings','profile','lists','create','join','state','accept','challenge','rule','play','swap','pass','resign'),'Unknown action.')
             if action in ('login','signup'):
                 body=json.dumps(store.authenticate(data,self.client_address[0])).encode()
             elif action=='lists':
