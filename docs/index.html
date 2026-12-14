@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>₿ Block Letters · v4.0</title>
+<title>₿ Block Letters · v4.1</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#272526;font:16px system-ui,sans-serif}
 main{max-width:970px;margin:auto;padding:15px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -188,7 +188,7 @@ tr:first-child td:first-child{font-weight:800;color:#a33e00}
 @media(max-width:510px){.frame{--space:1px;--pad:4px}#board{border-radius:8px}#board .tile,#board .tile.ten{border-width:0;box-shadow:inset 0 -1px #a8865466}#board .tile.recent,#board .tile.draft{box-shadow:inset 0 0 0 1px #b77325}#rack{padding:7px 9px 10px;gap:5px}#activeTime{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#rack button{transition:none}}
 
-/* v4.0 — walnut frame, deep slate field and tactile ivory tiles. */
+/* v4.1 — walnut frame, deep slate field and tactile ivory tiles. */
 .frame{--space:3px;--pad:9px}
 #board{background:linear-gradient(135deg,#795537,#382a21 50%,#68472f);border:1px solid #92724d;border-radius:13px;box-shadow:0 5px 0 #32251d,0 13px 23px #33271935,inset 0 0 0 2px #b1956a50}
 #board button{background:#394d48;color:#eef0e8;border-radius:6%;box-shadow:inset 0 1px #ffffff15,inset 0 -1px #0003}
@@ -263,7 +263,7 @@ footer .releaseMark{display:block;color:#725b42;font-weight:800;margin-bottom:5p
 <label for="policy">If a challenge fails</label><select id="policy"><option value="lose">Challenger loses a turn</option><option value="free">No penalty</option><option value="five">Player gains ₿5 per word</option></select>
 <p>House rules check challenged words automatically. Ranked Tournament mode uses the independent house list.</p>
 <div id="import"><label for="wordFile">Private NWL2023 file · optional</label><input type="file" id="wordFile" accept=".txt,.json,text/plain,application/json"><p id="fileStatus"></p></div></details>
-<div id="soloOptions" hidden><label for="difficulty">Computer difficulty</label><select id="difficulty" style="width:100%;margin:6px 0 10px"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select><button class="primary" type="button" id="soloStart" style="width:100%">Play computer</button><button type="button" id="guestExit" hidden style="width:100%;margin-top:8px">Back to sign in</button></div><div id="localNames"><input id="p1" placeholder="Player 2" maxlength="18"><input id="p2" placeholder="Player 3" maxlength="18"><input id="p3" placeholder="Player 4" maxlength="18"><button class="primary" type="button" id="localStart">Draw for first turn</button></div>
+<div id="soloOptions" hidden><label for="difficulty">Computer difficulty</label><select id="difficulty" style="width:100%;margin:6px 0 10px"><option value="easy">Easy · everyday words</option><option value="medium" selected>Medium · casual player</option><option value="hard">Hard · skilled player</option><option value="computer">Computer · full dictionary</option></select><p id="difficultyNote" style="margin:0 0 10px;color:#655849"></p><button class="primary" type="button" id="soloStart" style="width:100%">Play computer</button><button type="button" id="guestExit" hidden style="width:100%;margin-top:8px">Back to sign in</button></div><div id="localNames"><input id="p1" placeholder="Player 2" maxlength="18"><input id="p2" placeholder="Player 3" maxlength="18"><input id="p3" placeholder="Player 4" maxlength="18"><button class="primary" type="button" id="localStart">Draw for first turn</button></div>
 <div id="internet"><p id="availability"></p><p id="missing" hidden>Online rooms need a connected server. Pass &amp; play is ready on this device.</p><div id="connected"><button style="width:100%" class="primary" value="create">Create a room</button><hr>
 <label for="code">Have an invite?</label><div class="row"><input id="code" placeholder="Room code" maxlength="8" style="text-transform:uppercase"><button value="join">Join</button></div>
 <button id="resume" type="button" hidden>Resume game</button></div></div></form></section>
@@ -283,7 +283,7 @@ footer .releaseMark{display:block;color:#725b42;font-weight:800;margin-bottom:5p
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Challenge the entire play once, or waive your own right with Accept. All words formed by that move are checked together. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker ₿5 per word formed in the challenged play, as selected by the host. Unranked games default to the independent ₿lock Letters list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap ⇄ to shuffle your rack. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores ₿0. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra ₿50.</p>
 <p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player has a total game clock, not a per-turn limit. Only the active player's clock runs. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium and Hard solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
-<div id="notice" role="alert"></div><footer><small class="releaseMark">v4.0 · Block Letters</small><small>Independent word list · <a href="./SCOWL-LICENSE">SCOWL © 2000–2026 Kevin Atkinson · UKACD © 1993–1999 J Ross Beresford</a> · <a href="./WORDNET-LICENSE">WordNet © 2006 Princeton University</a> · ENABLE public domain. Not affiliated with NASPA.</small></footer></main>
+<div id="notice" role="alert"></div><footer><small class="releaseMark">v4.1 · Block Letters</small><small>Independent word list · <a href="./SCOWL-LICENSE">SCOWL © 2000–2026 Kevin Atkinson · UKACD © 1993–1999 J Ross Beresford</a> · <a href="./WORDNET-LICENSE">WordNet © 2006 Princeton University</a> · ENABLE public domain. <a href="./BOT-VOCABULARY-LICENSE.txt">SUBTLEX-US opponent vocabulary &amp; attribution</a>. Not affiliated with NASPA.</small></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
 <script>
@@ -377,7 +377,13 @@ function opening(players,bag){
  }
  return {turn:pool[0],log}
 }
-let houseWords
+let houseWords,botRank=null
+const botProfiles={easy:{limit:4500,length:6,nodes:16000,ms:120,rarity:8},medium:{limit:12000,length:10,nodes:100000,ms:350,rarity:9},hard:{limit:30000,length:15,nodes:450000,ms:800,rarity:11},computer:{limit:Infinity,length:15,nodes:800000,ms:1000,rarity:0}}
+function parseBotVocabulary(raw){
+ const words=raw.split(/\r?\n/).filter(w=>w&&!w.startsWith("#"))
+ if(words.length!==30000||words.some(w=>!/^[A-Z]{2,15}$/.test(w))||new Set(words).size!==words.length)throw Error("Human opponent vocabulary unavailable or invalid.")
+ return new Map(words.map((w,i)=>[w,i+1]))
+}
 function parseHouse(raw){
  const entries=raw.split(/\r?\n/).filter(w=>w&&!w.startsWith('#'))
  if(!entries.length||entries.some(w=>!/^[A-Z]{2,15}$/.test(w)))throw Error('Invalid house list.')
@@ -393,6 +399,11 @@ async function checkHost(){
    if(!res.ok)throw Error('House list unavailable. Check the published docs folder.')
    houseWords=parseHouse(await res.text())
   }
+  if(soloMode&&el('difficulty').value!=='computer'&&!botRank){
+   const res=await fetch('./bot-vocabulary.txt',{cache:'force-cache'})
+   if(!res.ok)throw Error('Human opponent vocabulary unavailable. Retry or choose Computer.')
+   botRank=parseBotVocabulary(await res.text())
+  }
   startLocal()
  }catch(e){notify(e.message)}finally{busy=false}
 }
@@ -401,7 +412,7 @@ function startLocal(){
  const cfg=options()
  if(cfg.speed==='custom'&&(!Number.isInteger(cfg.minutes)||cfg.minutes<1||cfg.minutes>180))return notify('Choose 1–180 whole minutes.')
  const size=soloMode?2:+el('size').value
- const difficulty=['easy','medium','hard'].includes(el('difficulty').value)?el('difficulty').value:'medium'
+ const difficulty=Object.hasOwn(botProfiles,el('difficulty').value)?el('difficulty').value:'medium'
  const players=Array.from({length:size},(_,i)=>[soloMode&&i===1?'Computer':(i?el('p'+i):el('name')).value.trim()||'Player '+(i+1),0])
  const bag=mix(tileBag.slice()),{turn,log}=opening(players,bag)
  const file=cfg.dictionary==='NWL'?el('wordFile').files?.[0]:null
@@ -425,19 +436,38 @@ function handoff(){
  if(state.review)updateReview()
 }
 // Bounded dictionary-prefix search: only uses the computer rack, public board and house list.
-let botLex=null,botWords=[]
+let botLex=null,botRankCache=null,botLists=new Map()
+function botVocabulary(lex,difficulty){
+ const profile=botProfiles[difficulty]||botProfiles.medium
+ if(botLex!==lex||botRankCache!==botRank){botLex=lex;botRankCache=botRank;botLists.clear()}
+ if(!botLists.has(difficulty)){
+  const words=[...lex].filter(w=>difficulty==='computer'||(botRank?.get(w)??Infinity)<=profile.limit).sort()
+  botLists.set(difficulty,{words,known:new Set(words)})
+ }
+ return botLists.get(difficulty)
+}
+function botMoveRank(score,words,difficulty){
+ if(difficulty==='computer')return score
+ const profile=botProfiles[difficulty]||botProfiles.medium
+ // A large score does not automatically outweigh an unfamiliar word.
+ const rare=Math.max(...words.map(w=>Math.log1p((botRank?.get(w)??profile.limit)/100)/Math.log1p(profile.limit/100)))
+ const modest=difficulty==='easy'?Math.min(score,20)-Math.max(0,score-20)*.4:score
+ return modest-profile.rarity*rare
+}
 function findBotMove(s,rack,lex,difficulty='medium'){
- if(botLex!==lex){botLex=lex;botWords=[...lex].sort()}
- const cfg={easy:[6,16000,120],medium:[10,100000,350],hard:[15,450000,1000]}[difficulty]||[10,100000,350]
- const [maxLength,budget,ms]=cfg,deadline=Date.now()+ms,board=s.board,empty=!board.some(Boolean)
+ if(!Object.hasOwn(botProfiles,difficulty))difficulty='medium'
+ const {words:botWords,known}=botVocabulary(lex,difficulty)
+ if(!botWords.length)return null
+ const {length:maxLength,nodes:budget,ms}=botProfiles[difficulty],deadline=Date.now()+ms,board=s.board,empty=!board.some(Boolean)
  const counts={};for(const c of rack)counts[c]=(counts[c]||0)+1
  const step=(i,d)=>{const j=i+d;return j>=0&&j<225&&(Math.abs(d)===15||Math.floor(i/15)===Math.floor(j/15))?j:-1}
  const anchors=new Set();for(let i=0;i<225;i++)if(!board[i]&&(empty?i===112:[-15,-1,1,15].some(d=>board[step(i,d)])))anchors.add(i)
  let nodes=0,best=null,bestRank=-Infinity
  const stop=()=>nodes>=budget||Date.now()>=deadline
  function lower(key,lo,hi){while(lo<hi){const m=(lo+hi)>>>1;if(botWords[m]<key)lo=m+1;else hi=m}return lo}
- function consider(move){const result=preview(s,move);if(!result||!result.words.split(' + ').every(w=>lex.has(w)))return
-  const rank=difficulty==='easy'?Math.min(result.score,15)-Math.max(0,result.score-15)*.35:result.score
+ function consider(move){const result=preview(s,move);if(!result)return
+  const formed=result.words.split(' + ');if(!formed.every(w=>known.has(w)))return
+  const rank=botMoveRank(result.score,formed,difficulty)
   if(rank>bestRank){bestRank=rank;best={move:move.map(pair=>pair.slice()),score:result.score,words:result.words}}
  }
  for(const d of [1,15]){
@@ -446,7 +476,7 @@ function findBotMove(s,rack,lex,difficulty='medium'){
     if(!board[step(i,-d)])starts.set(i,Math.min(starts.get(i)??99,n))
     i=step(i,-d)
   }}
-  function allowed(i,c){let q=crossAllowed.get(i);if(!q){let pre='',post='',j=step(i,-cross);while(j>=0&&board[j]){pre=board[j].toUpperCase()+pre;j=step(j,-cross)}j=step(i,cross);while(j>=0&&board[j]){post+=board[j].toUpperCase();j=step(j,cross)}q=new Set([...('ABCDEFGHIJKLMNOPQRSTUVWXYZ')].filter(ch=>!pre&&!post||lex.has(pre+ch+post)));crossAllowed.set(i,q)}return q.has(c)}
+  function allowed(i,c){let q=crossAllowed.get(i);if(!q){let pre='',post='',j=step(i,-cross);while(j>=0&&board[j]){pre=board[j].toUpperCase()+pre;j=step(j,-cross)}j=step(i,cross);while(j>=0&&board[j]){post+=board[j].toUpperCase();j=step(j,cross)}q=new Set([...('ABCDEFGHIJKLMNOPQRSTUVWXYZ')].filter(ch=>!pre&&!post||known.has(pre+ch+post)));crossAllowed.set(i,q)}return q.has(c)}
   function walk(i,prefix,lo,hi,move,touch){
    if(stop())return;nodes++
    if(prefix.length>=2&&touch&&move.length&&botWords[lo]===prefix&&(i<0||!board[i]))consider(move)
@@ -458,7 +488,7 @@ function findBotMove(s,rack,lex,difficulty='medium'){
    if(move.length>=rack.length)return
    for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){if(stop())break;if(!counts[c]&&!counts['?']||!allowed(i,c))continue
     if(counts[c]){counts[c]--;extend(c,c);counts[c]++}
-    if(counts['?']&&(difficulty==='hard'||!counts[c])){counts['?']--;extend(c,c.toLowerCase());counts['?']++}
+    if(counts['?']&&(difficulty==='hard'||difficulty==='computer'||!counts[c])){counts['?']--;extend(c,c.toLowerCase());counts['?']++}
    }
   }
   for(const [start] of [...starts].sort((a,b)=>a[1]-b[1])){if(stop())break;walk(start,'',0,botWords.length,[],false)}
@@ -919,7 +949,9 @@ function speedOptions(){
  const custom=el('format').value==='custom'
  el('customBox').hidden=!custom
  el('minutes').disabled=!custom
- el('rankMode').textContent=soloMode?(el('difficulty').value==='easy'?'Practice · Easy':session?'Solo personal best · Medium or Hard':'Guest practice · Sign in to post scores'):!el('localNames').hidden?'Unranked · Shared device':el('format').value==='tournament'?'Ranked · House-list Tournament':'Unranked · Only online Tournament games count'
+ const difficulty=el('difficulty').value||'medium'
+ el('difficultyNote').textContent=({easy:'Familiar everyday words and straightforward moves.',medium:'A broader vocabulary with competent scoring.',hard:'Skilled human-style play, broader vocabulary and stronger tactics.',computer:'Full dictionary and strongest bounded search. No human-vocabulary restriction.'})[difficulty]||''
+ el('rankMode').textContent=soloMode?(difficulty==='easy'||difficulty==='computer'?'Practice · '+(difficulty==='easy'?'Easy':'Computer'):session?'Solo personal best · Medium or Hard':'Guest practice · Sign in to post scores'):!el('localNames').hidden?'Unranked · Shared device':el('format').value==='tournament'?'Ranked · House-list Tournament':'Unranked · Only online Tournament games count'
 }
 el('format').onchange=speedOptions
 el('difficulty').onchange=speedOptions
