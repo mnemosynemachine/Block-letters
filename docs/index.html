@@ -710,6 +710,24 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 #dragGhost:not(.blank){grid-template-rows:1fr .44em}
 #dragGhost sub{position:static;grid-row:2;align-self:start;font:800 .43em/1 system-ui,sans-serif;color:var(--pip);margin-top:-.06em;text-align:center}
 #dragGhost.blank{font-style:italic}
+/* Score and clock occupy independent visual columns; clock stays with its player. */
+#scores .row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;column-gap:14px;row-gap:2px;padding:8px 11px;min-width:0}
+#scores .row.timed{grid-template-rows:auto auto}
+#scores .playerName{grid-column:1;grid-row:1;min-width:0;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+#scores .row time{grid-column:1;grid-row:2;justify-self:start;align-self:center;margin:0;min-width:0;max-width:100%;font:600 11px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--sub);overflow-wrap:anywhere}
+#scores .row time::before{content:"◷";margin-inline-end:4px;font-weight:500}
+#scores .row time.soon,#scores .row time.late{padding:1px 3px}
+#scores .row time.soon{color:#ad4900}#scores .row time.late{color:#aa1826}
+#scores .row b{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;font-size:20px;line-height:1.15;min-width:2ch}
+#scores .row.timed b{grid-row:1 / span 2}
+#scores .row b:not(.final)::after{content:" pts";display:block;font:600 9px/1.1 system-ui,sans-serif;letter-spacing:.03em;color:var(--sub)}
+#scores .row b.final{font-size:12px;max-width:13ch;overflow-wrap:anywhere}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;column-gap:8px;row-gap:1px;padding:3px 6px;min-height:24px}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row.timed{grid-template-rows:auto auto;min-height:30px}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row time{grid-column:1;grid-row:2;font-size:9px;line-height:1.1;justify-self:start}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row b{grid-column:2;grid-row:1;font-size:13px}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row.timed b{grid-row:1 / span 2}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row b::after{display:none}
 </style>
 <main>
 <header><h1 aria-label="Tile &amp; Error">Tile <span class="brandAmp">&amp;</span> Error</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your profile"></button><span id="profileBadge" hidden aria-label="New requests"></span></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="players" aria-label="Player directory" title="Player directory" aria-haspopup="dialog" aria-controls="playerDirectory" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></button><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
@@ -2011,9 +2029,9 @@ function render(){
  el('bag').textContent=available(s)+(available(s)===1?' letter left · ':' letters left · ')+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
  for(const id of ['board','rack','scores'])el(id).replaceChildren()
  s.players.forEach(([name,score],i)=>{
- const d=document.createElement('div');d.className='row'+(i===s.turn&&!s.over?' active':'');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
+ const d=document.createElement('div');d.className='row'+(i===s.turn&&!s.over?' active':'')+(s.timed?' timed':'');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
  if(s.timed){const t=document.createElement('time');t.id='clock'+i;d.append(t)}
- const b=document.createElement('b')
+ const b=document.createElement('b');b.title='Score in points'
  if(s.over&&s.adjustments){
   b.className='final'
   const delta=s.adjustments[i]
