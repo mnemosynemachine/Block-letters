@@ -2,6 +2,24 @@
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {GameError,check,makeGame,join,expire,apply,view,nextDeadline} from './engine.mjs';
 const now=()=>Date.now()/1000;
+const scale=173.7178, tau=.5, initial=()=>({rating:1500,rd:350,vol:.06,games:0,updated:0,peak:1500});
+export function glicko(p,opponents,t){
+ const phi=Math.min(350,Math.sqrt(p.rd**2+scale**2*p.vol**2*Math.max(0,(t-p.updated)/86400)))/scale;
+ const mu=(p.rating-1500)/scale, w=1/opponents.length;
+ let info=0, residual=0;
+ for(const o of opponents){const rd=Math.min(350,Math.sqrt(o.rd**2+scale**2*o.vol**2*Math.max(0,(t-o.updated)/86400)))/scale;
+ const g=1/Math.sqrt(1+3*rd**2/Math.PI**2), e=1/(1+Math.exp(-g*(mu-(o.rating-1500)/scale)));
+ info+=w*g*g*e*(1-e);residual+=w*g*(o.actual-e);}
+ const v=1/info, delta=v*residual,a=Math.log(p.vol**2);
+ const f=x=>{const ex=Math.exp(x),d=phi**2+v+ex;return ex*(delta**2-phi**2-v-ex)/(2*d*d)-(x-a)/tau**2};
+ let A=a,B=delta**2>phi**2+v?Math.log(delta**2-phi**2-v):a-tau;
+ for(let k=2;f(B)<0&&delta**2<=phi**2+v&&k<100;k++)B=a-k*tau;
+ let fa=f(A),fb=f(B);
+ for(let k=0;k<100&&Math.abs(B-A)>1e-6;k++){const C=A+(A-B)*fa/(fb-fa),fc=f(C);if(fc*fb<=0){A=B;fa=fb}else fa/=2;B=C;fb=fc;}
+ const vol=Math.exp(A/2), star=Math.sqrt(phi**2+vol**2), next=1/Math.sqrt(1/star**2+info),rating=1500+scale*(mu+next**2*residual);
+ return {rating,rd:next*scale,vol,games:p.games+1,updated:t,peak:Math.max(p.peak,rating)};
+}
+const rankName=r=>['Novice','Apprentice','Intermediate','Advanced','Expert','Master','Grandmaster','Legend'][Math.max(0,Math.min(7,Math.floor((r-1000)/200)))];
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const derive=(password,salt)=>new Promise((ok,fail)=>scrypt(password,Buffer.from(salt,'hex'),32,{N:32768,r:8,p:3,maxmem:64*1024*1024},(e,k)=>e?fail(e):ok(k.toString('hex'))));
 const actions=new Set('login signup logout standings solo_standings solo_submit profile directory player_profile social friend_request friend_reply friend_remove invite_send invite_reply lists create join state accept challenge rule play swap pass resign'.split(' '));
@@ -34,7 +52,9 @@ export class Hub {
   this.sql.exec(`CREATE INDEX IF NOT EXISTS friendship_hi ON friendships(hi,lo)`);
   this.sql.exec(`CREATE TABLE IF NOT EXISTS invitations(code TEXT NOT NULL,sender INTEGER NOT NULL,recipient INTEGER NOT NULL,created REAL NOT NULL,PRIMARY KEY(code,recipient))`);
   this.sql.exec(`CREATE INDEX IF NOT EXISTS invite_recipient ON invitations(recipient,created)`);
-  this.sql.exec(`CREATE TABLE IF NOT EXISTS ratings(uid INTEGER PRIMARY KEY,rating REAL NOT NULL,games INTEGER NOT NULL)`);
+  this.sql.exec(`CREATE TABLE IF NOT EXISTS ratings_v2(uid INTEGER PRIMARY KEY,rating REAL NOT NULL,rd REAL NOT NULL,vol REAL NOT NULL,games INTEGER NOT NULL,updated REAL NOT NULL,peak REAL NOT NULL)`);
+  this.sql.exec(`CREATE TABLE IF NOT EXISTS rating_history(game TEXT NOT NULL,uid INTEGER NOT NULL,rating REAL NOT NULL,delta REAL NOT NULL,played REAL NOT NULL,PRIMARY KEY(game,uid))`);
+  this.sql.exec(`CREATE INDEX IF NOT EXISTS rating_history_user ON rating_history(uid,played)`);
  }
  rows(q,...v){return this.sql.exec(q,...v).toArray()}
  one(q,...v){return this.rows(q,...v)[0]}
@@ -52,7 +72,7 @@ export class Hub {
   const rows=this.rows(`WITH people AS (SELECT u.name,CASE WHEN f.accepted=1 THEN 0 ELSE 1 END grp,CASE WHEN f.accepted=1 THEN 'friend' WHEN f.requester=? THEN 'sent' WHEN f.requester IS NOT NULL THEN 'incoming' ELSE 'none' END relation FROM users u LEFT JOIN friendships f ON f.lo=MIN(u.id,?) AND f.hi=MAX(u.id,?) WHERE u.id!=? AND substr(u.name,1,length(?))=? COLLATE NOCASE) SELECT name,grp,relation FROM people WHERE grp>? OR (grp=? AND name COLLATE NOCASE>?) ORDER BY grp,name COLLATE NOCASE LIMIT 31`,uid,uid,uid,uid,q,q,after?.group??-1,after?.group??-1,after?.name??'');
   const page=rows.slice(0,30),last=page.at(-1);return {rows:page.map(({name,relation})=>({name,relation})),next:rows.length>30?{group:last.grp,name:last.name}:null}
  }
- publicProfile(data,uid){const p=data.name===undefined?this.one('SELECT id,name FROM users WHERE id=?',uid):this.target(data,uid),stats=this.one('SELECT COUNT(*) games,COALESCE(SUM(win),0) wins,COALESCE(SUM(tie),0) ties,COALESCE(SUM(score),0) points,MAX(score) best FROM results WHERE uid=?',p.id),rating=this.one('SELECT rating,games FROM ratings WHERE uid=?',p.id);return {name:p.name,relation:p.id===uid?'self':this.relation(uid,p.id),ranked:stats,rating:rating?Math.round(rating.rating):1000,ratedGames:rating?.games??0,solo:this.rows('SELECT difficulty,score,opponent FROM solo_bests WHERE uid=? ORDER BY difficulty',p.id)}}
+ publicProfile(data,uid){const p=data.name===undefined?this.one('SELECT id,name FROM users WHERE id=?',uid):this.target(data,uid),stats=this.one('SELECT COUNT(*) games,COALESCE(SUM(win),0) wins,COALESCE(SUM(tie),0) ties,COALESCE(SUM(score),0) points,MAX(score) best FROM results WHERE uid=?',p.id),rating=this.one('SELECT * FROM ratings_v2 WHERE uid=?',p.id);return {name:p.name,relation:p.id===uid?'self':this.relation(uid,p.id),ranked:stats,rating:Math.round(rating?.rating??1500),ratedGames:rating?.games??0,provisional:(rating?.games??0)<10,rank:rankName(rating?.rating??1500),peak:Math.round(rating?.peak??1500),ratingDeviation:Math.round(rating?.rd??350),history:this.rows('SELECT rating,delta,played FROM rating_history WHERE uid=? ORDER BY played DESC LIMIT 100',p.id).reverse(),solo:this.rows('SELECT difficulty,score,opponent FROM solo_bests WHERE uid=? ORDER BY difficulty',p.id)}}
  social(uid){
   const requests=this.rows(`SELECT u.name,CASE WHEN f.requester=? THEN 'sent' ELSE 'incoming' END relation FROM friendships f JOIN users u ON u.id=CASE WHEN f.lo=? THEN f.hi ELSE f.lo END WHERE (f.lo=? OR f.hi=?) AND f.accepted=0 ORDER BY f.created DESC LIMIT 200`,uid,uid,uid,uid);
   const invites=this.rows('SELECT i.code,u.name FROM invitations i JOIN users u ON u.id=i.sender JOIN rooms r ON r.code=i.code WHERE i.recipient=? AND r.over=0 AND r.seen>? AND i.created>? ORDER BY i.created DESC LIMIT 50',uid,now()-TTL,now()-TTL);return {requests,invites,notifications:this.notificationCount(uid)}
@@ -70,10 +90,13 @@ export class Hub {
    return {relation:this.relation(uid,p.id),notifications:this.notificationCount(uid)};
   })
  }
- updateRatings(g){const ps=g.players,old=ps.map(p=>this.one('SELECT rating,games FROM ratings WHERE uid=?',p.uid)||{rating:1000,games:0});const rank=i=>i===g.forfeit?-Infinity:ps[i].score;
-  ps.forEach((p,i)=>{let diff=0;for(let j=0;j<ps.length;j++)if(j!==i){const actual=rank(i)>rank(j)?1:rank(i)<rank(j)?0:.5,expected=1/(1+10**((old[j].rating-old[i].rating)/400));diff+=actual-expected}const k=old[i].games<10?40:24;this.sql.exec('INSERT INTO ratings VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET rating=excluded.rating,games=excluded.games',p.uid,Math.max(100,old[i].rating+k*diff/(ps.length-1)),old[i].games+1)})
+ updateRatings(g){const ps=g.players,t=now(),old=ps.map(p=>this.one('SELECT * FROM ratings_v2 WHERE uid=?',p.uid)||initial());const rank=i=>i===g.forfeit?-Infinity:ps[i].score;
+  ps.forEach((p,i)=>{const opponents=old.flatMap((o,j)=>i===j?[]:[{...o,actual:rank(i)>rank(j)?1:rank(i)<rank(j)?0:.5}]);const n=glicko(old[i],opponents,t);
+   this.sql.exec('INSERT INTO ratings_v2 VALUES(?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET rating=excluded.rating,rd=excluded.rd,vol=excluded.vol,games=excluded.games,updated=excluded.updated,peak=excluded.peak',p.uid,n.rating,n.rd,n.vol,n.games,n.updated,n.peak);
+   this.sql.exec('INSERT INTO rating_history VALUES(?,?,?,?,?)',g.gameid,p.uid,n.rating,n.rating-old[i].rating,t);
+  });
  }
- standings(uid){return {rows:this.rows(`WITH totals AS (SELECT uid,name,COUNT(*) games,SUM(win) wins,SUM(tie) ties,SUM(score) points,MAX(score) best FROM results JOIN users ON users.id=results.uid GROUP BY uid), ranked AS (SELECT ROW_NUMBER() OVER (ORDER BY wins DESC,points DESC,best DESC,name COLLATE NOCASE) place,* FROM totals) SELECT place,name,games,wins,ties,points,best FROM ranked WHERE place<=10 ORDER BY place`).map(r=>[r.place,r.name,r.games,r.wins,r.ties,r.points,r.best])}}
+ standings(uid){return {rows:this.rows(`WITH totals AS (SELECT results.uid,name,COUNT(*) games,SUM(win) wins,SUM(tie) ties,SUM(score) points,MAX(score) best FROM results JOIN users ON users.id=results.uid GROUP BY results.uid), ranked AS (SELECT ROW_NUMBER() OVER (ORDER BY r.rating DESC,r.rd ASC,name COLLATE NOCASE) place,totals.*,r.rating,r.games ratedGames FROM totals JOIN ratings_v2 r USING(uid)) SELECT * FROM ranked WHERE place<=10 ORDER BY place`).map(r=>[r.place,r.name,r.games,r.wins,r.ties,r.points,r.best,Math.round(r.rating),r.ratedGames<10]),ratingSystem:'Glicko-2'}}
  soloDifficulty(value){check(['medium','hard','computer'].includes(value),'Choose Medium, Hard or Computer.');return value}
  soloStandings(data){const difficulty=this.soloDifficulty(data.difficulty);return {rows:this.rows('SELECT users.name,solo_bests.score,solo_bests.opponent,solo_bests.speed FROM solo_bests JOIN users ON users.id=solo_bests.uid WHERE difficulty=? ORDER BY solo_bests.score DESC,solo_bests.uid LIMIT 10',difficulty).map((r,i)=>[i+1,r.name,r.score,r.opponent,r.speed]),selfReported:true}}
  soloSubmit(data,uid){const difficulty=this.soloDifficulty(data.difficulty),{score,opponent,speed}=data;check([score,opponent].every(n=>Number.isSafeInteger(n)&&n>=-5000&&n<=5000),'Invalid score.');check(['casual','blitz','rapid','standard','tournament','custom'].includes(speed),'Invalid game speed.');check(this.rate('solo:'+uid,8),'Too many score submissions.',429);return this.tx(()=>{this.sql.exec('INSERT INTO solo_bests(uid,difficulty,score,opponent,speed) VALUES(?,?,?,?,?) ON CONFLICT(uid,difficulty) DO UPDATE SET score=excluded.score,opponent=excluded.opponent,speed=excluded.speed WHERE excluded.score>solo_bests.score',uid,difficulty,score,opponent,speed);return {best:this.one('SELECT score FROM solo_bests WHERE uid=? AND difficulty=?',uid,difficulty).score,selfReported:true}})}
