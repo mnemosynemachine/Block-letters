@@ -10,12 +10,21 @@ jobs:
       CI: true
       WRANGLER_SEND_METRICS: false
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          persist-credentials: false
-      - name: Record checked-out revision
-        run: git rev-parse HEAD
+      - name: Fetch and verify exact commit (SHA-256 aware)
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${#GITHUB_SHA}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) echo "Unexpected Git object ID"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse --show-object-format HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
