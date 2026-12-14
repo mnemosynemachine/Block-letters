@@ -210,6 +210,25 @@ await y.get('play').onclick()
 assert.equal(y.state().review.words[0],'ATS')
 assert.equal(y.state().turn,(next+2)%4)
 console.log('Private shared-device challenge, draft preservation and off-turn forfeiture passed')
+{
+ const c=client();c.run("session='local-test';houseWords=new Set(['AT'])");c.get('size').value=2;c.get('format').value='casual';c.run('startLocal()');c.get('reveal').onclick()
+ c.run("state.board.fill('');state.board[112]='A';state.board[118]='T';state.board[97]='E';state.rack.splice(0,7,...'CATSE??');render()")
+ c.get('rack').children[0].onclick();c.get('board').children[111].onclick()
+ c.get('rack').children[1].onclick();c.get('board').children[119].onclick()
+ assert.equal(c.run('draft().length'),1);assert(!c.get('board').children[119].className.includes('target'))
+ c.get('board').children[96].onclick();assert.equal(c.run('draft().length'),2)
+ c.get('rack').children[2].onclick();c.get('board').children[113].onclick();assert.equal(c.run('draft().length'),2)
+ c.get('undo').onclick();c.get('rack').children[0].onclick();c.get('board').children[111].onclick()
+ c.get('rack').children[1].onclick();c.get('board').children[113].onclick();assert.equal(c.run('draft().length'),2)
+ c.get('rack').children[2].onclick();c.get('board').children[114].onclick();assert.equal(c.run('draft().length'),3)
+ c.get('board').children[113].onclick();assert.equal(c.run('draft().length'),2)
+ c.get('board').children[113].onclick();assert.equal(c.run('draft().length'),3)
+ assert(c.run('preview(state,draft())!==null'))
+ c.get('undo').onclick();const old=c.state().board.slice(),before=c.state().players.map(x=>x[1]).join(',')
+ await c.send('play',{move:[[111,'Z']]});assert.equal(c.state().board.join(''),old.join(''));assert.equal(c.state().players.map(x=>x[1]).join(','),before)
+ assert(c.run("preview(state,[[112,'X']])===null&&preview(state,[[111,'C'],[111,'A']])===null"))
+ console.log('Draft rejects distant and off-axis placements; legal bridges and recall repair work; invalid rack rejected.')
+}
 
 {
  const c=client();c.get('guestSolo').onclick();assert(c.get('auth').hidden);assert(!c.get('soloOptions').hidden)
@@ -231,7 +250,9 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  assert(!c.state().review);assert(!c.state().board[112]);assert(c.state().log.some(x=>x.includes('Challenge upheld')))
  c.get('back').onclick()
  assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
- console.log('Guest solo, difficulty search, hidden computer rack and automatic challenge passed')
+ assert(c.run("Array.from({length:20},()=>botDelay({})).every(n=>n>=4000&&n<=5000)"))
+ assert(c.run("Array.from({length:20},()=>botDelay({review:{eligible:[1]}})).every(n=>n>=750&&n<1250)"))
+ console.log('Guest solo, difficulty search, hidden computer rack, natural delay and automatic challenge passed')
 }
 {
  const c=client();c.run("session='rank-test';account='Tester';serverTransport='ws';soloMode=true;houseWords=new Set(['AT']);startLocal();clearTimeout(botTimer);botTimer=null;state.over=true;state.difficulty='medium';state.players[0][1]=350;state.players[1][1]=200;render()")
