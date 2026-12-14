@@ -38,6 +38,14 @@ try{
  assert.equal((await submit(0,'medium',350)).best,350);await submit(1,'medium',400);await submit(0,'hard',275);
  assert.deepEqual((await soloRanks('medium')).rows,[[1,'PlayerB',400,200,'standard'],[2,'PlayerA',350,200,'standard']]);assert.deepEqual((await soloRanks('hard')).rows,[[1,'PlayerA',275,200,'standard']]);
  assert.equal(service.db.prepare('SELECT COUNT(*) n FROM solo_bests').get().n,3);
+ assert.equal((await submit(0,'computer',510)).best,510);
+ assert.equal((await soloRanks('computer')).rows[0][2],510);
+ assert.equal((await soloRanks('medium')).rows.length,2);
+ // Exercise old schema migration using real SQLite, not an empty database.
+ service.db.exec("DROP INDEX solo_bests_rank; ALTER TABLE solo_bests RENAME TO tmp_solo; CREATE TABLE solo_bests(uid INTEGER NOT NULL,difficulty TEXT NOT NULL,score INTEGER NOT NULL,opponent INTEGER NOT NULL,speed TEXT NOT NULL,PRIMARY KEY(uid,difficulty),CHECK(difficulty IN ('medium','hard'))); INSERT INTO solo_bests SELECT * FROM tmp_solo WHERE difficulty!='computer'; DROP TABLE tmp_solo;");
+ service.close();service=makeHub(path);
+ assert.equal((await soloRanks('medium')).rows.length,2);assert.equal((await soloRanks('hard')).rows.length,1);
+ assert.equal((await submit(0,'computer',510)).best,510);
  service.close();service=makeHub(path);assert.equal((await soloRanks('hard')).rows[0][2],275);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);
  console.log('Separate solo personal bests: authentication, validation, idempotency, sorting, isolation and persistence passed.');
  // Alarm must advance review with no polling; inject time only into the persisted test fixture.
