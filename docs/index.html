@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tile &amp; Error · v4.5.0</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tile &amp; Error · v4.5.1</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#272526;font:16px system-ui,sans-serif}
 main{max-width:970px;margin:auto;padding:15px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -702,6 +702,14 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 @media(max-width:480px){main:has(#lobby:not([hidden]) #auth:not([hidden])) #lobby{padding:16px 12px 26px}.landingBrand{margin-bottom:26px;gap:12px}.landingBrand img{width:56px;height:56px}main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{padding:16px}}
 @media(orientation:landscape) and (max-height:580px){main:has(#lobby:not([hidden]) #auth:not([hidden])) #lobby{padding-block:8px 14px}.landingBrand{flex-direction:row;justify-content:center;gap:12px;margin-bottom:20px}.landingBrand img{width:42px;height:42px}.landingWordmark{font-size:34px}}
 
+
+/* Moving tiles retain material and points as they resize. */
+#board .tile.draft{touch-action:none;cursor:grab}
+:root[data-tile-drag=true] #board .tile.draft{cursor:grabbing}
+:root[data-board] #dragGhost{display:grid;place-items:center;line-height:1;letter-spacing:-.035em;font-weight:800;padding:0;box-shadow:var(--tile-shadow),0 5px 12px #0004}
+#dragGhost:not(.blank){grid-template-rows:1fr .44em}
+#dragGhost sub{position:static;grid-row:2;align-self:start;font:800 .43em/1 system-ui,sans-serif;color:var(--pip);margin-top:-.06em;text-align:center}
+#dragGhost.blank{font-style:italic}
 </style>
 <main>
 <header><h1 aria-label="Tile &amp; Error">Tile <span class="brandAmp">&amp;</span> Error</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your profile"></button><span id="profileBadge" hidden aria-label="New requests"></span></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="players" aria-label="Player directory" title="Player directory" aria-haspopup="dialog" aria-controls="playerDirectory" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></button><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
@@ -747,7 +755,7 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Challenge the entire play once, or waive your own right with Accept. All words formed by that move are checked together. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker 5 points per word formed in the challenged play, as selected by the host. Unranked games default to the independent Tile &amp; Error list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap Mix to shuffle your rack. Undo returns all unsubmitted letters to your rack; it does not undo a submitted move. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores 0 points. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra 50 points.</p>
 <p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player has a total game clock, not a per-turn limit. Only the active player's clock runs. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs 10 points, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium, Hard and Computer solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two unmarked blanks that can represent any letter. They always score 0 points. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
-<div id="notice" role="alert"></div><footer><div class="footerMeta"><small class="releaseMark">v4.5.0</small><span class="betaMark">Beta</span><span aria-hidden="true">·</span><a class="feedbackLink" href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20v4.5.0%20feedback">Feedback</a><span aria-hidden="true">·</span><a class="creditsLink" href="./credits.html">Dictionary credits &amp; licenses</a></div></footer></main>
+<div id="notice" role="alert"></div><footer><div class="footerMeta"><small class="releaseMark">v4.5.1</small><span class="betaMark">Beta</span><span aria-hidden="true">·</span><a class="feedbackLink" href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20v4.5.1%20feedback">Feedback</a><span aria-hidden="true">·</span><a class="creditsLink" href="./credits.html">Dictionary credits &amp; licenses</a></div></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
 <script>
@@ -1733,17 +1741,46 @@ el('rematch').onclick=()=>{
 let drag=null
 function canInteract(s){return s===state&&!busy&&!s.over&&!s.ruling&&!s.review?.closing&&!s.privateReview&&s.me===s.turn&&s.players.length===s.size}
 function endDrag(){
- drag=null;el('dragGhost').hidden=true
+ const d=drag;drag=null
+ if(d?.source)d.source.style.opacity=''
+ el('dragGhost').hidden=true
  document.documentElement?.setAttribute('data-tile-drag','false')
 }
-function bindDrag(b,s,k){
+// Interpolate by distance to real surfaces, independent of orientation.
+function dragScale(x,y,board,rack){
+ const distance=r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))
+ const b=distance(board),a=distance(rack),t=a+b?b/(a+b):0
+ return t*t*(3-2*t)
+}
+function dragGeometry(){
+ const rect=e=>e?.getBoundingClientRect?.()
+ const board=rect(el('board')),rack=rect(el('rack')),bt=rect(el('board').children[0]),rt=rect(el('rack').children[0])
+ if(!board?.width||!rack?.width||!bt?.width||!rt?.width)return null
+ return {board,rack,boardSize:bt.width,rackSize:rt.width}
+}
+function moveDragGhost(d,e){
+ const g=el('dragGhost'),m=d.geometry
+ const t=m?dragScale(e.clientX,e.clientY,m.board,m.rack):0
+ const size=m?m.boardSize+(m.rackSize-m.boardSize)*t:44
+ g.style.width=size+'px';g.style.height=size+'px'
+ g.style.fontSize=(size*(.65-.04*t))+'px'
+ g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
+ if(g.hidden){
+  const c=d.cell==null?d.s.rack[d.k]:assigned[d.cell]||d.s.rack[d.k],blank=face(c)==='?'
+  g.replaceChildren();g.textContent=c==='?'?'':c.toUpperCase()
+  g.className=blank?'blank':d.s.values[c]===10?'ten':''
+  if(!blank){const sub=document.createElement('sub');sub.textContent=String(d.s.values[c]);g.append(sub)}
+  g.hidden=false;d.source.style.opacity='0'
+ }
+}
+function bindDrag(b,s,k,cell=null){
  let suppressClick=false;const click=b.onclick
  b.onclick=e=>{if(suppressClick&&e?.detail!==0){suppressClick=false;return}click()}
  b.onselectstart=b.ondragstart=b.oncontextmenu=e=>{e.preventDefault();return false}
  b.onpointerdown=e=>{
-  if(!canInteract(s)||Object.values(pending).includes(k)||e.button>0||e.isPrimary===false||drag)return
+  if(!canInteract(s)||(cell==null?Object.values(pending).includes(k):pending[cell]!==k)||e.button>0||e.isPrimary===false||drag)return
   e.preventDefault();suppressClick=false
-  drag={s,k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+  drag={s,k,cell,source:b,geometry:dragGeometry(),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
   document.documentElement?.setAttribute('data-tile-drag','true')
   document.getSelection?.()?.removeAllRanges()
   b.setPointerCapture?.(e.pointerId)
@@ -1752,16 +1789,26 @@ function bindDrag(b,s,k){
   if(!drag||drag.id!==e.pointerId)return
   e.preventDefault()
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true
-  if(!drag.moved)return
-  const g=el('dragGhost');g.hidden=false;g.textContent=s.rack[k]==='?'?'':s.rack[k];g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
+  if(drag.moved)moveDragGhost(drag,e)
  }
  b.onpointerup=e=>{
   const d=drag;if(!d||d.id!==e.pointerId)return
   e.preventDefault();endDrag();suppressClick=true
   if(!canInteract(s))return
   if(!d.moved){click();return}
-  const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-cell]')
-  const i=target?Number(target.getAttribute('data-cell')):-1
+  const hit=document.elementFromPoint?.(e.clientX,e.clientY),target=hit?.closest?.('[data-cell]'),raw=target?.getAttribute('data-cell')
+  const i=raw!=null&&raw!==''?Number(raw):-1
+  const rackHit=hit?.closest?.('#rack')===el('rack')
+  if(d.cell!=null){
+   if(rackHit){delete pending[d.cell];delete assigned[d.cell];selected=-1;render();return}
+   if(i===d.cell)return
+   const remaining={...pending};delete remaining[d.cell]
+   if(!canDraftAt(s,i,remaining))return notify('Choose a connected empty square or return to the rack.')
+   const letter=assigned[d.cell];delete pending[d.cell];delete assigned[d.cell]
+   pending[i]=k;if(letter)assigned[i]=letter
+   selected=-1;render();return
+  }
+  if(rackHit)return
   if(!canDraftAt(s,i))return notify('Choose a connected empty square.')
   selected=k;if(s.rack[k]==='?')return chooseBlank(i)
   pending[i]=k;selected=-1;render()
@@ -1987,6 +2034,7 @@ function render(){
  if(v&&prior&&!prior[i])b.className+=' arrived'
  if(!c&&s.bonus[i])b.textContent=i===112?'★':s.bonus[i]
  b.setAttribute('data-cell',String(i))
+ if(mine&&!v&&i in pending)bindDrag(b,s,pending[i],i)
  b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c?(c==='?'?'blank tile':face(c)==='?'?c.toUpperCase()+' assigned blank':c.toUpperCase()+' '+s.values[face(c)]+' points'):s.bonus[i]||'empty'))
  })
  if(!s.solo||s.turn===0)s.rack.forEach((c,k)=>{const b=tile('rack',c,Object.values(pending).includes(k)?'used':selected===k?'selected':'',()=>{if(mine&&!Object.values(pending).includes(k)){selected=k===selected?-1:k;render()}});if(mine)bindDrag(b,s,k)})
