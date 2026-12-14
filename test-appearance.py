@@ -334,19 +334,21 @@ with sync_playwright() as p:
         check_actions()
         page.screenshot(path=str(out/(engine.name+"-focus-phone.png")))
         snapshot=page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")
-        for w,h in [(844,390),(1180,820),(1366,1024)]:
+        for w,h in [(844,390),(850,1100),(1180,820),(1366,1024)]:
             page.set_viewport_size({"width":w,"height":h})
             check_visible_focus(page)
             board=page.locator("#board").bounding_box()
-            assert board["width"]>=min(h-24,w-max(188,min(320,w*.22))-40)-3, (w,h,board)
+            assert board["width"]>=min(w-20,max(160,(h-140)*.875))-3, (w,h,board)
             assert board["y"]>=0,board
             scores=page.locator("#scores").bounding_box()
             rack=page.locator("#rack").bounding_box()
             close=page.locator("#focusToggle").bounding_box()
             assert abs(board["width"]-board["height"])<2, board
-            assert board["x"]+board["width"]<=scores["x"]+1, (board,scores)
-            assert board["x"]+board["width"]<=rack["x"]+1, (board,rack)
-            assert close["x"]>=scores["x"]+scores["width"]-1, (scores,close)
+            assert board["y"]+board["height"]<=scores["y"]+1, (board,scores)
+            assert scores["y"]+scores["height"]<=rack["y"]+1, (scores,rack)
+            assert abs(board["width"]-rack["width"])<1, (board,rack)
+            assert abs(board["x"]-rack["x"])<1, (board,rack)
+            assert close["y"]+close["height"]<=board["y"]+1, (close,board)
             assert board["y"]+board["height"]<=h+1, (board,h)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")==snapshot
