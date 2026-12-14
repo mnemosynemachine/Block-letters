@@ -4248,7 +4248,7 @@ const MaterialPaint=(()=>{
     const v=blank?null:vals[ch]??vals[ch.toLowerCase()]
     // The value sits right-aligned in the lower corner; a wide letter (Q, W, M, Z) shrinks until it stands clear of it.
     let dl=ts*.92
-    if(v!=null){cx.font='700 '+(ts*(v>9?.19:.26))+'px '+t.font;const dw=cx.measureText(String(v)).width;dl=ts*.91-dw;cx.fillText(String(v),x+ts*.91-dw/2,y+ts*.84)}
+    if(v!=null){cx.font='700 '+(ts*(v>9?.22:.29))+'px '+t.font;const dw=cx.measureText(String(v)).width;dl=ts*.915-dw;cx.fillText(String(v),x+ts*.915-dw/2,y+ts*.86)}
     const c=ts*(blank?.5:.45);let fs=ts*.6;cx.font=(blank?'italic 600 ':'700 ')+fs+'px '+t.font
     const half=cx.measureText(ch).width/2,room=dl-ts*.025-c
     if(!blank&&half>room){fs*=Math.max(.78,room/half);cx.font='700 '+fs+'px '+t.font}
