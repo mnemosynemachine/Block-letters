@@ -334,7 +334,7 @@ function draw2(mode,w,h,k,t,geo,text){
  return strips(W,Hh)
 }
 // Draw in horizontal bands and yield between them, so a slow (software) GPU does not freeze the page for seconds.
-// Band height adapts to about 40 ms per band; a fast GPU ends up drawing the whole image in one or two bands.
+// Band height adapts to about 24 ms per band; a fast GPU ends up drawing the whole image in one or two bands.
 const px1=new Uint8Array(4)
 async function strips(W,Hh){
  gl.enable(gl.SCISSOR_TEST)
@@ -346,7 +346,7 @@ async function strips(W,Hh){
    gl.readPixels(0,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1) // waits for this band to finish
    y+=n;if(y>=Hh)break
    const dt=performance.now()-t0
-   rows=Math.max(8,Math.min(Hh,Math.round(n*Math.min(4,40/Math.max(1,dt)))))
+   rows=Math.max(8,Math.min(Hh,Math.round(n*Math.min(4,24/Math.max(1,dt)))))
    if(dt>12)await new Promise(r=>setTimeout(r,0))
    if(!gl)throw new Error('context lost')
   }
