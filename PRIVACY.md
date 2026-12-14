@@ -7,3 +7,5 @@ For the optional Cloudflare backend, Cloudflare hosts account verifiers, hashed 
 Signed-in players may choose to post their solo personal best. The Cloudflare backend stores at most one score per account and difficulty (Medium or Hard), with the computer's score and game speed. Top-ten public standings show the player's handle and those score fields. Guest solo play sends no game results or move history.
 
 Solo autosave keeps one unfinished match on the browser/device, including the board, both racks, bag, scores and clock/review state. No password or session token is saved. A new game replaces the saved game after confirmation; finishing removes it. Clear browser site data to remove the local save. Other people with access to the browser profile may inspect local storage. No server sync is performed.
+
+Computer solo scores use the same one-best-per-difficulty storage as Medium/Hard. Appearance preferences and aggregate personal statistics are stored on the device, not synced. Offline cache contains public static assets only, never account responses or tokens. Clear site data to remove local preferences, statistics and cache.
