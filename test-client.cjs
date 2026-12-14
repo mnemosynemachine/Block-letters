@@ -132,7 +132,7 @@ for(const policy of ['lose','five','free']){
  x.run("state.rack.splice(0,7,...'ATHELLO');state.elapsed[state.turn]=1561")
  await x.send('play',{move:[[112,'A'],[113,'T']]})
  x.get('reveal').onclick()
- x.get('chooseWords').children[0].onclick()
+ assert(!x.get('challenge').disabled)
  await x.get('challenge').onclick()
  assert(x.state().ruling)
  await x.get('invalid').onclick()
@@ -193,7 +193,7 @@ assert(y.get('rack').hidden)
 const next=y.state().turn
 const third=(next+1)%4
 y.get('challenger').value=String(third)
-y.get('chooseWords').children[0].onclick()
+assert(!y.get('challenge').disabled)
 await y.get('challenge').onclick()
 assert.equal(y.state().review.challenger,third)
 await y.get('valid').onclick()
@@ -210,6 +210,18 @@ await y.get('play').onclick()
 assert.equal(y.state().review.words[0],'ATS')
 assert.equal(y.state().turn,(next+2)%4)
 console.log('Private shared-device challenge, draft preservation and off-turn forfeiture passed')
+{
+ const c=client();c.run("session='local-test';houseWords=new Set(['AT'])");c.get('size').value=2;c.get('dictionary').value='BL';c.get('format').value='casual';c.run('startLocal()');c.get('reveal').onclick()
+ c.run("state.board.fill('');state.board[15]='A';state.board[1]='X';state.rack.splice(0,7,...'ATHELLO');render()")
+ await c.send('play',{move:[[16,'T']]});assert.equal(c.state().review.words.length,2);c.get('reveal').onclick();assert(!c.get('challenge').disabled)
+ await c.get('challenge').onclick();assert.equal(c.state().board[16],'');assert.equal(c.state().players.reduce((n,p)=>n+p[1],0),0)
+ const rows=c.run('historyRows(state.log)');assert.equal(rows.filter(r=>r.kind==='withdrawn').length,1);assert.equal(rows.filter(r=>r.kind==='pending').length,0)
+ assert(rows.some(r=>r.status==='Challenge'))
+ const h=c.run("historyRows(['Player · Confirmed AT · +₿4','Player · Proposed AT · +₿4','Opening draw · Player A'])")
+ assert.equal(h.length,2);assert.equal(h[0].kind,'confirmed');assert.equal(h[0].score,'+₿4')
+ c.run("render()");assert(c.get('log').children.some(r=>r.className.includes('withdrawn')))
+ console.log('One-tap multiword challenge and consolidated move history passed')
+}
 {
  const c=client();c.run("session='local-test';houseWords=new Set(['AT'])");c.get('size').value=2;c.get('format').value='casual';c.run('startLocal()');c.get('reveal').onclick()
  c.run("state.board.fill('');state.board[112]='A';state.board[118]='T';state.board[97]='E';state.rack.splice(0,7,...'CATSE??');render()")
@@ -250,8 +262,8 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  assert(!c.state().review);assert(!c.state().board[112]);assert(c.state().log.some(x=>x.includes('Challenge upheld')))
  c.get('back').onclick()
  assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
- assert(c.run("Array.from({length:20},()=>botDelay({})).every(n=>n>=4000&&n<=5000)"))
- assert(c.run("Array.from({length:20},()=>botDelay({review:{eligible:[1]}})).every(n=>n>=750&&n<1250)"))
+ assert(c.run("Array.from({length:20},()=>botDelay({})).every(n=>n>=1400&&n<=1800)"))
+ assert(c.run("Array.from({length:20},()=>botDelay({review:{eligible:[1]}})).every(n=>n>=400&&n<=650)"))
  console.log('Guest solo, difficulty search, hidden computer rack, natural delay and automatic challenge passed')
 }
 {
