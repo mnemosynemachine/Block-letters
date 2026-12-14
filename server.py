@@ -513,9 +513,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(503,b'{"status":"unavailable"}')
         elif self.path.split('?')[0] in ('/SCOWL-LICENSE','/WORDNET-LICENSE','/BOT-VOCABULARY-LICENSE.txt','/bot-vocabulary.txt'):
             self.reply(200,(ROOT/'docs'/self.path.split('?')[0][1:]).read_bytes(),'text/plain; charset=utf-8')
-        elif self.path.split('?')[0] in ('/manifest.webmanifest','/sw.js','/icon.svg','/credits.html'):
+        elif self.path.split('?')[0] in ('/manifest.webmanifest','/sw.js','/icon.svg','/credits.html','/material-marble.svg','/material-black-marble.svg','/material-wood.svg','/material-felt.svg'):
             name=self.path.split('?')[0][1:]
-            types={'manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript; charset=utf-8','icon.svg':'image/svg+xml','credits.html':'text/html; charset=utf-8'}
+            types={'manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript; charset=utf-8','icon.svg':'image/svg+xml','credits.html':'text/html; charset=utf-8','material-marble.svg':'image/svg+xml','material-black-marble.svg':'image/svg+xml','material-wood.svg':'image/svg+xml','material-felt.svg':'image/svg+xml'}
             self.reply(200,(ROOT/'docs'/name).read_bytes(),types[name])
         elif self.path.split('?')[0]=='/Block-Letters-Words.txt':
             self.reply(200,HOUSE_DATA,'text/plain; charset=utf-8')
