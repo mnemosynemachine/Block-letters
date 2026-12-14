@@ -93,3 +93,6 @@ Solo games save one unfinished game locally in browser storage. Resume preserves
 
 ## v4.3
 One category selector covers online Tournament and solo Medium, Hard and Computer Top 10 standings. Old SQLite scores migrate without deletion. Touch or mouse drag placement complements tap placement. Rematches retain settings and use a fresh bag; online players join the new room. Resigning ends the match and rolls back a pending play; group resignations are unranked. Fixed-size game counters track points per turn, best word and bingos. Personal totals are local to the browser with bounded recent-game deduplication. Page appearance supports Auto/Light/Dark, independent of board theme. Installable web app caches public assets only; no new sounds. Dictionary credits are linked in the footer. Older tournament lexicons are not bundled without redistribution permission.
+
+## Version display and board finishes
+The footer displays only the semantic version (for example `v4.3.3`); never append patch labels. Board-material settings appear only inside a match; page appearance is available everywhere. Local CC0 material textures are credited in `docs/credits.html`.
