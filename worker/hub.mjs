@@ -4,7 +4,7 @@ import {GameError,check,makeGame,join,expire,apply,view,nextDeadline} from './en
 const now=()=>Date.now()/1000;
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const derive=(password,salt)=>new Promise((ok,fail)=>scrypt(password,Buffer.from(salt,'hex'),32,{N:32768,r:8,p:3,maxmem:64*1024*1024},(e,k)=>e?fail(e):ok(k.toString('hex'))));
-const actions=new Set('login signup logout standings solo_standings solo_submit profile lists create join state accept challenge rule play swap pass'.split(' '));
+const actions=new Set('login signup logout standings solo_standings solo_submit profile lists create join state accept challenge rule play swap pass resign'.split(' '));
 const SESSION=43200,TTL=86400,ROOM_LIMIT=12,MAX_ROOMS=1000,MAX_SOCKETS=128;
 export function allowed(req,env){const origin=req.headers.get('Origin');return !origin||origin===env.CLIENT_ORIGIN||origin===new URL(req.url).origin}
 export function reply(req,env,status,data){const h=new Headers({'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Max-Age':'600','Vary':'Origin'});const origin=req.headers.get('Origin');if(origin&&allowed(req,env))h.set('Access-Control-Allow-Origin',origin);return new Response(status===204?null:JSON.stringify(data),{status,headers:h})}
