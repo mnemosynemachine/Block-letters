@@ -2161,7 +2161,7 @@ function render(){
  if(s.over){const eligible=s.players.filter((_,i)=>i!==s.forfeit),high=Math.max(...eligible.map(p=>p[1])),w=eligible.filter(p=>p[1]===high);status=(Number.isInteger(s.forfeit)?s.players[s.forfeit][0]+(s.endReason==='resigned'?' resigned. ':' forfeited. '):'')+(w.length===1?'Winner · ':'Tie · ')+w.map(p=>p[0]).join(' & ')}
  el('status').textContent=status;el('status').hidden=!status
  el('hint').textContent=waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':''
- const bagCount=available(s),limit=s.speed==='tournament'?6:2*s.size,nearEnd=!waiting&&!s.over&&s.skips>=Math.max(1,limit-2);
+ const bagCount=available(s),limit=s.speed==='tournament'?6:2*s.size,nearEnd=!waiting&&!s.over&&s.skips>=(s.speed==='tournament'?3:Math.max(1,limit-2));
  el('bag').textContent=bagCount+(bagCount===1?' letter left':' letters left')
  if(nearEnd){const warning=document.createElement('span');warning.className='scorelessWarning';warning.textContent=' · '+s.skips+'/'+limit+(s.speed==='tournament'?' scoreless':' passes');el('bag').append(warning)}
  for(const id of ['board','rack','scores'])el(id).replaceChildren()
