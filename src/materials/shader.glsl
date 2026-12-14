@@ -309,7 +309,7 @@ vec3 marble(vec2 mm,float seed,out float vein){
 vec3 jade(vec2 mm,float seed,vec2 par,out float bump){
  if(uPhotoSurf.x>.5&&uPhotoSurf.z>.99){ // image-assisted stone: the image supplies colour, the shader still lights and carves it
   vec2 uv=abs(fract((mm+seed*37.)/uPhotoSurf.y*.5)*2.-1.); // mirrored repeat hides the seams of a non-tiling image
-  bump=0.;return pow(texture2D(uPhoto,uv).rgb,vec3(2.2));}
+  bump=0.;return pow(texture2D(uPhoto,uv).rgb,vec3(2.2))*vec3(.8,.84,.82);} // a little deeper than the photo, so the pale tiles stand off the board
  vec2 q=mm*.016+seed;
  vec2 w=vec2(fbm3(q*1.7),fbm3(q*1.7+4.));
  float c1=fbm(q+w*1.3);

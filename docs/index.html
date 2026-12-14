@@ -3551,7 +3551,7 @@ return c;}
 vec3 jade(vec2 mm,float seed,vec2 par,out float bump){
 if(uPhotoSurf.x>.5&&uPhotoSurf.z>.99){
 vec2 uv=abs(fract((mm+seed*37.)/uPhotoSurf.y*.5)*2.-1.);
-bump=0.;return pow(texture2D(uPhoto,uv).rgb,vec3(2.2));}
+bump=0.;return pow(texture2D(uPhoto,uv).rgb,vec3(2.2))*vec3(.8,.84,.82);}
 vec2 q=mm*.016+seed;
 vec2 w=vec2(fbm3(q*1.7),fbm3(q*1.7+4.));
 float c1=fbm(q+w*1.3);
