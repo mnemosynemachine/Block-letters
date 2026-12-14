@@ -25,7 +25,8 @@ render();}"""
 
 def ready(page):
     page.evaluate("async()=>{if(typeof MaterialPaint!=='undefined')await MaterialPaint.paint()}")
-    page.wait_for_function("t=>typeof MaterialPaint==='undefined'||document.documentElement.dataset.materials===t", arg=THEME, timeout=120000)
+    # Older builds have no material engine, and any build may have it switched off (no WebGL): both are ready as they are.
+    page.wait_for_function("t=>typeof MaterialPaint==='undefined'||document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials===t", arg=THEME, timeout=120000)
     page.wait_for_timeout(400)
 
 def start(page, theme):
@@ -66,7 +67,8 @@ with sync_playwright() as p:
                         clip(page, "#rack", 0, 0, .42, 1, f"{pre}-rack-end.png")
                 page.evaluate(STAGE, "empty"); page.wait_for_timeout(300); ready(page)
                 page.locator("#board").screenshot(path=f"{pre}-board-empty.png")
-                stats = page.evaluate("Materials.stats.filter(s=>s.key.startsWith('b2')).map(s=>s.ms)")
+                # Builds before the material engine have no Materials object; report nothing for them.
+                stats = page.evaluate("typeof Materials==='undefined'?null:Materials.stats.filter(s=>/^b2?:/.test(s.key)).map(s=>s.ms)")
                 print(name, "board bake ms", stats)
             page.close()
         browser.close()

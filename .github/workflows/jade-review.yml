@@ -1,6 +1,11 @@
 name: Jade review captures
 # Branch-only review screenshots for the Mesoamerican Jade iteration.
-# "after" is the pushed commit; "before" is the earlier Jade pass, d173339.
+# Every push captures the same staged states from four builds:
+#   production  cf71a55  original production (main when the redesign started)
+#   redesign-1  67c799d  first board redesign
+#   jade-1      d173339  first Mesoamerican Jade iteration
+#   current     the pushed commit
+# The capture script always comes from the pushed commit, so all four are shot the same way.
 on:
   push:
     branches: [claude/board-redesign]
@@ -11,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [after, before]
+        side: [current, jade-1, redesign-1, production]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -24,8 +29,13 @@ jobs:
           git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           cp tools/capture-jade.py /tmp/capture-jade.py
-          if [ "${{ matrix.side }}" = before ]; then
-            base=d17333915dee11deabb1a469e9ad2368faf4822f167e0df3796afe9f22267061
+          case "${{ matrix.side }}" in
+            production) base=cf71a55a6e994354f3a84d2473969ab0086cc96d3f9157ba0eb71ccb6229c3ae ;;
+            redesign-1) base=67c799d650c52a36f3db86a60b28f3e9e786d7a39aed12e0fa646d64ba376794 ;;
+            jade-1)     base=d17333915dee11deabb1a469e9ad2368faf4822f167e0df3796afe9f22267061 ;;
+            *)          base= ;;
+          esac
+          if [ -n "$base" ]; then
             git -c protocol.version=2 fetch --no-tags --depth=1 origin "$base"
             git checkout --detach FETCH_HEAD
           fi
@@ -65,7 +75,7 @@ jobs:
           git -c protocol.version=2 fetch -q --no-tags --depth=1 origin claude/board-redesign
           git checkout -q -B claude/board-redesign FETCH_HEAD
           rm -rf review/jade && mkdir -p review/jade
-          for side in after before; do
+          for side in current jade-1 redesign-1 production; do
             [ -d ../caps/jade-$side ] || continue
             mkdir -p review/jade/$side
             for f in ../caps/jade-$side/*.png; do
