@@ -246,6 +246,13 @@ with sync_playwright() as p:
         # Freeze no state: wait for the computer to complete its initial turn if necessary.
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         check_actions()
+        # The normal header must remain in the visible viewport when the page is scrolled.
+        for w,h in [(390,844),(844,390),(1024,1366)]:
+            page.set_viewport_size({"width":w,"height":h})
+            page.evaluate("window.scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight))")
+            page.wait_for_function("""() => {const v=visualViewport;const top=v?.offsetTop||0;const bottom=top+(v?.height||innerHeight);return [...document.querySelectorAll('header button:not([hidden])')].filter(e=>e.getClientRects().length).every(e=>{const r=e.getBoundingClientRect();return r.top>=top-1&&r.bottom<=bottom+1&&r.left>=-1&&r.right<=innerWidth+1})}""")
+            page.evaluate("window.scrollTo(0,0)")
+        page.set_viewport_size({"width":1024,"height":1366})
         original_board=page.locator("#board").bounding_box()["width"]
         page.locator("#focusToggle").click()
         assert page.evaluate("document.documentElement.dataset.focusPlay")=="true"
@@ -332,6 +339,8 @@ with sync_playwright() as p:
         timed.locator("#soloStart").click()
         timed.locator("#scores .row.timed time").first.wait_for(timeout=30000)
         def check_score_layout():
+            # matchMedia change is delivered asynchronously during a viewport rotation.
+            timed.wait_for_function("""() => { const s=document.querySelector('#scores'); const small=matchMedia('(max-width:639px), (max-width:759px) and (orientation:portrait)').matches; const focus=document.documentElement.dataset.focusPlay==='true'; return s?.parentElement?.id===(small&&!focus?'mobileScores':'scoreHistory') && s.getBoundingClientRect().height>0 }""")
             rows=timed.locator("#scores .row.timed")
             assert rows.count()==2
             assert timed.locator("#scores .active").count()==1
