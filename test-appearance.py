@@ -59,11 +59,14 @@ with sync_playwright() as p:
         def panel_geometry():
             return page.evaluate("""() => {
                 const rect=id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
-                return Object.fromEntries(['playArea','board','rack','actions','scoreHistory','review'].map(id=>[id,rect(id)]))
+                return Object.fromEntries(['boardStage','rackStage','board','rack','actions','scoreHistory','review'].map(id=>[id,rect(id)]))
             }""")
         page.evaluate("document.querySelector('#review').hidden=true")
         before=panel_geometry()
-        assert abs(before['playArea'][1]-before['scoreHistory'][1])<1
+        assert abs(before['boardStage'][1]-before['scoreHistory'][1])<1
+        assert abs(before['boardStage'][1]+before['boardStage'][3]-before['scoreHistory'][1]-before['scoreHistory'][3])<1, before
+        assert abs(before['board'][0]-before['rack'][0])<1, before
+        assert abs(before['board'][2]-before['rack'][2])<1, before
         page.evaluate("document.querySelector('#review').hidden=false")
         after=panel_geometry()
         for name in ('board','rack','actions','scoreHistory'):
@@ -71,6 +74,8 @@ with sync_playwright() as p:
         assert abs(after['review'][0]-after['scoreHistory'][0])<1
         assert abs(after['review'][2]-after['scoreHistory'][2])<1
         assert abs(after['review'][1]-after['scoreHistory'][1]-after['scoreHistory'][3]-12)<1
+        assert abs(after['review'][1]-after['rackStage'][1])<1
+        assert abs(after['review'][1]+after['review'][3]-after['rackStage'][1]-after['rackStage'][3])<1 or after['review'][3]>=after['rackStage'][3], after
         page.screenshot(path=str(out/(engine.name+"-game-review-tablet.png")))
         page.evaluate("document.querySelector('#review').hidden=true")
         page.screenshot(path=str(out/(engine.name+"-game-tablet.png")))
@@ -173,7 +178,7 @@ with sync_playwright() as p:
         assert page.locator("#scores").is_visible()
         assert page.locator("#bag").is_visible()
         assert page.locator("#focusLobby").is_visible()
-        assert page.locator("#board").bounding_box()["width"]>original_board
+        assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
         check_actions()
         page.screenshot(path=str(out/(engine.name+"-focus-tablet.png")))
