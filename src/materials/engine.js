@@ -550,7 +550,7 @@ const MaterialPaint=(()=>{
    cx.font='700 '+(cell*(t.inlaySet===3?(cell<34?.42:.35):(cell<34?.5:.43)))+'px '+t.font;try{cx.letterSpacing=(cell*.02)+'px'}catch{}
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
-  const jobs={board:Materials.bake(['b2',pk+(showLabels?'L':''),key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
+  const jobs={board:Materials.bake(['b2',pk+(showLabels?'L':''),key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,t.variant==='c'?'image/webp':'image/jpeg',wanted,labels)}
   // The rack body starts just below the tile tops (the CSS insets ::before by the same 3%); the backrest crest sits 30% down it,
   // so tile tops stand clear of the backrest while the carved end blocks rise to the tile tops.
   const rw=R.clientWidth,rh=Math.round(R.clientHeight*.97),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.235)
