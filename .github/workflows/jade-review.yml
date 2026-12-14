@@ -7,6 +7,7 @@ name: Jade review captures
 #   current     the pushed commit
 #   current-b   the pushed commit with Jade B, David's Grok stone image (?jade=b)
 #   current-c   the pushed commit with Jade experiment C (?jade=c)
+#   current-lab C with the Rendering Lab's current frame and rack renders, read (not changed) from claude/rendering-lab at capture time
 # The capture script always comes from the pushed commit, so all four are shot the same way.
 on:
   push:
@@ -18,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [current, current-b, current-c, jade-1, redesign-1, production]
+        side: [current, current-b, current-c, current-lab, jade-1, redesign-1, production]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -41,6 +42,14 @@ jobs:
             git -c protocol.version=2 fetch --no-tags --depth=1 origin "$base"
             git checkout --detach FETCH_HEAD
           fi
+          if [ "${{ matrix.side }}" = current-lab ]; then
+            # Read-only copy of the Lab's latest layer renders; nothing is written back to their branch.
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin refs/heads/claude/rendering-lab:refs/remotes/origin/rendering-lab
+            mkdir -p docs/lab-layers
+            git archive origin/rendering-lab lab/jade-001/web/assets-002 | tar -x -C /tmp
+            cp /tmp/lab/jade-001/web/assets-002/{registration.json,board.webp,rack-back.webp,rack-front.webp} docs/lab-layers/
+            git -C . log -1 --format='Lab renders from %H' origin/rendering-lab > docs/lab-layers/SOURCE.txt
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -50,7 +59,7 @@ jobs:
         run: |
           python -m http.server 8766 --bind 127.0.0.1 --directory docs &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ > /dev/null && break; sleep 1; done
-          JADE=${{ matrix.side == 'current-c' && 'c' || matrix.side == 'current-b' && 'b' || '' }} python /tmp/capture-jade.py "jade-${{ matrix.side }}"
+          JADE=${{ (matrix.side == 'current-c' || matrix.side == 'current-lab') && 'c' || matrix.side == 'current-b' && 'b' || '' }} LAYERS=${{ matrix.side == 'current-lab' && 'lab-layers' || '' }} python /tmp/capture-jade.py "jade-${{ matrix.side }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,7 +87,7 @@ jobs:
           git -c protocol.version=2 fetch -q --no-tags --depth=1 origin claude/board-redesign
           git checkout -q -B claude/board-redesign FETCH_HEAD
           rm -rf review/jade && mkdir -p review/jade
-          for side in current current-b current-c jade-1 redesign-1 production; do
+          for side in current current-b current-c current-lab jade-1 redesign-1 production; do
             [ -d ../caps/jade-$side ] || continue
             mkdir -p review/jade/$side
             # Pillow instead of ImageMagick: the runner image has no convert.

@@ -386,7 +386,21 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
 }
 // Jade experiment: ?jade=c switches the Jade theme to experiment C and ?jade=a back; the choice is kept on this device.
 const variant=(()=>{try{const q=new URLSearchParams(location.search).get('jade');if(q!=null)localStorage.setItem('te-jade',q==='c'||q==='b'?q:'');const v=localStorage.getItem('te-jade')||'';return v==='b'||v==='c'?v:''}catch{return ''}})()
-return {photo,usePhoto:true,variant,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+// Rendered layers for Jade C can also come from a folder that holds the Rendering Lab's registration.json and renders:
+// ?jadelayers=<folder> on the page URL. The Lab's contract gives the grid corners and the rack slots in image pixels.
+const layerBase=(()=>{try{const q=new URLSearchParams(location.search).get('jadelayers');return q&&/^[\w./-]+$/.test(q)&&!q.includes('..')?q.replace(/\/?$/,'/'):''}catch{return ''}})()
+function fromRegistration(reg,base){
+ const b=reg.board,g=b.grid,[bw,bh]=b.size,r=reg.rack,[rw,rh]=r.size,sl=r.slots,pitch=sl[1][0]-sl[0][0],f=r.tile.face
+ return {board:{src:base+'board.webp',field:[g.tl[0]/bw,g.tl[1]/bh,g.br[0]/bw,g.br[1]/bh]},
+  rack:{src:base+'rack-back.webp',front:base+'rack-front.webp',fit:'width',
+   row:[(sl[0][0]-pitch/2)/rw,(sl[0][1]+f[0][1])/rh,(sl[sl.length-1][0]+pitch/2)/rw,(sl[0][1]+f[2][1])/rh]}}}
+let layerJob=null
+function layersFor(){
+ if(Materials.layers)return Promise.resolve(Materials.layers)
+ if(!layerBase)return Promise.resolve(null)
+ if(!layerJob)layerJob=fetch(layerBase+'registration.json').then(r=>r.ok?r.json():null).then(j=>j&&fromRegistration(j,layerBase)).catch(()=>null)
+ return layerJob}
+return {photo,usePhoto:true,variant,layersFor,fromRegistration,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
 const MaterialThemes={
@@ -556,21 +570,27 @@ const MaterialPaint=(()=>{
   // inlays, labels and tiles stay drawn here. Each layer gives, as fractions of its image, the rectangle that must land on
   // the playing field (board) or on the tile row (rack); the image is scaled and placed so that rectangle matches exactly,
   // and whatever lies outside it (a wider frame, a taller backrest) overhangs the box without moving any hit area.
-  const L=t.variant==='c'?(Materials.layers||t.layers||null):null
+  const L=t.variant==='c'?((await Materials.layersFor())||t.layers||null):null
   const lb=L&&L.board?await Materials.photo(L.board.src):null,lr=L&&L.rack?await Materials.photo(L.rack.src):null
   if(!wanted())return
-  const px=v=>(Math.round(v*100)/100)+'px',place=(node,pre,src,box,r)=>{
+  const px=v=>(Math.round(v*100)/100)+'px',place=(node,pre,src,img,r,fit)=>{
    const cs=getComputedStyle(node),pl=parseFloat(cs.paddingLeft)||0,pt=parseFloat(cs.paddingTop)||0
    const cw=node.clientWidth-pl-(parseFloat(cs.paddingRight)||0),ch=node.clientHeight-pt-(parseFloat(cs.paddingBottom)||0)
-   const iw=cw/(r[2]-r[0]),ih=ch/(r[3]-r[1])
+   // fit 'width' keeps the image's proportions (scaled to the row's width, centred on the row); otherwise the rectangle fits exactly.
+   const iw=cw/(r[2]-r[0]),ih=fit==='width'?iw*img.naturalHeight/img.naturalWidth:ch/(r[3]-r[1])
+   const y=fit==='width'?pt+ch/2-(r[1]+r[3])/2*ih:pt-r[1]*ih
    node.style.setProperty(pre,'url("'+src+'")')
-   ;[['x',pl-r[0]*iw],['y',pt-r[1]*ih],['w',iw],['h',ih]].forEach(([k2,v])=>node.style.setProperty(pre+'-'+k2,px(v)))
+   ;[['x',pl-r[0]*iw],['y',y],['w',iw],['h',ih]].forEach(([k2,v])=>node.style.setProperty(pre+'-'+k2,px(v)))
    return ih}
   const unplace=(node,pre)=>['','-x','-y','-w','-h','-ledge'].forEach(s2=>node.style.removeProperty(pre+s2))
-  if(lb){place(B,'--layer',L.board.src,null,L.board.field) // room below for whatever of the render hangs under the board (its front thickness)
+  if(lb){place(B,'--layer',L.board.src,lb,L.board.field,L.board.fit) // room below for whatever of the render hangs under the board (its front thickness)
    const st=B.style,below=parseFloat(st.getPropertyValue('--layer-y'))+parseFloat(st.getPropertyValue('--layer-h'))-B.offsetHeight;st.setProperty('--layer-below',px(Math.max(0,below)))}
   else{unplace(B,'--layer');B.style.removeProperty('--layer-below')}
-  if(lr){const ih=place(R,'--rack-layer',L.rack.src,null,L.rack.row);R.style.setProperty('--rack-layer-ledge',px((L.rack.ledge??1)*ih))}else unplace(R,'--rack-layer')
+  const lf=lr&&L.rack.front?await Materials.photo(L.rack.front):null
+  if(lr){const ih=place(R,'--rack-layer',L.rack.src,lr,L.rack.row,L.rack.fit);R.style.setProperty('--rack-layer-ledge',px((L.rack.ledge??1)*ih))
+   // a separate front (ledge) render goes over the tiles whole; otherwise the lower part of the one image does
+   if(lf){R.style.setProperty('--rack-front','url("'+L.rack.front+'")');R.style.setProperty('--rack-layer-ledge','0px')}else R.style.removeProperty('--rack-front')}
+  else{unplace(R,'--rack-layer');R.style.removeProperty('--rack-front')}
   root.toggleAttribute('data-jade-board-layer',!!lb);root.toggleAttribute('data-jade-rack-layer',!!lr)
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
   set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])

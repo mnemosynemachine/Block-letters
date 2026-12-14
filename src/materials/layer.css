@@ -80,4 +80,4 @@
 :root[data-jade-board-layer] .frame :is(.cols,.rows){visibility:hidden}
 /* Rendered rack: ::before is the whole rack image, ::after the same image cut off above the ledge, drawn over the tiles. */
 :root[data-jade-rack-layer][data-material-v2] #rack::before{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:none}
-:root[data-jade-rack-layer][data-material-v2] #rack::after{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);bottom:auto;width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:inset(var(--rack-layer-ledge) 0 0 0)}
+:root[data-jade-rack-layer][data-material-v2] #rack::after{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);bottom:auto;width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-front,var(--rack-layer)) 0 0/100% 100% no-repeat;clip-path:inset(var(--rack-layer-ledge) 0 0 0)}
