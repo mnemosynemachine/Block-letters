@@ -80,7 +80,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'bamboo')
- c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');c.get('theme-ocean').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('theme-terracotta').onblur();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
+ c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');assert.equal(c.get('theme-ocean').onpointerleave,undefined);assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');c.get('themeOptions').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('themeOptions').onfocusout({relatedTarget:null});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
  const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,4);assert(nav.indexOf('id="players"')<nav.indexOf('id="ranking"'))
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()
@@ -101,6 +101,10 @@ async function play(c,n=3){
  const again=c.get('rack').children[0];c.drop(112);again.onpointerdown(touch);again.onpointermove({...touch,clientX:50});again.onpointerup({...touch,clientX:50})
  assert(prevented>=5);assert.equal(c.run("document.documentElement.getAttribute('data-tile-drag')"),'false');assert(c.get('dragGhost').hidden)
  assert.equal(c.run('draft().length'),1);assert.equal(c.run('draft()[0][0]'),112)
+ const reverse=c.get('board').children[112];assert.equal(typeof reverse.onpointerdown,'function')
+ reverse.onpointerdown(touch);reverse.onpointermove({...touch,clientX:50});reverse.onpointercancel(touch);assert.equal(c.run('draft().length'),1);assert.equal(reverse.style.opacity,'')
+ const scale=c.run("[50,150,225].map(y=>dragScale(50,y,{left:0,right:100,top:0,bottom:100},{left:0,right:100,top:200,bottom:250}))");assert.deepEqual(Array.from(scale),[0,.5,1])
+
  c.get('rack').children[1].onclick();c.get('board').children[113].onclick()
  await c.get('play').onclick();c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
  assert.equal(c.state().stats[0].bestWord,'AT');assert.equal(c.state().stats[0].bestWordPoints,4)
