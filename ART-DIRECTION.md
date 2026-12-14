@@ -139,3 +139,12 @@ Until then C stays on its own drawn frame and rack; `?jadelayers=` remains for t
 ### The Lab's experiment 003 (checked Dec 14, 19:35 UTC)
 
 Experiment 003 narrows the frame but was made before the size note above. Measured from its `registration.json`, the frame is 12.5% of the field on the left, 15.8% on the right, 13% on top and 21.6% at the bottom (the game has room for about 6%, and 4% of front thickness). The rack image is still 1.47 times the width of the tile row (about 1.08 is the room available). So C keeps its own drawn frame and rack. The `current-lab` captures now take the newest numbered asset folder on the Lab's branch automatically, so a render at the requested sizes is captured on the next run without a change here.
+
+### C, round of Dec 14 evening (David's review of the Lab's 003, ChatGPT's board and two Grok angle studies)
+
+- **Tiles.** Values sit in the lower-left corner. Each letter is drawn on its own and its ink is tested pixel by pixel against the value's corner; a letter that would come within 3% of the tile moves right a little, then shrinks. Letters are 64% of the tile; C engraves them about half again as deep, in a darker ink.
+- **Bonus squares.** No printed labels in C. Each stone sits in a pocket carved into the jade (1 mm sloped wall, 0.75 mm floor) and carries a carved motif: DL turquoise mosaic (tesserae kept over the photo), TL obsidian with a square spiral, DW shell with a double diamond, TW spondylus with a stepped cross; the centre star is carved. Labels return with the "Show bonus labels" switch in the in-game Appearance panel or `?labels=1`; every square keeps its accessible name.
+- **Squares stay free.** The engine reports the carved frame band's width; `test-appearance.py` asserts that all 225 squares lie inside it in A, B and C.
+- **One object.** The rack is seated against the board's front edge: the move preview moves under the rack and the engine takes up the remaining gap with the rack's top margin. The board's front face is 3% of its width, to match the rack's front.
+- **Tilt (open).** A real perspective tilt keeps touch exact (the browser maps taps through CSS transforms), but it shrinks the far rows: at 12° the top row's squares lose about 11% of their height and 4.5% of their width, and even 5° costs about 3% on top of C's 4.4%, past the 5% limit. Needs David's decision.
+- Side-by-side with ChatGPT's reference and the Lab's 003: `/mnt/project-files/jade-review/c-vs-chatgpt-vs-lab003.jpg` (not in the repository; the references are external images supplied by David).
