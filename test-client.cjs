@@ -9,6 +9,7 @@ function client(){
  get("dictionary").value="NWL"
  const ctx=vm.createContext({location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch('http://127.0.0.1:8765'+path,opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
  vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
+ ctx.testVocabulary=fs.readFileSync('docs/bot-vocabulary.txt','utf8');vm.runInContext('botRank=parseBotVocabulary(testVocabulary)',ctx)
  return {run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
 }
 async function play(c,n=3){
@@ -249,7 +250,7 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  assert(c.state().solo);assert.equal(c.state().difficulty,'hard');assert.equal(c.state().me,0);assert(c.get('cover').hidden)
  c.run("state.turn=1;state.rack=table.racks[1];state.rack.splice(0,7,...'CATSE??');clearDraft();render();clearTimeout(botTimer);botTimer=null")
  assert(c.get('rack').hidden);assert.equal(c.get('rack').children.length,0)
- for(const d of ['easy','medium','hard']){
+ for(const d of ['easy','medium','hard','computer']){
   const m=c.run("findBotMove(state,state.rack,table.lex,'"+d+"')")
   assert(m&&m.move.some(([i])=>i===112));assert(m.words.split(' + ').every(w=>c.run("table.lex.has("+JSON.stringify(w)+")")))
  }
@@ -264,7 +265,15 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
  assert(c.run("Array.from({length:20},()=>botDelay({})).every(n=>n>=1400&&n<=1800)"))
  assert(c.run("Array.from({length:20},()=>botDelay({review:{eligible:[1]}})).every(n=>n>=400&&n<=650)"))
- console.log('Guest solo, difficulty search, hidden computer rack, natural delay and automatic challenge passed')
+ assert(c.run("botRank.size===30000&&botRank.get('CAT')<=4500&&botRank.get('QUIZ')>4500&&botRank.get('QUIZ')<=12000&&!botRank.has('QI')"))
+ c.run("state.board.fill('');state.rack.splice(0,7,...'QIZZZZZ');table.lex=new Set(['QI']);")
+ for(const d of ['easy','medium','hard'])assert.equal(c.run("findBotMove(state,state.rack,table.lex,'"+d+"')"),null)
+ const unrestricted=c.run("findBotMove(state,state.rack,table.lex,'computer')")
+ assert(unrestricted&&unrestricted.words==='QI')
+ c.run("state.board.fill('');state.rack.splice(0,7,...'QUIZZES');table.lex=new Set(['QUIZ','QUIZZES','IS']);")
+ assert(c.run("botVocabulary(table.lex,'easy').known.has('IS')&&!botVocabulary(table.lex,'easy').known.has('QUIZ')&&botVocabulary(table.lex,'medium').known.has('QUIZ')"))
+ assert(c.run("botMoveRank(20,['CAT'],'hard')>botMoveRank(20,['ZA'],'hard')"))
+ console.log('Guest solo, four difficulty searches, human vocabulary restrictions, unrestricted computer, hidden rack, natural delay and automatic challenge passed')
 }
 {
  const c=client();c.run("session='rank-test';account='Tester';serverTransport='ws';soloMode=true;houseWords=new Set(['AT']);startLocal();clearTimeout(botTimer);botTimer=null;state.over=true;state.difficulty='medium';state.players[0][1]=350;state.players[1][1]=200;render()")
@@ -274,6 +283,7 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  await c.get('soloPost').onclick();assert.equal(c.run('posted'),1)
  await c.get('soloView').onclick();assert.equal(c.get('rankCategory').value,'medium');assert(!c.get('soloRanks').hidden);assert.equal(c.get('soloRankRows').children.length,1)
  c.run("state.difficulty='easy';render()");assert(c.get('soloScoreBox').hidden)
+ c.run("state.difficulty='computer';render()");assert(c.get('soloScoreBox').hidden)
  c.run("state.difficulty='hard';state.forfeit=0;render()");assert(c.get('soloScoreBox').hidden)
  console.log('Solo score UI: submission, duplicate prevention, category and eligibility passed')
 }
