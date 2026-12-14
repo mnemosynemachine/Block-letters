@@ -176,8 +176,14 @@ with sync_playwright() as p:
         assert not page.locator("header").is_visible()
         assert not page.locator("#log").is_visible()
         assert page.locator("#scores").is_visible()
-        assert page.locator("#bag").is_visible()
-        assert page.locator("#focusLobby").is_visible()
+        assert not page.locator("#bag").is_visible()
+        assert not page.locator("#focusLobby").is_visible()
+        assert not page.locator("#focusSettings").is_visible()
+        assert not page.locator("#turnCue").is_visible()
+        assert not page.locator("footer").is_visible()
+        assert page.locator("#scores .active").count()==1
+        assert page.locator("#focusToggle").get_attribute("aria-label")=="Exit focus"
+        assert page.locator("#focusToggle .iconCollapse").is_visible()
         assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
         check_actions()
@@ -185,14 +191,38 @@ with sync_playwright() as p:
         page.set_viewport_size({"width":390,"height":844})
         check_actions()
         page.screenshot(path=str(out/(engine.name+"-focus-phone.png")))
+        snapshot=page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")
+        for w,h in [(844,390),(1366,1024)]:
+            page.set_viewport_size({"width":w,"height":h})
+            board=page.locator("#board").bounding_box()
+            scores=page.locator("#scores").bounding_box()
+            rack=page.locator("#rack").bounding_box()
+            close=page.locator("#focusToggle").bounding_box()
+            assert abs(board["width"]-board["height"])<2, board
+            assert board["x"]+board["width"]<=scores["x"]+1, (board,scores)
+            assert board["x"]+board["width"]<=rack["x"]+1, (board,rack)
+            assert close["x"]>=scores["x"]+scores["width"]-1, (scores,close)
+            assert board["y"]+board["height"]<=h+1, (board,h)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")==snapshot
+            check_actions()
+            page.screenshot(path=str(out/(engine.name+"-focus-landscape-"+str(w)+".png")))
+        page.set_viewport_size({"width":390,"height":844})
+        page.locator("#focusToggle").click()
+        assert page.locator("header").is_visible()
         page.locator("#focusSettings").click()
         page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
         assert page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
         assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
         assert page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
-        page.locator("#focusToggle").click()
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
+        page.set_viewport_size({"width":844,"height":390})
+        board=page.locator("#board").bounding_box()
+        sidebar=page.locator("#scoreHistory").bounding_box()
+        assert board["x"]+board["width"]<=sidebar["x"]+1
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=str(out/(engine.name+"-normal-landscape-phone.png")))
         page.set_viewport_size({"width":1024,"height":1366})
         page.locator("#appearance").click()
         page.locator("#appearanceChoice").select_option("dark")
