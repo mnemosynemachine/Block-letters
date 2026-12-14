@@ -67,6 +67,13 @@ r = tile['tile']['region_px']; ctl = tile['tile']['cell_tl_px']
 reg['board']['tile'] = {'size': list(timg.size), 'offset': [r[0] - ctl[0], r[1] - ctl[1]],
                         'face': [[p[0] - ctl[0], p[1] - ctl[1]] for p in tile['tile']['face_px']]}
 
+# experiment 003+: one engraved sprite per letter (A-Z, '_' = blank), same registration
+LETTERS = [c for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_' if os.path.exists(os.path.join(SRC, f'tile-{c}.png'))]
+if len(LETTERS) == 27:
+    for c in LETTERS:
+        save(Image.open(os.path.join(SRC, f'tile-{c}.png')), f'tile-{c}', quality=90)
+    reg['board']['tile']['letters'] = True
+
 # inlay sprites: crops from the inlay render, each relative to its cell's top-left
 iimg = Image.open(os.path.join(SRC, 'inlays_tilt.png'))
 rx, ry = inl['region_px'][0], inl['region_px'][1]
@@ -86,6 +93,9 @@ save(back.crop(rc), 'rack-back')
 save(front.crop(rc), 'rack-front')
 rtimg = Image.open(os.path.join(SRC, 'rack_tile.png'))
 save(rtimg, 'rack-tile', quality=90)
+if len(LETTERS) == 27:
+    for c in LETTERS:
+        save(Image.open(os.path.join(SRC, f'rack-tile-{c}.png')), f'rack-tile-{c}', quality=90)
 s0 = rt['slots'][0]['origin_px']; tr = rt['tile_region_px']
 reg['rack'] = {'size': [rc[2] - rc[0], rc[3] - rc[1]], 'elevation_deg': rb['rack_camera_elevation_deg'],
                'slots': [[round(s['origin_px'][0] - rc[0], 3), round(s['origin_px'][1] - rc[1], 3)] for s in rb['slots']],

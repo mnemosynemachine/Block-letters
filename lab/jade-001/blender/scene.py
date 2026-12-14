@@ -28,7 +28,9 @@ SAMPLES = opt('--samples', 96)
 TILT = opt('--tilt', 20.0)          # camera tilt from vertical, degrees
 TEX = opt('--tex', '')              # folder of image textures (Grok swatches); '' = procedural
 PANELS = opt('--panels', 2)          # relief panels per frame side
-RACK2 = '--rack2' in args            # experiment 003: pierced backrest and tall end posts
+RACK2 = '--rack2' in args
+ONLY = list(args[args.index('--only') + 1]) if '--only' in args else None   # subset of tiles to render, e.g. QWM_
+POST = args[args.index('--post') + 1] if '--post' in args else None   # Grok rack-post depth map (front elevation)            # experiment 003: pierced backrest and tall end posts
 RELIEF = opt('--relief', '')
 RTILE = '--relief-tile' in args      # height map is one seamless period: repeat it along each side
 POCKETS = '--pockets' in args
@@ -631,6 +633,43 @@ def build_rack():
     parts['ledge'] = ledge
     return parts
 
+def post_from_map(cx, width, y_front=-0.62, y_back=0.86, depth=0.55, cell=5):
+    """Rack end post from a Grok front-elevation depth map: the silhouette is the
+    map thresholded (so outline and relief always agree), the front face is
+    displaced toward the viewer by the grey value, and the region is extruded
+    back to y_back."""
+    import numpy as np
+    img = bpy.data.images.load(os.path.abspath(POST))
+    w, h = img.size
+    a = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, img.channels)[..., 0]   # bottom row first
+    nx, ny = w // cell, h // cell
+    a = a[:ny * cell, :nx * cell].reshape(ny, cell, nx, cell).mean(axis=(1, 3))
+    mask = a > 0.25
+    s = width / nx
+    bm = bmesh.new()
+    vid = {}
+    def v(i, j):
+        if (i, j) not in vid:
+            ii, jj = min(i, nx - 1), min(j, ny - 1)
+            nb = [a[y, x] for y in (jj - 1, jj) for x in (ii - 1, ii) if 0 <= x < nx and 0 <= y < ny and mask[y, x]]
+            g = max(nb) if nb else 0.0
+            vid[(i, j)] = bm.verts.new((cx - width / 2 + i * s, y_front - depth * (g - 0.78) - 0.035, j * s))
+        return vid[(i, j)]
+    for j in range(ny):
+        for i in range(nx):
+            if mask[j, i]:
+                bm.faces.new((v(i, j), v(i, j + 1), v(i + 1, j + 1), v(i + 1, j)))
+    bm.normal_update()
+    res = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
+    for e in res['geom']:
+        if isinstance(e, bmesh.types.BMVert):
+            e.co.y = y_back
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    ob = new_obj('post', bm, 'jade', 0.0, 2)
+    for f in ob.data.polygons:
+        f.use_smooth = False
+    return ob
+
 def build_rack2():
     """Experiment 003 rack after Grok's IMG_0885/0887: pierced fret backrest
     between tall capped end posts. Same slots, tile lean and ledge as before."""
@@ -660,6 +699,17 @@ def build_rack2():
     for sgn in (-1, 1):
         x0, x1 = sorted((sgn * hl, sgn * (hl + post)))
         cx = (x0 + x1) / 2
+        if POST:
+            ends.append(post_from_map(cx, x1 - x0 + 0.10))
+            bm = bmesh.new()   # domed finial on the flat capital
+            bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=0.22,
+                                      matrix=Matrix.Translation((cx, 0.12, 2.30)) @ Matrix.Scale(0.7, 4, (0, 0, 1)))
+            ends.append(new_obj('post_knob', bm, 'jade', 0.0, 2))
+            bm = bmesh.new()   # turquoise boss set into the shaft
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=0.13, radius2=0.12, depth=0.05,
+                                  matrix=Matrix.Translation((cx, -0.67, 1.05)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+            ends.append(new_obj('post_turq', bm, 'turquoise', 0.01, 2))
+            continue
         ends.append(box_obj('post_foot', (x0 - 0.05, -0.95, 0, x1 + 0.05, 0.95, 0.42), 'jade', 0.05, 3))
         ends.append(box_obj('post', (x0, -0.55, 0.40, x1, 0.86, 2.05), 'jade', 0.07, 4))
         bm = bmesh.new()
@@ -703,6 +753,88 @@ def rack_tile(i):
     ob.location = (x, y - 0.26, BASE_H)
     ob.rotation_euler = (-LEAN, 0, 0)
     return ob
+
+# ------------------------------------------------------------- engraved letter tiles
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fonts', 'Cinzel-Black.ttf')
+VALUES = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', [1,3,3,2,1,4,2,4,1,8,5,1,3,1,1,3,10,1,1,1,1,4,4,8,4,10]))
+ENGRAVE_D = 0.045      # depth of the cut below the tile face
+ENAMEL_D = 0.012       # enamel sits this far below the face, so the cut walls catch light
+_font = None
+_enamel = None
+
+def enamel_material():
+    m, nt, p = node_mat('enamel')
+    p.inputs['Base Color'].default_value = (0.012, 0.022, 0.018, 1)
+    p.inputs['Roughness'].default_value = 0.38
+    return m
+
+def glyph_mesh(text, size, depth):
+    """Text -> closed mesh (z from 0 to depth), centred on its own bbox in x,
+    and on the cap height of 'H' in y so Q's tail hangs below like a real cut."""
+    global _font
+    if _font is None:
+        _font = bpy.data.fonts.load(os.path.abspath(FONT))
+    cu = bpy.data.curves.new('glyph', 'FONT')
+    cu.font = _font; cu.body = text; cu.size = size; cu.extrude = depth / 2
+    cu.align_x = 'LEFT'; cu.align_y = 'BOTTOM_BASELINE'
+    cu.resolution_u = 6
+    ob = bpy.data.objects.new('glyph', cu); scene.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
+    bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    xs = [v.co.x for v in bm.verts]
+    cx = (min(xs) + max(xs)) / 2
+    cap = size * 0.70          # Cinzel cap height ~0.70 em
+    for v in bm.verts:
+        v.co.x -= cx; v.co.y -= cap / 2; v.co.z += depth / 2
+    return bm
+
+def engraved_tile(letter, value):
+    """A porcelain tile (top face at z=TILE_T, centred at the origin) with the
+    letter and its value physically cut into the face and filled with dark enamel.
+    Value sits bottom-left so long tails (Q, J) never touch it."""
+    global _enamel
+    if _enamel is None:
+        _enamel = enamel_material()
+    h = TILE / 2
+    bm = bmesh.new(); add_box(bm, -h, -h, 0, h, h, TILE_T)
+    tile = new_obj('etile', bm, 'porcelain', 0.06 if LOOK2 else 0.045, 5)
+    parts = []
+    if letter:
+        parts.append(('L', glyph_mesh(letter, 0.66, 1.0), (0.04, 0.05)))
+        parts.append(('V', glyph_mesh(str(value), 0.25, 1.0), (-h + 0.10 + 0.05 * len(str(value)), -h + 0.16)))
+    cutters, fills = [], []
+    for tag, gbm, (ox, oy) in parts:
+        cut = gbm.copy()
+        for v in cut.verts:
+            v.co.x += ox; v.co.y += oy; v.co.z = TILE_T - ENGRAVE_D + v.co.z * (ENGRAVE_D + 0.1)
+        me = bpy.data.meshes.new('cut'); cut.to_mesh(me); cut.free()
+        co = bpy.data.objects.new('cut' + tag, me); scene.collection.objects.link(co); co.hide_render = True
+        cutters.append(co)
+        for v in gbm.verts:
+            v.co.x += ox; v.co.y += oy; v.co.z = TILE_T - ENGRAVE_D - 0.002 + v.co.z * (ENGRAVE_D - ENAMEL_D)
+        fills.append(new_obj('enamel' + tag, gbm, _enamel))
+    for co in cutters:
+        b = tile.modifiers.new('cut', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = co; b.solver = 'EXACT'
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(tile.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tile)
+    for co in cutters: bpy.data.objects.remove(co)
+    out = bpy.data.objects.new('etile', me); scene.collection.objects.link(out)
+    for f in out.data.polygons: f.use_smooth = False
+    me.materials.clear(); me.materials.append(MAT['porcelain'])
+    # join the enamel fills as children so one transform moves the whole tile
+    for f in fills: f.parent = out
+    return out, fills
+
+def place_tile(out, fills, loc, rot=None, pre=None):
+    if pre is not None:
+        out.data.transform(pre)
+        for f in fills: f.data.transform(pre)
+    out.location = loc
+    if rot: out.rotation_euler = rot
 
 # ------------------------------------------------------------- lighting & camera
 def studio(floor_z):
@@ -887,6 +1019,29 @@ elif PASS == 'tile':
                    'face_px': [proj(cam, (x + dx * (TILE / 2 - 0.05), y + dy * (TILE / 2 - 0.05), TILE_T)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]}
     render(os.path.join(OUT, f'tile_{VIEW}.png'))
 
+elif PASS == 'tileset':
+    board = build_board()
+    for o in board:
+        o.is_shadow_catcher = True
+    studio(PLINTH_BOTTOM)
+    cam = board_camera()
+    board_registration(cam)
+    c, r = 7, 7
+    x, y = cell_center(c, r)
+    t = tile_obj('tile', x, y, 0.0)
+    box = bbox_px(cam, [t], 0)
+    bpy.data.objects.remove(t)
+    region = set_border([box[0] - 10, box[1] - 8, box[2] + 18, box[3] + 18])
+    reg['tile'] = {'cell': [c, r], 'region_px': region, 'cell_tl_px': proj(cam, (x - 0.5, y + 0.5, 0)),
+                   'face_px': [proj(cam, (x + dx * (TILE / 2 - 0.05), y + dy * (TILE / 2 - 0.05), TILE_T)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]}
+    for ch in ONLY or (list(VALUES) + ['_']):
+        out, fills = engraved_tile('' if ch == '_' else ch, VALUES.get(ch, 0))
+        place_tile(out, fills, (x, y, 0.0))
+        render(os.path.join(OUT, f'tile-{ch}.png'))
+        for f in fills: bpy.data.objects.remove(f)
+        bpy.data.objects.remove(out)
+    PASS = 'tile'
+
 elif PASS.startswith('rack'):
     parts = build_rack2() if RACK2 else build_rack()
     studio(0.0)
@@ -911,7 +1066,7 @@ elif PASS.startswith('rack'):
         mw = ob.matrix_world
         face = [proj(cam, mw @ Vector(p)) for p in ((-h, 0, TILE - 0.05), (h, 0, TILE - 0.05), (h, 0, 0.05), (-h, 0, 0.05))]
         slots.append({'origin_px': proj(cam, mw @ Vector((0, 0, 0))), 'face_px': face})
-        if PASS == 'rack_tile' and i == 0:
+        if PASS in ('rack_tile', 'rack_tileset') and i == 0:
             tile0 = ob
         elif PASS != 'rack_hero':
             bpy.data.objects.remove(ob)
@@ -925,6 +1080,27 @@ elif PASS.startswith('rack'):
             o.is_holdout = True
         scene.objects['floor'].hide_render = True
         render(os.path.join(OUT, 'rack_front.png'))
+    elif PASS == 'rack_tileset':
+        for o in parts['back'] + parts['ends'] + [parts['base']]:
+            o.is_shadow_catcher = True
+        for o in parts['ledge']: o.hide_render = True
+        scene.objects['floor'].hide_render = True
+        box = bbox_px(cam, [tile0], 0)
+        region = set_border([box[0] - 14, box[1] - 10, box[2] + 22, box[3] + 10])
+        reg['tile_region_px'] = region
+        loc, rot = tile0.location.copy(), tile0.rotation_euler.copy()
+        bpy.data.objects.remove(tile0)
+        h = TILE / 2
+        # flat tile (face up, letter up = +y) -> standing tile (face toward -y, letter up = +z),
+        # spanning x[-h,h], y[0,TILE_T], z[0,TILE] like rack_tile()
+        pre = Matrix.Translation((0, TILE_T, h)) @ Matrix.Rotation(math.radians(90), 4, 'X')
+        for ch in ONLY or (list(VALUES) + ['_']):
+            out, fills = engraved_tile('' if ch == '_' else ch, VALUES.get(ch, 0))
+            place_tile(out, fills, loc, rot, pre)
+            render(os.path.join(OUT, f'rack-tile-{ch}.png'))
+            for f in fills: bpy.data.objects.remove(f)
+            bpy.data.objects.remove(out)
+        PASS = 'rack_tile'
     elif PASS == 'rack_tile':
         for o in parts['back'] + parts['ends'] + [parts['base']]:
             o.is_shadow_catcher = True

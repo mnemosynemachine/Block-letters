@@ -56,10 +56,15 @@ let tier = 2;
 function img(name, w, h, cls) { const i = new Image(); i.decoding = 'async'; i.alt = ''; i.draggable = false; i.src = src(name); if (w) { i.width = w; i.height = h; } if (cls) i.className = cls; return i; }
 
 // ---------------------------------------------------------------- tile DOM
+// Experiment 003 ships one rendered sprite per letter, with the letter and value
+// physically engraved; older experiments overlay live CSS letters on one sprite.
+const engraved = () => !!(R && R.board.tile.letters);
+function sprite(base, t) { return engraved() ? `${base}-${t.blank ? '_' : t.ch}` : base; }
 function faceEl(ch, blank, face) {
   const [x, y, w, h] = rectOf(face);
   const f = document.createElement('div'); f.className = 'face';
   place(f, x, y, w, h);
+  if (engraved() && !blank) return f;   // engraving is in the image; aria labels carry the letter
   f.style.setProperty('--fs', px(h * 0.64)); f.style.setProperty('--vs', px(h * 0.22));
   const l = document.createElement('span'); l.className = 'l'; l.textContent = ch && ch !== '?' ? ch : '';
   l.style.transform = `scaleY(${(h / w).toFixed(3)})`;
@@ -73,7 +78,7 @@ function boardTileEl(t, i) {
   el.className = 'tile' + (t.blank ? ' blank' : '') + (state.pending.has(i) ? ' pending' : '');
   place(el, cx + T.offset[0], cy + T.offset[1], T.size[0], T.size[1]);
   el.style.zIndex = 10 + Math.floor(i / N);  // painter's order: back rows first
-  el.append(img('tile'));
+  el.append(img(sprite('tile', t)));
   el.append(faceEl(t.ch, t.blank, T.face.map(p => [p[0] - T.offset[0], p[1] - T.offset[1]])));
   return el;
 }
@@ -148,7 +153,7 @@ function renderRack() {
     b.setAttribute('aria-label', t.blank ? 'Blank tile' : `${t.ch}, ${VALUES[t.ch]} point${VALUES[t.ch] === 1 ? '' : 's'}`);
     b.setAttribute('aria-pressed', state.sel === s);
     place(b, ox + T.offset[0], oy + T.offset[1], T.size[0], T.size[1]);
-    b.append(img('rack-tile'));
+    b.append(img(sprite('rack-tile', t)));
     b.firstChild.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
     // The ledge hides the bottom of the face: centre the engraving on the visible part
     const vis = T.face.map(p => [p[0] - T.offset[0], Math.min(p[1], R.rack.ledge_top - oy - 4) - T.offset[1]]);
@@ -245,7 +250,7 @@ function startDrag(e, s) {
 function makeGhost(t) {
   const T = R.board.tile, g = document.createElement('div'); g.className = 'ghost';
   g.style.width = px(T.size[0]); g.style.height = px(T.size[1]);
-  g.append(img('tile')); g.firstChild.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
+  g.append(img(sprite('tile', t))); g.firstChild.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
   g.append(faceEl(t.blank ? '' : t.ch, t.blank, T.face.map(p => [p[0] - T.offset[0], p[1] - T.offset[1]])));
   document.body.append(g); return g;
 }

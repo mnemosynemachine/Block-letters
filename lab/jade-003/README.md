@@ -99,3 +99,11 @@ Cold cache (CDP cache disabled, `encodedDataLength`, 13 requests each, HTML + JS
 ### Next: separate frame and rack exports for the game
 
 The game project will use these renders for its frame and rack. It needs them as separate transparent PNGs at one board square = 128 px, sized to its layout. Those exports will be added once its size note arrives. The pipeline already renders the frame and rack as separate passes, so this is a camera and resolution change, not a new scene. The same passes and flags carry over to future board themes (glass, wood, gemstone, Roman/gothic, metal): only the texture folder, relief map and material presets change.
+
+## 003 update: engraved tiles and Grok's rack post (round 6)
+
+- **Every tile is built in 3D.** A–Z and the blank are each modelled: the letter (Cinzel Black, SIL OFL, `fonts/`) and its value are boolean-cut 0.045 u into the porcelain and filled with dark enamel 0.012 u below the face, so the cut walls catch light. **Values sit bottom-left**, so Q's tail and J's descender never touch them. Passes `tileset` and `rack_tileset` render 27 board and 27 rack sprites (240 s for all 54). The page loads only the letters in play; a blank shows the blank sprite plus a live italic letter. Contact sheet: `shots/tiles-contact-sheet.jpg`.
+- **Rack post from IMG_0925** (`--post`, file `textures/grok-006/rack-post-0925.png`): the silhouette is the height map thresholded, so outline and relief can't disagree; the plain shaft was shortened to fit the rack; the turquoise boss and domed finial are kept.
+- **Not used:** IMG_0926 corner block (reads as a sunken bowl, sawtooth step edges); IMG_0927 jade (seams visible at the edges, 1408 px, not better than 0877).
+- **Corner squares:** checked every bonus inlay against its cell at four viewports for 001–003: 0 px overflow.
+- Measured: 2,025 of 2,025 hit probes, no console errors; cold cache 395 KB WebP 2x (28 requests), 220 KB AVIF, 179 KB 1x tier.

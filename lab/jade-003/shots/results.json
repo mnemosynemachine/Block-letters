@@ -1,51 +1,51 @@
 {
  "ipad-portrait": {
   "lab": {
-   "readyMs": 105.39999999990687,
-   "bytes": 324545,
-   "decodedBytes": 17612544,
+   "readyMs": 152,
+   "bytes": 401008,
+   "decodedBytes": 19077088,
    "tier": 2,
    "fmt": "webp",
-   "dom": 487
+   "dom": 453
   },
   "errors": []
  },
  "dragPlaced": "H9, Q",
- "dropToFrameMs": 6.2000000001862645,
+ "dropToFrameMs": 4.7000000001862645,
  "hitTest": {
   "probes": 2025,
   "mismatches": 0
  },
  "ipad-landscape": {
   "lab": {
-   "readyMs": 149.90000000037253,
-   "bytes": 324545,
-   "decodedBytes": 17612544,
+   "readyMs": 122.10000000009313,
+   "bytes": 401008,
+   "decodedBytes": 19077088,
    "tier": 2,
    "fmt": "webp",
-   "dom": 487
+   "dom": 453
   },
   "errors": []
  },
  "phone": {
   "lab": {
-   "readyMs": 103,
-   "bytes": 324545,
-   "decodedBytes": 17612544,
+   "readyMs": 78.69999999995343,
+   "bytes": 401008,
+   "decodedBytes": 19077088,
    "tier": 2,
    "fmt": "webp",
-   "dom": 487
+   "dom": 453
   },
   "errors": []
  },
  "desktop": {
   "lab": {
-   "readyMs": 97.10000000009313,
-   "bytes": 324545,
-   "decodedBytes": 17612544,
+   "readyMs": 109.10000000009313,
+   "bytes": 401008,
+   "decodedBytes": 19077088,
    "tier": 2,
    "fmt": "webp",
-   "dom": 487
+   "dom": 453
   },
   "errors": []
  }
