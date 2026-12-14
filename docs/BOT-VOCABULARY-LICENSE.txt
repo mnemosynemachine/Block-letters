@@ -1,0 +1,25 @@
+Block Letters human-opponent vocabulary — derived data only
+
+Source: https://github.com/words/subtlex-word-frequencies/tree/1b16b4c1f14be2c06549a7af5e609d3d4b03f17e
+Source blob: e46523ed8f44fe38be34573cccc9b919b27929c1
+Dataset: SUBTLEX-US, Marc Brysbaert and Boris New (2009), "Moving beyond Kucera and Francis: A critical evaluation of current word frequency norms and the introduction of a new and improved word frequency measure for American English", Behavior Research Methods 41, 977–990. https://doi.org/10.3758/BRM.41.4.977
+SUBTLEX-US data attribution: https://www.ugent.be/pp/experimentele-psychologie/en/research/documents/subtlexus
+Data licensing reference: https://github.com/chrplr/openlexicon/blob/master/datasets-info/SUBTLEX-US/README-SUBTLEXus.md (CC BY-SA).
+Adapted vocabulary data distributed under Creative Commons Attribution-ShareAlike 4.0 International: https://creativecommons.org/licenses/by-sa/4.0/ . Modifications: keep ASCII 2–15 letters, merge case counts, intersect independent house dictionary, sort descending frequency (alphabetical ties), retain top 30,000 entries and omit counts. No change to the game dictionary.
+
+Upstream package license:
+ISC License
+
+Copyright (c) 2015 Zeke Sikelianos <zeke@sikelianos.com>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
