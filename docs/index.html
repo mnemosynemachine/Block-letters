@@ -728,6 +728,18 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 :root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row b{grid-column:2;grid-row:1;font-size:13px}
 :root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row.timed b{grid-row:1 / span 2}
 :root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row b::after{display:none}
+/* One live scoreboard; narrow screens move the same element above the board. */
+#focusBar{justify-content:flex-end}
+#status[hidden],#mobileScores:empty{display:none!important}
+#mobileScores{margin:0 0 7px 20px}
+#mobileScores #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#mobileScores #scores .row{padding:4px 7px;min-height:36px;column-gap:8px}
+#mobileScores #scores .row b{font-size:17px}
+#mobileScores #scores .row b::after{display:none}
+#scores .row.thinking{position:relative;overflow:hidden}
+#scores .row.thinking::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,currentColor 50%,transparent 65%);opacity:.055;animation:turnSweep 1.35s ease-in-out infinite}
+@media(max-width:510px){#mobileScores{margin-left:15px}}
+@media(prefers-reduced-motion:reduce){#scores .row.thinking::after{animation:none}}
 </style>
 <main>
 <header><h1 aria-label="Tile &amp; Error">Tile <span class="brandAmp">&amp;</span> Error</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your profile"></button><span id="profileBadge" hidden aria-label="New requests"></span></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="players" aria-label="Player directory" title="Player directory" aria-haspopup="dialog" aria-controls="playerDirectory" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></button><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
@@ -757,7 +769,7 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 <div id="internet"><p id="availability"></p><p id="missing" hidden>Online rooms need a connected server. Pass &amp; play is ready on this device.</p><div id="connected"><button style="width:100%" class="primary" value="create">Create a room</button><hr>
 <label for="code">Have an invite?</label><div class="row"><input id="code" placeholder="Room code" maxlength="8" style="text-transform:uppercase"><button value="join">Join</button></div>
 <button id="resume" type="button" hidden>Resume game</button></div></div></form></section>
-<section id="game" hidden><div id="playArea"><div id="boardStage"><div id="focusBar"><div id="timerBar" hidden><span id="activeTime"></span></div><div id="playTools" role="group" aria-label="Game controls"><button id="focusLobby" type="button" aria-label="Lobby" title="Lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></button><button id="sound" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off"><svg class="iconBase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 9 6 6m0-6-6 6"/></svg><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button><button id="focusToggle" type="button" aria-pressed="false" aria-label="Expand board" title="Expand board"><svg class="iconExpand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg class="iconCollapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button id="focusSettings" type="button" aria-label="Settings" title="Settings"><svg class="iconSingle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 .7 2.8 2 .9 2.5-1.4 2 3.5-2 2v2.4l2 2-2 3.5-2.5-1.4-2 .9L14 21h-4l-.7-2.8-2-.9-2.5 1.4-2-3.5 2-2v-2.4l-2-2 2-3.5 2.5 1.4 2-.9Z"/></svg></button></div></div><div id="turnCue" role="status"><span id="turnCueText"></span><span id="turnSweep" aria-hidden="true"></span></div><div class="frame"><div class="cols" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span></div><div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div><div id="board"></div></div></div>
+<section id="game" hidden><div id="playArea"><div id="boardStage"><div id="focusBar"><div id="playTools" role="group" aria-label="Game controls"><button id="focusLobby" type="button" aria-label="Lobby" title="Lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></button><button id="sound" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off"><svg class="iconBase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 9 6 6m0-6-6 6"/></svg><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button><button id="focusToggle" type="button" aria-pressed="false" aria-label="Expand board" title="Expand board"><svg class="iconExpand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg class="iconCollapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button id="focusSettings" type="button" aria-label="Settings" title="Settings"><svg class="iconSingle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 .7 2.8 2 .9 2.5-1.4 2 3.5-2 2v2.4l2 2-2 3.5-2.5-1.4-2 .9L14 21h-4l-.7-2.8-2-.9-2.5 1.4-2-3.5 2-2v-2.4l-2-2 2-3.5 2.5 1.4 2-.9Z"/></svg></button></div></div><div id="mobileScores"></div><div class="frame"><div class="cols" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span></div><div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div><div id="board"></div></div></div>
 <div id="rackStage"><output id="preview" aria-live="polite"></output><div class="rack" id="rack"></div>
 <div id="actions" class="row"><button id="shuffle" aria-label="Mix letters" title="Shuffle rack letters">Mix</button><button id="undo" title="Return unsubmitted letters to the rack">Undo</button><button id="swap">Swap</button><button id="pass">Pass</button><button class="primary" id="play">Play</button></div></div></div>
 <div id="gameSidebar"><aside id="scoreHistory"><div class="row"><small id="room"></small><button id="copy">Copy code</button></div>
@@ -1313,9 +1325,6 @@ function updateClocks(){
   label.textContent=text
   label.className=remaining<60?'late':remaining<300?'soon':''
   if(i!==s.turn)return
-  const active=el('activeTime')
-  active.textContent=(s.ruling||s.review?.closing?'Paused · ':s.players[i][0]+' · Game time left · ')+text
-  active.className=label.className
   el('coverTime').textContent=text
   if(s.over||s.ruling||s.players.length<s.size||(!s.local&&s.me!==i)){lastSecond=null;return}
   if(lastSecond!==null&&remaining<lastSecond){
@@ -1668,10 +1677,18 @@ el('help').onclick=()=>el('rules').showModal()
 el('appearance').onclick=()=>{const inGame=!!state&&!el('game').hidden;el('boardPreferences').hidden=!inGame;el('preferences').setAttribute('data-in-game',String(inGame));restoreBoardTheme();el('accountSettings').hidden=el('logout').hidden=!session;el('preferences').showModal()}
 el('appearanceChoice').onchange=el('boardTheme').onchange=applyAppearance
 initAppearance()
+const smallScoreLayout=typeof matchMedia==='function'?matchMedia('(max-width:639px), (max-width:759px) and (orientation:portrait)'):null
+function placeScores(){
+ const scores=el('scores'),mobile=el('mobileScores'),side=el('scoreHistory');if(!scores.parentNode)return
+ const inPlay=el('game').getAttribute('data-focus-eligible')==='true';const move=smallScoreLayout?.matches&&inPlay&&!focusPlay
+ if(move&&scores.parentNode!==mobile)mobile.append(scores)
+ else if(!move&&scores.parentNode!==side)side.insertBefore(scores,el('hint'))
+}
+smallScoreLayout?.addEventListener?.('change',placeScores)
 let focusPlay=false
 try{focusPlay=localStorage.getItem('block-letters:focus-play')==='true'}catch{}
 function applyFocusPlay(){
- document.documentElement?.setAttribute('data-focus-play',String(focusPlay))
+ document.documentElement?.setAttribute('data-focus-play',String(focusPlay));placeScores()
  el('focusToggle').setAttribute('aria-pressed',String(focusPlay))
  el('focusToggle').setAttribute('aria-label',focusPlay?'Exit focus':'Expand board');el('focusToggle').setAttribute('title',focusPlay?'Exit focus':'Expand board')
  try{localStorage.setItem('block-letters:focus-play',String(focusPlay))}catch{}
@@ -2005,14 +2022,12 @@ function render(){
  if(paintedGame!==gameKey){historyKey=null;el('log').scrollTop=0}
  paintedGame=gameKey;paintedBoard=s.board.slice()
  const thinking=!!(s.solo&&!s.over&&botNeedsTurn(s))
- el('turnCue').className=thinking?'thinking':''
- el('turnCueText').textContent=s.over?'Game complete':waiting?'Waiting for players':thinking?'Computer is thinking…':s.review?.closing?'Final review':s.solo&&s.turn===0?'Your turn':s.players[s.turn][0]+' to play'
  showReview(s)
  for(const id of ['actions','rack','preview'])el(id).hidden=!!blocked||s.over||s.solo&&s.turn!==0
- el('timerBar').hidden=!s.timed||s.over||waiting;el('sound').hidden=!s.timed||s.over||waiting
+ el('sound').hidden=!s.timed||s.over||waiting
  el('coverTime').hidden=!s.timed
  el('gameRules').textContent=(s.speed.slice(0,1).toUpperCase()+s.speed.slice(1))+(s.timed?' · '+s.limit/60+' min per player':'')+(!s.local&&s.ranked?' · Ranked':' · Unranked')+(s.dictionary==='BL'?' · Tile & Error':' · NASPA NWL2023')+(s.strict?' · Automatic':' · Manual check')+' · Failed challenge: '+({lose:'lose a turn',free:'no penalty',five:'+5 points per word to player'})[s.policy]
- el('game').setAttribute('data-focus-eligible',String(!waiting&&!s.over));el('focusBar').hidden=waiting||s.over;el('game').hidden=false;el('lobby').hidden=true
+ el('game').setAttribute('data-focus-eligible',String(!waiting&&!s.over));el('focusBar').hidden=waiting||s.over;el('game').hidden=false;el('lobby').hidden=true;placeScores()
  el('copy').hidden=!!s.local
  el('room').textContent=s.solo?'Solo · '+s.difficulty:s.local?'Pass & play':'Room '+s.code
  const move=draft()
@@ -2020,16 +2035,14 @@ function render(){
  const estimate=preview(s,move)
  el('preview').textContent=move.length?(estimate?estimate.words+' · +'+pts(estimate.score):'Make one connected line'):mine?(selected<0?(s.board.some(Boolean)?'Choose a tile':'Cover the center star with a word'):'Choose a square for '+(s.rack[selected]==='?'?'the blank tile':s.rack[selected])):' '
  el('shuffle').disabled=s.over||s.solo&&!mine
- let status=waiting?s.players.length+' of '+s.size+' seated':mine?(s.local?s.players[s.turn][0]+' to play':'Your turn'):s.players[s.turn][0]+' to play'
+ let status=waiting?s.players.length+' of '+s.size+' seated':''
  if(s.over){const eligible=s.players.filter((_,i)=>i!==s.forfeit),high=Math.max(...eligible.map(p=>p[1])),w=eligible.filter(p=>p[1]===high);status=(Number.isInteger(s.forfeit)?s.players[s.forfeit][0]+(s.endReason==='resigned'?' resigned. ':' forfeited. '):'')+(w.length===1?'Winner · ':'Tie · ')+w.map(p=>p[0]).join(' & ')}
- if(s.review)status=s.ruling?'Manual ruling':s.review.closing?'Final review':status
- if(s.solo&&!s.over&&!s.review&&s.turn===1)status='Computer is thinking…'
- el('status').textContent=status
- el('hint').textContent=s.ruling?'Waiting for the agreed ruling.':s.review?.closing?'The scores will be finalized after review.':s.review?'The next player can build while the challenge window is open.':waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':mine?(selected<0?'Tap a letter to start.':'Tap an empty square.'):'Waiting for your opponent.'
+ el('status').textContent=status;el('status').hidden=!status
+ el('hint').textContent=waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':''
  el('bag').textContent=available(s)+(available(s)===1?' letter left · ':' letters left · ')+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
  for(const id of ['board','rack','scores'])el(id).replaceChildren()
  s.players.forEach(([name,score],i)=>{
- const d=document.createElement('div');d.className='row'+(i===s.turn&&!s.over?' active':'')+(s.timed?' timed':'');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
+ const d=document.createElement('div');const active=i===s.turn&&!s.over&&!waiting;d.className='row'+(active?' active':'')+(s.timed?' timed':'')+(active&&thinking?' thinking':'');if(active)d.setAttribute('aria-current','true');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
  if(s.timed){const t=document.createElement('time');t.id='clock'+i;d.append(t)}
  const b=document.createElement('b');b.title='Score in points'
  if(s.over&&s.adjustments){
