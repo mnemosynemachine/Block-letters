@@ -1,0 +1,52 @@
+{
+ "ipad-portrait": {
+  "lab": {
+   "readyMs": 77,
+   "bytes": 274299,
+   "decodedBytes": 17835948,
+   "tier": 2,
+   "fmt": "webp",
+   "dom": 485
+  },
+  "errors": []
+ },
+ "dragPlaced": "H9, Q",
+ "dropToFrameMs": 3.6000000000931323,
+ "hitTest": {
+  "probes": 2025,
+  "mismatches": 0
+ },
+ "ipad-landscape": {
+  "lab": {
+   "readyMs": 93.8000000002794,
+   "bytes": 274299,
+   "decodedBytes": 17835948,
+   "tier": 2,
+   "fmt": "webp",
+   "dom": 485
+  },
+  "errors": []
+ },
+ "phone": {
+  "lab": {
+   "readyMs": 81.5,
+   "bytes": 274299,
+   "decodedBytes": 17835948,
+   "tier": 2,
+   "fmt": "webp",
+   "dom": 485
+  },
+  "errors": []
+ },
+ "desktop": {
+  "lab": {
+   "readyMs": 84.40000000037253,
+   "bytes": 274299,
+   "decodedBytes": 17835948,
+   "tier": 2,
+   "fmt": "webp",
+   "dom": 485
+  },
+  "errors": []
+ }
+}

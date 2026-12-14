@@ -1,0 +1,771 @@
+"""Tile & Error rendering lab, experiment 001: Mesoamerican Jade.
+
+Builds an original, fully procedural 3D model of the jade board, tiles,
+bonus inlays and rack in Blender (bpy), renders them with Cycles, and writes
+a registration JSON that maps every functional element (grid corners, cell
+origins, tile anchors, rack slots, letter faces) to exact pixel coordinates.
+
+Usage (bpy as a Python module, Blender 5.3):
+    python scene.py <pass> <out_dir> [--view tilt|top|persp] [--width N] [--samples N]
+
+Passes: board, inlays, tile, rack_back, rack_front, rack_tile, rack_hero
+All geometry and materials are generated here; no third-party assets.
+"""
+import bpy, bmesh, json, math, os, sys
+from mathutils import Vector, Matrix
+from bpy_extras.object_utils import world_to_camera_view
+
+# ---------------------------------------------------------------- arguments
+args = sys.argv[1:]
+PASS, OUT = args[0], args[1]
+def opt(name, default):
+    if name in args:
+        return type(default)(args[args.index(name) + 1])
+    return default
+VIEW = opt('--view', 'tilt')
+WIDTH = opt('--width', 2048)
+SAMPLES = opt('--samples', 96)
+TILT = opt('--tilt', 20.0)          # camera tilt from vertical, degrees
+TEX = opt('--tex', '')              # folder of image textures (Grok swatches); '' = procedural
+os.makedirs(OUT, exist_ok=True)
+
+# ------------------------------------------------------------- dimensions
+# 1 unit = one cell pitch (20 mm in the physical product).
+N = 15
+HALF = N / 2                 # 7.5: playing surface half extent
+CELL = 0.96                  # cell stone size (0.04 incised joint)
+LIP = 0.16                   # flat step between grid and frame
+FRAME = 2.3                  # carved frame width
+OUTER = HALF + LIP + FRAME   # 9.96 outer half extent
+CORNER = 2.7                 # architectural corner block
+FRAME_TOP = 0.34
+SLAB_BOTTOM = -1.25
+PLINTH_BOTTOM = -1.45
+TILE = 0.92                  # tile face size
+TILE_T = 0.24                # tile thickness
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+# ------------------------------------------------------------- materials
+def node_mat(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    nt.links.new(bsdf.outputs[0], out.inputs[0])
+    return m, nt, bsdf
+
+def ramp(nt, stops):
+    r = nt.nodes.new('ShaderNodeValToRGB')
+    els = r.color_ramp.elements
+    while len(els) > len(stops):
+        els.remove(els[-1])
+    while len(els) < len(stops):
+        els.new(0.5)
+    for e, (pos, col) in zip(els, stops):
+        e.position = pos
+        e.color = (*col, 1.0)
+    return r
+
+def noise(nt, vec, scale, detail=6.0, rough=0.6, dist=0.0, w=None):
+    n = nt.nodes.new('ShaderNodeTexNoise')
+    n.inputs['Scale'].default_value = scale
+    n.inputs['Detail'].default_value = detail
+    n.inputs['Roughness'].default_value = rough
+    n.inputs['Distortion'].default_value = dist
+    if w is not None:
+        n.noise_dimensions = '4D'
+        n.inputs['W'].default_value = w
+    nt.links.new(vec, n.inputs['Vector'])
+    return n
+
+def mix(nt, fac, a, b, blend='MIX'):
+    m = nt.nodes.new('ShaderNodeMix')
+    m.data_type = 'RGBA'
+    m.blend_type = blend
+    if isinstance(fac, float):
+        m.inputs['Factor'].default_value = fac
+    else:
+        nt.links.new(fac, m.inputs['Factor'])
+    for sock, v in ((m.inputs[6], a), (m.inputs[7], b)):
+        if isinstance(v, tuple):
+            sock.default_value = (*v, 1.0)
+        else:
+            nt.links.new(v, sock)
+    return m.outputs[2]
+
+def bump(nt, height, strength, distance=0.02):
+    b = nt.nodes.new('ShaderNodeBump')
+    b.inputs['Strength'].default_value = strength
+    b.inputs['Distance'].default_value = distance
+    nt.links.new(height, b.inputs['Height'])
+    return b.outputs['Normal']
+
+def image_color(nt, vec, file, scale, rot=0.0, offset=0.0):
+    """Box-projected image texture. The swatches we have are not seamless, so
+    each is mapped ONCE across its object (no visible repeats or mirror seams)."""
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (scale, scale, scale)
+    mp.inputs['Rotation'].default_value = (0, 0, rot)
+    mp.inputs['Location'].default_value = (offset, offset, offset)
+    nt.links.new(vec, mp.inputs['Vector'])
+    it = nt.nodes.new('ShaderNodeTexImage')
+    it.image = bpy.data.images.load(os.path.join(TEX, file), check_existing=True)
+    it.projection = 'BOX'; it.projection_blend = 0.25; it.extension = 'MIRROR'
+    nt.links.new(mp.outputs['Vector'], it.inputs['Vector'])
+    return it.outputs['Color']
+
+def jade_material(name='jade', seed=0.0, tone=1.0):
+    m, nt, p = node_mat(name)
+    if TEX and os.path.exists(os.path.join(TEX, 'jade.jpg')):
+        tc = nt.nodes.new('ShaderNodeTexCoord')
+        vec = tc.outputs['Object']
+        # whole board (about 20.5 u) maps onto the 1408 px swatch exactly once
+        col = image_color(nt, vec, 'jade.jpg', 1 / 20.5, math.pi if seed else 0.0, 0.5)
+        hs = nt.nodes.new('ShaderNodeHueSaturation')
+        hs.inputs['Saturation'].default_value = 1.18
+        hs.inputs['Value'].default_value = 0.97 * tone
+        nt.links.new(col, hs.inputs['Color'])
+        col = hs.outputs['Color']
+        nt.links.new(col, p.inputs['Base Color'])
+        p.inputs['Roughness'].default_value = 0.28
+        p.inputs['Subsurface Weight'].default_value = 0.55
+        p.inputs['Subsurface Radius'].default_value = (0.55, 1.0, 0.75)
+        p.inputs['Subsurface Scale'].default_value = 0.18
+        p.inputs['Coat Weight'].default_value = 0.35
+        p.inputs['Coat Roughness'].default_value = 0.12
+        fine = noise(nt, vec, 40.0, 4, 0.5)
+        nt.links.new(bump(nt, fine.outputs['Fac'], 0.06, 0.01), p.inputs['Normal'])
+        return m
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    vec = tc.outputs['Object']
+    # Large soft clouds of colour, mottled deeper green veils, white cloud
+    clouds = noise(nt, vec, 0.22, 8, 0.62, 0.6, seed)
+    r1 = ramp(nt, [(0.30, (0.42 * tone, 0.62 * tone, 0.52 * tone)),
+                   (0.55, (0.58, 0.80, 0.70)),
+                   (0.78, (0.72, 0.89, 0.80))])
+    nt.links.new(clouds.outputs['Fac'], r1.inputs['Fac'])
+    veil = noise(nt, vec, 1.4, 10, 0.7, 1.2, seed + 3)
+    rv = ramp(nt, [(0.52, (0, 0, 0)), (0.70, (1, 1, 1))])
+    nt.links.new(veil.outputs['Fac'], rv.inputs['Fac'])
+    base = mix(nt, rv.outputs['Color'], r1.outputs['Color'], (0.30, 0.52, 0.42), 'MIX')
+    base = mix(nt, 0.0, base, base)  # placeholder to keep graph simple
+    whites = noise(nt, vec, 0.6, 6, 0.55, 2.0, seed + 7)
+    rw = ramp(nt, [(0.60, (0, 0, 0)), (0.74, (1, 1, 1))])
+    nt.links.new(whites.outputs['Fac'], rw.inputs['Fac'])
+    m_mix = nt.nodes.new('ShaderNodeMix'); m_mix.data_type = 'RGBA'
+    nt.links.new(rw.outputs['Color'], m_mix.inputs['Factor'])
+    nt.links.new(base, m_mix.inputs[6])
+    m_mix.inputs[7].default_value = (0.86, 0.92, 0.88, 1)
+    # fine mineral inclusions: dark green specks and pale crystals
+    vor = nt.nodes.new('ShaderNodeTexVoronoi')
+    vor.inputs['Scale'].default_value = 22.0
+    vor.inputs['Randomness'].default_value = 1.0
+    nt.links.new(vec, vor.inputs['Vector'])
+    speck_n = noise(nt, vec, 9.0, 4, 0.5, 0.0, seed + 11)
+    rs = ramp(nt, [(0.68, (0, 0, 0)), (0.76, (1, 1, 1))])
+    nt.links.new(speck_n.outputs['Fac'], rs.inputs['Fac'])
+    spk = nt.nodes.new('ShaderNodeMix'); spk.data_type = 'RGBA'
+    nt.links.new(rs.outputs['Color'], spk.inputs['Factor'])
+    nt.links.new(m_mix.outputs[2], spk.inputs[6])
+    spk.inputs[7].default_value = (0.20, 0.40, 0.31, 1)
+    nt.links.new(spk.outputs[2], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.30
+    p.inputs['Subsurface Weight'].default_value = 0.30
+    p.inputs['Subsurface Radius'].default_value = (0.55, 1.0, 0.75)
+    p.inputs['Subsurface Scale'].default_value = 0.18
+    p.inputs['Coat Weight'].default_value = 0.35
+    p.inputs['Coat Roughness'].default_value = 0.12
+    fine = noise(nt, vec, 40.0, 4, 0.5)
+    nt.links.new(bump(nt, fine.outputs['Fac'], 0.06, 0.01), p.inputs['Normal'])
+    return m
+
+def porcelain_material():
+    m, nt, p = node_mat('porcelain')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    n = noise(nt, tc.outputs['Object'], 3.0, 4, 0.5)
+    r = ramp(nt, [(0.35, (0.86, 0.83, 0.76)), (0.65, (0.92, 0.90, 0.84))])
+    nt.links.new(n.outputs['Fac'], r.inputs['Fac'])
+    nt.links.new(r.outputs['Color'], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.42
+    p.inputs['Subsurface Weight'].default_value = 0.25
+    p.inputs['Subsurface Radius'].default_value = (1.0, 0.85, 0.7)
+    p.inputs['Subsurface Scale'].default_value = 0.03
+    p.inputs['Coat Weight'].default_value = 0.30
+    p.inputs['Coat Roughness'].default_value = 0.18
+    fine = noise(nt, tc.outputs['Object'], 60.0, 3, 0.5)
+    nt.links.new(bump(nt, fine.outputs['Fac'], 0.04, 0.005), p.inputs['Normal'])
+    return m
+
+def stone_material(name, c1, c2, rough, scale=6.0, coat=0.3, veins=None, film=0.0, image=None, iscale=1.0):
+    m, nt, p = node_mat(name)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    n = noise(nt, tc.outputs['Object'], scale, 8, 0.6, 1.0)
+    r = ramp(nt, [(0.35, c1), (0.68, c2)])
+    nt.links.new(n.outputs['Fac'], r.inputs['Fac'])
+    col = r.outputs['Color']
+    if image and TEX and os.path.exists(os.path.join(TEX, image)):
+        col = image_color(nt, tc.outputs['Generated'], image, iscale)
+        veins = None
+    if veins:
+        v = nt.nodes.new('ShaderNodeTexVoronoi')
+        v.feature = 'DISTANCE_TO_EDGE'
+        v.inputs['Scale'].default_value = scale * 1.6
+        nt.links.new(tc.outputs['Object'], v.inputs['Vector'])
+        rv = ramp(nt, [(0.0, (1, 1, 1)), (0.05, (0, 0, 0))])
+        nt.links.new(v.outputs['Distance'], rv.inputs['Fac'])
+        col = mix(nt, rv.outputs['Color'], col, veins)
+    nt.links.new(col, p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = rough
+    p.inputs['Coat Weight'].default_value = coat
+    p.inputs['Coat Roughness'].default_value = 0.08
+    if film:
+        p.inputs['Thin Film Thickness'].default_value = film
+        p.inputs['Thin Film IOR'].default_value = 1.45
+        fn = noise(nt, tc.outputs['Object'], scale * 0.8, 4, 0.5, 3.0)
+        mapr = nt.nodes.new('ShaderNodeMapRange')
+        mapr.inputs['To Min'].default_value = film * 0.4
+        mapr.inputs['To Max'].default_value = film * 1.6
+        nt.links.new(fn.outputs['Fac'], mapr.inputs['Value'])
+        nt.links.new(mapr.outputs['Result'], p.inputs['Thin Film Thickness'])
+    return m
+
+MAT = {
+    'jade': jade_material('jade', 0.0),
+    'jade_deep': jade_material('jade_deep', 5.0, 0.85),
+    'porcelain': porcelain_material(),
+    'turquoise': stone_material('turquoise', (0.10, 0.50, 0.50), (0.28, 0.70, 0.66), 0.38, 9.0, 0.25, (0.24, 0.20, 0.14), 0.0, 'turquoise.jpg', 1.0),
+    'obsidian': stone_material('obsidian', (0.012, 0.014, 0.016), (0.035, 0.04, 0.045), 0.06, 4.0, 1.0, None, 0.0, 'black-stone.jpg', 1.0),
+    'shell': stone_material('shell', (0.88, 0.84, 0.80), (0.97, 0.95, 0.92), 0.12, 5.0, 0.8, None, 520.0, 'mother-of-pearl.jpg', 1.0),
+    'conch': stone_material('conch', (0.90, 0.72, 0.64), (0.96, 0.86, 0.78), 0.28, 4.0, 0.5),
+    'spondylus': stone_material('spondylus', (0.55, 0.12, 0.07), (0.80, 0.34, 0.18), 0.30, 5.0, 0.5),
+}
+
+# ------------------------------------------------------------- geometry helpers
+def new_obj(name, bm, mat, bevel=0.0, segs=2, coll=None):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    (coll or scene.collection).objects.link(ob)
+    ob.data.materials.append(MAT[mat] if isinstance(mat, str) else mat)
+    for f in ob.data.polygons:
+        f.use_smooth = True
+    if bevel:
+        md = ob.modifiers.new('bevel', 'BEVEL')
+        md.width = bevel
+        md.segments = segs
+        md.limit_method = 'ANGLE'
+        md.angle_limit = math.radians(40)
+        md.harden_normals = True
+        ob.data.shade_smooth()
+    return ob
+
+def add_box(bm, x0, y0, z0, x1, y1, z1):
+    vs = [bm.verts.new(v) for v in (
+        (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+        (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
+    for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        bm.faces.new([vs[i] for i in f])
+
+def box_obj(name, b, mat, bevel=0.03, segs=3, coll=None):
+    bm = bmesh.new()
+    add_box(bm, *b)
+    return new_obj(name, bm, mat, bevel, segs, coll)
+
+def mask_relief(name, pixels, to_world, px, z0, h, mat, bevel=0.025):
+    """Extrude a set of (i, j) pixels into one welded relief mesh."""
+    bm = bmesh.new()
+    vmap = {}
+    def v(i, j):
+        k = (i, j)
+        if k not in vmap:
+            x, y = to_world(i * px, j * px)
+            vmap[k] = bm.verts.new((x, y, z0))
+        return vmap[k]
+    for (i, j) in pixels:
+        quad = [v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)]
+        try:
+            bm.faces.new(quad)
+        except ValueError:
+            pass
+    bm.normal_update()
+    for f in bm.faces:
+        if f.normal.z < 0:
+            f.normal_flip()
+    geom = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
+    top = [g for g in geom['geom'] if isinstance(g, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, verts=top, vec=(0, 0, h))
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.01, verts=bm.verts, edges=bm.edges)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return new_obj(name, bm, mat, bevel, 3)
+
+def meander_pixels(units):
+    """Original step-fret band: two interlocking spiral hooks per 14 px unit."""
+    P = set()
+    L = units * 14 + 1
+    for x in range(L):
+        P.add((x, 0)); P.add((x, 8))
+    for u in range(units):
+        o = u * 14
+        for y in range(0, 7): P.add((o + 1, y))
+        for x in range(1, 7): P.add((o + x, 6))
+        for y in range(2, 7): P.add((o + 6, y))
+        for x in range(3, 7): P.add((o + x, 2))
+        for y in range(2, 5): P.add((o + 3, y))
+        for y in range(2, 9): P.add((o + 8, y))
+        for x in range(8, 14): P.add((o + x, 2))
+        for y in range(2, 7): P.add((o + 13, y))
+        for x in range(10, 14): P.add((o + x, 6))
+        for y in range(4, 7): P.add((o + 10, y))
+    return P, L
+
+def ring_pixels(n, w=1, gap=None):
+    P = set()
+    for i in range(n):
+        for j in range(n):
+            if i < w or j < w or i >= n - w or j >= n - w:
+                P.add((i, j))
+    return P
+
+# ------------------------------------------------------------- board
+def build_board(coll=None):
+    obs = []
+    # plinth + slab
+    obs.append(box_obj('plinth', (-OUTER - 0.12, -OUTER - 0.12, PLINTH_BOTTOM, OUTER + 0.12, OUTER + 0.12, SLAB_BOTTOM + 0.02), 'jade_deep', 0.05))
+    obs.append(box_obj('slab', (-OUTER, -OUTER, SLAB_BOTTOM, OUTER, OUTER, -0.055), 'jade', 0.06))
+    # carved frame ring (four bars meeting under corner blocks)
+    inner = HALF + LIP
+    for nm, b in (('frame_s', (-OUTER, -OUTER, -0.2, OUTER, -inner, FRAME_TOP)),
+                  ('frame_n', (-OUTER, inner, -0.2, OUTER, OUTER, FRAME_TOP)),
+                  ('frame_w', (-OUTER, -inner, -0.2, -inner, inner, FRAME_TOP)),
+                  ('frame_e', (inner, -inner, -0.2, OUTER, inner, FRAME_TOP))):
+        obs.append(box_obj(nm, b, 'jade', 0.05, 3))
+    # lip around the playing surface
+    obs.append(box_obj('lip_s', (-inner, -inner, -0.2, inner, -HALF, -0.04), 'jade', 0.015))
+    obs.append(box_obj('lip_n', (-inner, HALF, -0.2, inner, inner, -0.04), 'jade', 0.015))
+    obs.append(box_obj('lip_w', (-inner, -HALF, -0.2, -HALF, HALF, -0.04), 'jade', 0.015))
+    obs.append(box_obj('lip_e', (HALF, -HALF, -0.2, inner, HALF, -0.04), 'jade', 0.015))
+    # 225 individually set jade cells (real incised joints)
+    bm = bmesh.new()
+    g = (1 - CELL) / 2
+    for r in range(N):
+        for c in range(N):
+            x0 = -HALF + c + g; y0 = HALF - r - 1 + g
+            add_box(bm, x0, y0, -0.2, x0 + CELL, y0 + CELL, 0.0)
+    obs.append(new_obj('cells', bm, 'jade', 0.018, 2))
+    # meander relief on each frame side
+    band = FRAME - 0.5
+    px = band / 9.0
+    run = 2 * (OUTER - CORNER) - 0.3
+    units = int((run / px - 1) // 14)
+    pixels, L = meander_pixels(units)
+    span = L * px
+    mid = inner + FRAME / 2
+    sides = {
+        's': lambda a, b: (-span / 2 + a, -mid - band / 2 + b),
+        'n': lambda a, b: (span / 2 - a, mid + band / 2 - b),
+        'w': lambda a, b: (-mid - band / 2 + b, span / 2 - a),
+        'e': lambda a, b: (mid + band / 2 - b, -span / 2 + a),
+    }
+    for k, fn in sides.items():
+        obs.append(mask_relief('meander_' + k, pixels, fn, px, FRAME_TOP - 0.01, 0.15, 'jade', 0.028))
+    # side medallions: shell disc in turquoise surround at band centre
+    # architectural corner blocks
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = sx * (OUTER - CORNER / 2), sy * (OUTER - CORNER / 2)
+            h = CORNER / 2
+            obs.append(box_obj('corner', (cx - h, cy - h, -0.2, cx + h, cy + h, 0.62), 'jade', 0.06, 3))
+            t = h - 0.28
+            obs.append(box_obj('corner_t1', (cx - t, cy - t, 0.6, cx + t, cy + t, 0.74), 'jade', 0.04, 3))
+            # carved concentric fret ring on tier one
+            rp = 0.12
+            ring = ring_pixels(17, 1) | {(i, j) for i in range(2, 15) for j in range(2, 15) if (i in (2, 14) or j in (2, 14)) and not (i == 8 or j == 8)}
+            org = (cx - 8.5 * rp, cy - 8.5 * rp)
+            obs.append(mask_relief('corner_ring', ring, lambda a, b, o=org: (o[0] + a, o[1] + b), rp, 0.73, 0.10, 'jade', 0.022))
+            # turquoise mosaic between rings
+            bm = bmesh.new()
+            s = 0.165; k = 0
+            for i in range(5):
+                for j in range(5):
+                    if 1 <= i <= 3 and 1 <= j <= 3:
+                        continue
+                    x0 = cx - 2.5 * 0.18 + i * 0.18 + 0.008; y0 = cy - 2.5 * 0.18 + j * 0.18 + 0.008
+                    dz = 0.012 * ((i * 7 + j * 3) % 3)
+                    add_box(bm, x0, y0, 0.70, x0 + s, y0 + s, 0.785 + dz)
+            obs.append(new_obj('mosaic', bm, 'turquoise', 0.012, 2))
+            # shell boss
+            bm = bmesh.new()
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=0.25, radius2=0.22, depth=0.14,
+                                  matrix=Matrix.Translation((cx, cy, 0.79)))
+            obs.append(new_obj('shell', bm, 'shell', 0.02, 3))
+    if coll:
+        for o in obs:
+            for c in o.users_collection:
+                c.objects.unlink(o)
+            coll.objects.link(o)
+    return obs
+
+def tile_obj(name, x, y, z=0.0, rot=None):
+    bm = bmesh.new()
+    h = TILE / 2
+    add_box(bm, -h, -h, 0, h, h, TILE_T)
+    ob = new_obj(name, bm, 'porcelain', 0.045, 4)
+    ob.location = (x, y, z)
+    if rot:
+        ob.rotation_euler = rot
+    return ob
+
+def cell_center(c, r):
+    return (-HALF + c + 0.5, HALF - r - 0.5)
+
+INLAY = {'DL': 'turquoise', 'TL': 'obsidian', 'DW': 'conch', 'TW': 'spondylus'}
+def inlay_obj(kind, c, r):
+    x, y = cell_center(c, r)
+    s = 0.80
+    bm = bmesh.new()
+    if kind == 'DL':  # turquoise tesserae mosaic
+        n = 4; p = s / n
+        for i in range(n):
+            for j in range(n):
+                x0 = x - s / 2 + i * p + 0.01; y0 = y - s / 2 + j * p + 0.01
+                add_box(bm, x0, y0, -0.06, x0 + p - 0.02, y0 + p - 0.02, 0.004 + 0.004 * ((i + 2 * j) % 3))
+        return new_obj('inlay', bm, 'turquoise', 0.008, 2)
+    if kind == 'TW':  # spondylus with stepped fret incised in raised border
+        add_box(bm, x - s / 2, y - s / 2, -0.06, x + s / 2, y + s / 2, 0.004)
+        return new_obj('inlay', bm, 'spondylus', 0.02, 3)
+    add_box(bm, x - s / 2, y - s / 2, -0.06, x + s / 2, y + s / 2, 0.004)
+    return new_obj('inlay', bm, INLAY[kind], 0.02, 3)
+
+def star_obj(c, r):
+    x, y = cell_center(c, r)
+    bm = bmesh.new()
+    add_box(bm, x - 0.40, y - 0.40, -0.06, x + 0.40, y + 0.40, 0.004)
+    a = new_obj('inlay', bm, 'conch', 0.02, 3)
+    star_mat = 'turquoise'
+    bm = bmesh.new()
+    pts = []
+    for k in range(16):
+        rad = 0.32 if k % 2 == 0 else 0.12
+        ang = math.pi / 2 + k * math.pi / 8
+        pts.append(bm.verts.new((x + rad * math.cos(ang), y + rad * math.sin(ang), 0.0)))
+    f = bm.faces.new(pts)
+    g = bmesh.ops.extrude_face_region(bm, geom=[f])
+    bmesh.ops.translate(bm, verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, 0.03))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    b = new_obj('star', bm, star_mat, 0.01, 2)
+    return [a, b]
+
+# ------------------------------------------------------------- rack
+RACK_PITCH = 1.08
+RACK_LEN = 7 * RACK_PITCH + 0.5
+END_W = 1.05
+BASE_H = 0.30
+LEAN = math.radians(14)
+def rack_slot_pos(i):
+    return (-3 * RACK_PITCH + i * RACK_PITCH, 0.05)
+
+def build_rack():
+    parts = {}
+    hl = RACK_LEN / 2
+    parts['base'] = box_obj('rack_base', (-hl - END_W, -0.95, 0, hl + END_W, 0.95, BASE_H), 'jade', 0.05, 3)
+    # backrest leaning slab with carved band
+    back = []
+    back.append(box_obj('rack_back', (-hl, 0.42, BASE_H - 0.02, hl, 0.82, 1.98), 'jade', 0.05, 3))
+    px = 0.068
+    units = int((RACK_LEN - 0.3) / px // 14)
+    pixels, L = meander_pixels(units)
+    span = L * px
+    fn = lambda a, b: (-span / 2 + a, b)
+    m = mask_relief('rack_meander', pixels, fn, px, 0, 0.06, 'jade', 0.014)
+    # stand the band up on the backrest front face
+    m.rotation_euler = (math.radians(90), 0, 0)
+    m.location = (0, 0.43, 1.30)
+    back.append(m)
+    parts['back'] = back
+    # sculptural stepped end supports
+    ends = []
+    for s in (-1, 1):
+        x0, x1 = sorted((s * hl, s * (hl + END_W)))
+        ends.append(box_obj('end', (x0, -0.95, 0, x1, 0.95, 1.55), 'jade', 0.06, 3))
+        inset = 0.16
+        ends.append(box_obj('end_t1', (x0 + inset, -0.75, 1.5, x1 - inset, 0.85, 1.95), 'jade', 0.05, 3))
+        ends.append(box_obj('end_t2', (x0 + 2 * inset, -0.45, 1.9, x1 - 2 * inset, 0.75, 2.25), 'jade', 0.04, 3))
+        # stepped-fret cap on the front of each end
+        ring = ring_pixels(9, 1) | {(4, j) for j in range(2, 7)} | {(i, 4) for i in range(4, 7)}
+        rp = 0.075
+        cx = (x0 + x1) / 2
+        r = mask_relief('end_ring', ring, lambda a, b, cx=cx: (cx - 4.5 * rp + a, b), rp, 0, 0.05, 'jade', 0.012)
+        r.rotation_euler = (math.radians(90), 0, 0)
+        r.location = (0, -0.95, 0.55)
+        ends.append(r)
+        bm = bmesh.new()
+        for i in range(3):
+            for j in range(2):
+                xx = cx - 0.21 + i * 0.15; zz = 0.16 + j * 0.15
+                add_box(bm, xx - 0.06, -1.0, zz - 0.06, xx + 0.06, -0.93, zz + 0.06)
+        ends.append(new_obj('end_mosaic', bm, 'turquoise', 0.01, 2))
+    parts['ends'] = ends
+    # foreground supporting ledge
+    ledge = [box_obj('rack_ledge', (-hl, -0.95, 0, hl, -0.55, 0.50), 'jade', 0.05, 3)]
+    px2 = 0.045
+    u2 = int((RACK_LEN - 0.4) / px2 // 14)
+    pix2, L2 = meander_pixels(u2)
+    sp2 = L2 * px2
+    lm = mask_relief('ledge_meander', pix2, lambda a, b: (-sp2 / 2 + a, b), px2, 0, 0.04, 'jade', 0.01)
+    lm.rotation_euler = (math.radians(90), 0, 0)
+    lm.location = (0, -0.95, 0.07)
+    ledge.append(lm)
+    parts['ledge'] = ledge
+    return parts
+
+def rack_tile(i):
+    x, y = rack_slot_pos(i)
+    h = TILE / 2
+    bm = bmesh.new()
+    add_box(bm, -h, 0, 0, h, TILE_T, TILE)   # standing: face toward -Y
+    ob = new_obj('rtile', bm, 'porcelain', 0.045, 4)
+    ob.location = (x, y - 0.26, BASE_H)
+    ob.rotation_euler = (-LEAN, 0, 0)
+    return ob
+
+# ------------------------------------------------------------- lighting & camera
+def studio(floor_z):
+    w = bpy.data.worlds.new('studio')
+    scene.world = w
+    w.use_nodes = True
+    bg = w.node_tree.nodes['Background']
+    sky = w.node_tree.nodes.new('ShaderNodeTexGradient')
+    tc = w.node_tree.nodes.new('ShaderNodeTexCoord')
+    sep = w.node_tree.nodes.new('ShaderNodeSeparateXYZ')
+    w.node_tree.links.new(tc.outputs['Generated'], sep.inputs[0])
+    rmp = w.node_tree.nodes.new('ShaderNodeMapRange')
+    w.node_tree.links.new(sep.outputs['Z'], rmp.inputs['Value'])
+    rmp.inputs['From Min'].default_value = -0.2
+    rmp.inputs['From Max'].default_value = 1.0
+    r = ramp(w.node_tree, [(0.0, (0.25, 0.25, 0.24)), (1.0, (0.95, 0.96, 0.95))])
+    w.node_tree.links.new(rmp.outputs['Result'], r.inputs['Fac'])
+    w.node_tree.links.new(r.outputs['Color'], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = 0.30
+    def area(name, loc, size, power, color=(1, 1, 1), shape='RECTANGLE', sy=None):
+        d = bpy.data.lights.new(name, 'AREA')
+        d.size = size; d.shape = shape
+        if sy: d.size_y = sy
+        d.energy = power; d.color = color
+        o = bpy.data.objects.new(name, d)
+        scene.collection.objects.link(o)
+        o.location = loc
+        direction = Vector((0, 0, floor_z + 0.5)) - Vector(loc)
+        o.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
+        return o
+    # key: large soft box upper left (north-west), slightly warm
+    area('key', (-16, 14, 26), 14, 5200, (1.0, 0.97, 0.92))
+    # fill: low, broad, cool, from the camera side right
+    area('fill', (18, -16, 14), 18, 700, (0.92, 0.97, 1.0))
+    # overhead north softbox: broad polished sheen visible from the tilted camera
+    area('sheen', (0, 30, 34), 26, 2600, (1, 1, 1), 'RECTANGLE', 10)
+    # rim: thin strip behind to separate carved edges
+    area('rim', (4, 24, 9), 3, 900, (1, 1, 1), 'RECTANGLE', 22)
+    # shadow-catching tabletop
+    bm = bmesh.new()
+    add_box(bm, -60, -60, floor_z - 0.1, 60, 60, floor_z)
+    fl = new_obj('floor', bm, 'porcelain')
+    fl.is_shadow_catcher = True
+    return fl
+
+def camera(kind, target, extent_w, extent_h, tilt_deg, res_w):
+    cd = bpy.data.cameras.new('cam')
+    cam = bpy.data.objects.new('cam', cd)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    t = math.radians(tilt_deg)
+    dist = 80.0
+    if kind == 'persp':
+        cd.type = 'PERSP'
+        cd.lens = 85
+        cd.sensor_fit = 'HORIZONTAL'
+        cd.sensor_width = 36
+        dist = extent_w / (36 / 85) * 1.0
+    else:
+        cd.type = 'ORTHO'
+        cd.ortho_scale = extent_w
+    cd.clip_end = 500
+    cam.location = Vector(target) + Vector((0, -math.sin(t) * dist, math.cos(t) * dist))
+    cam.rotation_euler = (t, 0, 0)
+    scene.render.resolution_x = res_w
+    scene.render.resolution_y = int(round(res_w * extent_h / extent_w))
+    scene.render.resolution_percentage = 100
+    bpy.context.view_layer.update()
+    return cam
+
+def setup_render(samples):
+    r = scene.render
+    r.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = samples
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 8
+    scene.cycles.transparent_max_bounces = 8
+    r.film_transparent = True
+    r.image_settings.file_format = 'PNG'
+    r.image_settings.color_mode = 'RGBA'
+    r.image_settings.color_depth = '8'
+    scene.view_settings.view_transform = 'AgX'
+    scene.view_settings.look = 'AgX - Medium High Contrast'
+    scene.view_settings.exposure = 0.25
+
+def proj(cam, p):
+    v = world_to_camera_view(scene, cam, Vector(p))
+    W, H = scene.render.resolution_x, scene.render.resolution_y
+    return [round(v.x * W, 3), round((1 - v.y) * H, 3)]
+
+def set_border(px_box):
+    W, H = scene.render.resolution_x, scene.render.resolution_y
+    x0, y0, x1, y1 = px_box
+    x0 = max(0, math.floor(x0)); y0 = max(0, math.floor(y0))
+    x1 = min(W, math.ceil(x1)); y1 = min(H, math.ceil(y1))
+    r = scene.render
+    r.use_border = True
+    r.use_crop_to_border = True
+    r.border_min_x = x0 / W; r.border_max_x = x1 / W
+    r.border_min_y = 1 - y1 / H; r.border_max_y = 1 - y0 / H
+    return [x0, y0, x1, y1]
+
+def render(path):
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+def bbox_px(cam, obs, pad=0):
+    pts = []
+    for o in obs:
+        for c in o.bound_box:
+            pts.append(proj(cam, o.matrix_world @ Vector(c)))
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+    return [min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad]
+
+# ------------------------------------------------------------- passes
+setup_render(SAMPLES)
+reg = {'pass': PASS, 'view': VIEW, 'tilt': TILT if VIEW != 'top' else 0.0, 'units': {
+    'cell': 1.0, 'cell_mm': 20, 'tile': TILE, 'tile_thickness': TILE_T, 'frame': FRAME,
+    'outer_half': OUTER, 'frame_top': FRAME_TOP, 'plinth_bottom': PLINTH_BOTTOM}}
+
+BOARD_W = 2 * OUTER + 1.6
+def board_camera():
+    tilt = 0.0 if VIEW == 'top' else TILT
+    t = math.radians(tilt)
+    # vertical extent: board depth foreshortened + visible front thickness + margins
+    eh = 2 * OUTER * math.cos(t) + (FRAME_TOP - PLINTH_BOTTOM) * math.sin(t) + 1.6
+    eh = max(eh, 2 * OUTER * math.cos(t) + 1.6)
+    ty = -(FRAME_TOP - PLINTH_BOTTOM) * math.sin(t) * 0.5
+    return camera('persp' if VIEW == 'persp' else 'ortho', (0, ty * math.cos(t), (FRAME_TOP + PLINTH_BOTTOM) / 2), BOARD_W, eh * (1.06 if VIEW == 'persp' else 1), tilt, WIDTH)
+
+def board_registration(cam):
+    corners = {'tl': (-HALF, HALF, 0), 'tr': (HALF, HALF, 0), 'br': (HALF, -HALF, 0), 'bl': (-HALF, -HALF, 0)}
+    reg['grid_corners_px'] = {k: proj(cam, v) for k, v in corners.items()}
+    reg['tile_top_corners_px_at_cell00'] = {
+        k: proj(cam, (-HALF + 0.5 + dx * TILE / 2, HALF - 0.5 + dy * TILE / 2, TILE_T))
+        for k, (dx, dy) in {'tl': (-1, 1), 'tr': (1, 1), 'br': (1, -1), 'bl': (-1, -1)}.items()}
+    reg['board_outer_px'] = bbox_px(cam, [o for o in scene.objects if o.type == 'MESH' and o.name != 'floor'])
+    reg['image_px'] = [scene.render.resolution_x, scene.render.resolution_y]
+
+if PASS == 'board':
+    build_board()
+    studio(PLINTH_BOTTOM)
+    cam = board_camera()
+    board_registration(cam)
+    render(os.path.join(OUT, f'board_{VIEW}.png'))
+
+elif PASS == 'inlays':
+    build_board()
+    studio(PLINTH_BOTTOM)
+    cam = board_camera()
+    board_registration(cam)
+    spots = {'DL': (6, 6), 'TL': (8, 6), 'DW': (6, 8), 'TW': (8, 8), 'STAR': (7, 7)}
+    crops = {}
+    for k, (c, r) in spots.items():
+        obs = star_obj(c, r) if k == 'STAR' else [inlay_obj(k, c, r)]
+        x, y = cell_center(c, r)
+        q = [proj(cam, (x + dx * 0.41, y + dy * 0.41, 0.004)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        cell_tl = proj(cam, (x - 0.5, y + 0.5, 0))
+        crops[k] = {'cell': [c, r], 'box_px': [min(p[0] for p in q) + 1, min(p[1] for p in q) + 1,
+                                               max(p[0] for p in q) - 1, max(p[1] for p in q) - 1], 'cell_tl_px': cell_tl}
+    xs = [v['box_px'] for v in crops.values()]
+    region = set_border([min(b[0] for b in xs) - 4, min(b[1] for b in xs) - 4, max(b[2] for b in xs) + 4, max(b[3] for b in xs) + 4])
+    reg['inlays'] = crops; reg['region_px'] = region
+    render(os.path.join(OUT, f'inlays_{VIEW}.png'))
+
+elif PASS == 'tile':
+    board = build_board()
+    for o in board:
+        o.is_shadow_catcher = True
+    studio(PLINTH_BOTTOM)
+    cam = board_camera()
+    board_registration(cam)
+    c, r = 7, 7
+    x, y = cell_center(c, r)
+    t = tile_obj('tile', x, y, 0.0)
+    box = bbox_px(cam, [t], 0)
+    region = set_border([box[0] - 10, box[1] - 8, box[2] + 18, box[3] + 18])
+    reg['tile'] = {'cell': [c, r], 'region_px': region, 'cell_tl_px': proj(cam, (x - 0.5, y + 0.5, 0)),
+                   'face_px': [proj(cam, (x + dx * (TILE / 2 - 0.05), y + dy * (TILE / 2 - 0.05), TILE_T)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]}
+    render(os.path.join(OUT, f'tile_{VIEW}.png'))
+
+elif PASS.startswith('rack'):
+    parts = build_rack()
+    studio(0.0)
+    # rack faces are vertical: add a soft frontal key so porcelain reads ivory, not grey
+    d = bpy.data.lights.new('front', 'AREA'); d.size = 16; d.energy = 1000; d.color = (1.0, 0.98, 0.95)
+    fo = bpy.data.objects.new('front', d); scene.collection.objects.link(fo)
+    fo.location = (-4, -16, 7); fo.rotation_euler = (Vector((0, 0, 1)) - Vector(fo.location)).to_track_quat('-Z', 'Y').to_euler()
+    ext_w = RACK_LEN + 2 * END_W + 0.8
+    tilt = 90 - 24.0   # camera 24 degrees above the horizon
+    t = math.radians(tilt)
+    ext_h = 2.3 * math.sin(t) + 1.95 * math.cos(t) + 0.55
+    cam = camera('ortho', (0, 0, 1.05), ext_w, ext_h, tilt, WIDTH)
+    reg['rack_camera_elevation_deg'] = 24.0
+    reg['image_px'] = [scene.render.resolution_x, scene.render.resolution_y]
+    allr = parts['back'] + parts['ends'] + [parts['base']] + parts['ledge']
+    reg['rack_outer_px'] = bbox_px(cam, allr)
+    slots = []
+    for i in range(7):
+        ob = rack_tile(i)
+        bpy.context.view_layer.update()
+        h = TILE / 2 - 0.05
+        mw = ob.matrix_world
+        face = [proj(cam, mw @ Vector(p)) for p in ((-h, 0, TILE - 0.05), (h, 0, TILE - 0.05), (h, 0, 0.05), (-h, 0, 0.05))]
+        slots.append({'origin_px': proj(cam, mw @ Vector((0, 0, 0))), 'face_px': face})
+        if PASS == 'rack_tile' and i == 0:
+            tile0 = ob
+        elif PASS != 'rack_hero':
+            bpy.data.objects.remove(ob)
+    reg['slots'] = slots
+    reg['ledge_top_px'] = min(proj(cam, (0, -0.95, 0.50))[1], proj(cam, (0, -0.55, 0.50))[1])
+    if PASS == 'rack_back':
+        for o in parts['ledge']: o.hide_render = True
+        render(os.path.join(OUT, 'rack_back.png'))
+    elif PASS == 'rack_front':
+        for o in parts['back'] + parts['ends'] + [parts['base']]:
+            o.is_holdout = True
+        scene.objects['floor'].hide_render = True
+        render(os.path.join(OUT, 'rack_front.png'))
+    elif PASS == 'rack_tile':
+        for o in parts['back'] + parts['ends'] + [parts['base']]:
+            o.is_shadow_catcher = True
+        for o in parts['ledge']: o.hide_render = True
+        scene.objects['floor'].hide_render = True
+        box = bbox_px(cam, [tile0], 0)
+        region = set_border([box[0] - 14, box[1] - 10, box[2] + 22, box[3] + 10])
+        reg['tile_region_px'] = region
+        render(os.path.join(OUT, 'rack_tile.png'))
+    else:
+        render(os.path.join(OUT, 'rack_hero.png'))
+
+with open(os.path.join(OUT, f'{PASS}_{VIEW}.json' if not PASS.startswith('rack') else f'{PASS}.json'), 'w') as f:
+    json.dump(reg, f, indent=1)
+print('DONE', PASS, VIEW)

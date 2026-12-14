@@ -1,0 +1,42 @@
+{
+ "webp": {
+  "readyMs_median": 87.2,
+  "transferKB": 267.9,
+  "decodedMB": 17,
+  "worstPlaceHandlerMs_median": 2.1,
+  "jsHeapMB": 2.5,
+  "domNodes": 2099
+ },
+ "avif": {
+  "readyMs_median": 82.8,
+  "transferKB": 158.8,
+  "decodedMB": 17,
+  "worstPlaceHandlerMs_median": 1.9,
+  "jsHeapMB": 2.5,
+  "domNodes": 2099
+ },
+ "webp-cpu4x": {
+  "readyMs_median": 141,
+  "transferKB": 267.9,
+  "decodedMB": 17,
+  "worstPlaceHandlerMs_median": 8,
+  "jsHeapMB": 2.44,
+  "domNodes": 2099
+ },
+ "avif-cpu4x": {
+  "readyMs_median": 133.2,
+  "transferKB": 158.8,
+  "decodedMB": 17,
+  "worstPlaceHandlerMs_median": 8.5,
+  "jsHeapMB": 2.44,
+  "domNodes": 2099
+ },
+ "webp-1x-tier": {
+  "readyMs_median": 38.4,
+  "transferKB": 117.7,
+  "decodedMB": 4.2,
+  "worstPlaceHandlerMs_median": 1.7,
+  "jsHeapMB": 2.5,
+  "domNodes": 2099
+ }
+}
