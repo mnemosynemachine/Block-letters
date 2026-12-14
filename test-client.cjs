@@ -77,7 +77,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'terracotta')
- const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'))
+ const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Block%20Letters%20v4.3.8%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,3)
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()
  c.get('appearance').onclick();assert(c.get('boardPreferences').hidden);c.get('preferences').close()
