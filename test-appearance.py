@@ -58,6 +58,41 @@ with sync_playwright() as p:
         white=board_style("marble")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
+        # Check the exact dimensions of the action row and rack, not a visual approximation.
+        def check_actions():
+            page.locator("#rack").wait_for(state="visible",timeout=30000)
+            rack=page.locator("#rack").bounding_box()
+            actions=page.locator("#actions").bounding_box()
+            assert abs(rack["width"]-actions["width"]) < 1 and abs(rack["x"]-actions["x"]) < 1
+            widths=[b.bounding_box()["width"] for b in page.locator("#actions button").all()]
+            assert len(widths)==5 and max(widths)-min(widths)<1, widths
+        # Freeze no state: wait for the computer to complete its initial turn if necessary.
+        page.locator("#rack").wait_for(state="visible",timeout=30000)
+        check_actions()
+        original_board=page.locator("#board").bounding_box()["width"]
+        page.locator("#focusToggle").click()
+        assert page.evaluate("document.documentElement.dataset.focusPlay")=="true"
+        assert not page.locator("header").is_visible()
+        assert not page.locator("#log").is_visible()
+        assert page.locator("#scores").is_visible()
+        assert page.locator("#bag").is_visible()
+        assert page.locator("#focusLobby").is_visible()
+        assert page.locator("#board").bounding_box()["width"]>original_board
+        assert page.locator(".legend").count()==0
+        check_actions()
+        page.screenshot(path=str(out/(engine.name+"-focus-tablet.png")))
+        page.set_viewport_size({"width":390,"height":844})
+        check_actions()
+        page.screenshot(path=str(out/(engine.name+"-focus-phone.png")))
+        page.locator("#focusSettings").click()
+        page.locator("#boardTheme").select_option("dark")
+        page.locator("#preferences button[aria-label='Close settings']").click()
+        assert page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        assert page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        page.locator("#focusToggle").click()
+        assert page.locator("header").is_visible() and page.locator("#log").is_visible()
+        page.set_viewport_size({"width":1024,"height":1366})
         page.locator("#appearance").click()
         page.locator("#appearanceChoice").select_option("dark")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(21, 24, 27)"
