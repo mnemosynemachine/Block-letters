@@ -97,7 +97,17 @@ jobs:
               [ -d ../caps/jade-$side ] || continue
               mkdir -p review/jade/$side
               # Pillow instead of ImageMagick: the runner image has no convert.
-              python3 -c 'import sys,pathlib;from PIL import Image;[Image.open(f).convert("RGB").save(pathlib.Path(sys.argv[2])/(f.stem+".jpg"),quality=88) for f in sorted(pathlib.Path(sys.argv[1]).glob("*.png"))]' "../caps/jade-$side" "review/jade/$side"
+              # One unreadable capture must not lose the whole set: skip it with a warning.
+              python3 - "../caps/jade-$side" "review/jade/$side" <<'PY'
+          import pathlib, sys
+          from PIL import Image
+          src, dst = map(pathlib.Path, sys.argv[1:3])
+          for f in sorted(src.glob("*.png")):
+              try:
+                  Image.open(f).convert("RGB").save(dst / (f.stem + ".jpg"), quality=88)
+              except Exception as e:
+                  print(f"::warning::Skipped {f.name} ({f.stat().st_size} bytes): {e}")
+          PY
             done
             echo "Captured from $GITHUB_SHA by .github/workflows/jade-review.yml" > review/jade/SOURCE.md
             git add review/jade
