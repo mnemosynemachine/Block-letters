@@ -88,6 +88,7 @@ async function play(c,n=3){
  c.get('identity').onclick();assert(c.get('personalStats').open);c.get('personalStats').close()
  c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
  c.get('appearance').onclick();assert(!c.get('boardPreferences').hidden);c.get('preferences').close()
+ assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'false');c.get('focusToggle').onclick();assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'true');assert.equal(c.get('focusToggle').textContent,'Exit focus');assert.equal(client(storage).run("document.documentElement.getAttribute('data-focus-play')"),'true');c.get('focusToggle').onclick();assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'false');assert.equal(c.get('game').getAttribute('data-focus-eligible'),'true');assert(!html.includes('<div class="legend">'));assert(html.includes('id="undo" title="Return unsubmitted letters to the rack">Undo</button>'))
  assert.equal(c.get('bag').textContent,'86 letters left · 0/4 passes');c.run('const originalBagForLabel=state.bag;state.bag=1;render()');assert(c.get('bag').textContent.startsWith('1 letter left · '));c.run('state.bag=originalBagForLabel;render()')
  c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
  const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
