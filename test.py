@@ -229,6 +229,19 @@ for policy in ['lose','five','free']:
     assert g['players'][0]['score']==(18 if policy=='five' else 8)
     assert g['turn']==(0 if policy=='lose' else 1)
 
+g=match('free')
+g['board'][15]='A';g['board'][1]='X'
+move(g,'play',move=[[16,'T']])
+assert len(g['review']['words'])==2
+good=g['review']['words'].index('AT')
+move(g,'challenge',words=[good])
+assert not g['board'][16] and g['players'][0]['score']==0
+g=match('five')
+g['board'][15]='A';g['board'][1]='I'
+move(g,'play',move=[[16,'T']])
+move(g,'challenge')
+assert g['players'][0]['score']==18
+
 g=match(timed=True)
 g['bag']=[]
 g['players'][0]['rack']=list('HL')
