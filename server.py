@@ -479,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,b'{"status":"ok"}')
             except sqlite3.Error:
                 self.reply(503,b'{"status":"unavailable"}')
-        elif self.path.split('?')[0] in ('/SCOWL-LICENSE','/WORDNET-LICENSE'):
+        elif self.path.split('?')[0] in ('/SCOWL-LICENSE','/WORDNET-LICENSE','/BOT-VOCABULARY-LICENSE.txt','/bot-vocabulary.txt'):
             self.reply(200,(ROOT/'docs'/self.path.split('?')[0][1:]).read_bytes(),'text/plain; charset=utf-8')
         elif self.path.split('?')[0]=='/Block-Letters-Words.txt':
             self.reply(200,HOUSE_DATA,'text/plain; charset=utf-8')
