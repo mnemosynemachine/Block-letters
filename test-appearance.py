@@ -19,7 +19,7 @@ with sync_playwright() as p:
         page.locator("#appearance").click()
         page.locator("#appearanceChoice").select_option("light")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
-        assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")=="only light"
+        assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")in ("only light","light only")
         assert page.locator('meta[name="theme-color"]').get_attribute("content")=="#ffffff"
         page.locator("#preferences button[aria-label='Close settings']").click()
         page.screenshot(path=str(out/(engine.name+"-light.png")))
@@ -30,6 +30,14 @@ with sync_playwright() as p:
         page.locator("#difficulty").select_option("easy")
         page.locator("#format").select_option("casual")
         page.locator("#soloStart").click()
+        page.locator("#board button").first.wait_for(timeout=30000)
+        page.locator("#back").click()
+        page.locator("#soloStart").click()
+        page.locator("#confirmDialog").wait_for()
+        page.locator("#confirmNo").click()
+        assert page.locator("#soloResumeBox").is_visible()
+        page.locator("#soloStart").click()
+        page.locator("#confirmYes").click()
         page.locator("#board button").first.wait_for(timeout=30000)
         def board_style(theme):
             page.locator("#appearance").click()
