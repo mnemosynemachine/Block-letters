@@ -339,7 +339,7 @@ const px1=new Uint8Array(4)
 async function strips(W,Hh){
  gl.enable(gl.SCISSOR_TEST)
  try{
-  let y=0,rows=Math.max(8,Math.min(Hh,Math.floor(120000/W)))
+  let y=0,rows=Math.max(8,Math.min(Hh,Math.floor(16000/W))) // start small: one software band of a heavy shader can take seconds
   while(y<Hh){
    const t0=performance.now(),n=Math.min(rows,Hh-y)
    gl.scissor(0,y,W,n);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
