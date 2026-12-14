@@ -98,6 +98,22 @@ async function play(c,n=3){
  c.run("clearTimeout(botTimer);botTimer=null");c.get('back').onclick();c.get('guestExit').onclick()
  console.log('Appearance persistence, pointer placement, confirmed word statistics, resignation, personal totals and rematch passed')
 }
+{
+ const storage=new Map(),c=client(storage)
+ c.run("signedIn({session:'test',name:'David'})");c.get('soloTab').onclick()
+ c.get('difficulty').value='hard';c.get('difficulty').onchange()
+ c.get('format').value='custom';c.get('format').onchange()
+ c.get('minutes').value='12';c.get('minutes').onchange()
+ c.get('policy').value='five';c.get('policy').onchange()
+ const reload=client(storage);reload.run("signedIn({session:'test',name:'David'})")
+ assert(reload.run('soloMode'));assert.equal(reload.get('difficulty').value,'hard');assert.equal(reload.get('format').value,'custom');assert.equal(+reload.get('minutes').value,12);assert.equal(reload.get('policy').value,'five')
+ reload.get('localTab').onclick();reload.get('size').value='4';reload.get('size').onchange()
+ const same=client(storage);same.run("signedIn({session:'test',name:'David'})")
+ assert(!same.get('localNames').hidden);assert.equal(+same.get('size').value,4)
+ const other=client(storage);other.run("signedIn({session:'test',name:'Other'})")
+ assert(other.get('localNames').hidden&&!other.run('soloMode'));assert.equal(other.get('difficulty').value,'medium')
+ console.log('Per-account last lobby mode and game preferences restored.')
+}
 for(let size of [2,3,4]){
  const group=Array.from({length:size},client),a=group[0]
  for(const c of group){
