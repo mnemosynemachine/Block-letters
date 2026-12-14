@@ -47,6 +47,9 @@ with sync_playwright() as p:
             }""")
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         initial_geometry=geometry()
+        assert page.title().startswith("Tile & Error")
+        assert "₿" not in page.locator("#scores").inner_text()
+        assert page.locator("header h1").inner_text()=="Tile & Error"
         def board_style(theme):
             page.locator("#appearance").click()
             page.locator("#theme-"+theme).click()
@@ -65,8 +68,11 @@ with sync_playwright() as p:
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
+        selection_colors=set()
         for theme in ("classic","walnut","dark","minimal","ocean","terracotta","glass","bamboo"):
             board_style(theme)
+            selection_colors.add(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--selection-bg').trim()"))
+        assert len(selection_colors)>=6, selection_colors
         white=board_style("marble")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
@@ -96,9 +102,11 @@ with sync_playwright() as p:
             }""")
             page.locator("#exchange").wait_for(state="visible")
             assert page.locator("#choices button").count()==7
-            assert page.locator("#choices sub").all_text_contents()==["10","10","1","0","3","1","4"]
+            assert page.locator("#choices sub").all_text_contents()==["10","10","1","3","1","4"]
+            blank=page.locator("#choices button").nth(3)
+            assert blank.text_content()=="" and blank.get_attribute("aria-label")=="Blank tile" and blank.locator("sub").count()==0
             def separation():
-                return page.locator("#choices button").evaluate_all("""(bs)=>bs.map(b=>{
+                return page.locator("#choices button").evaluate_all("""(bs)=>bs.filter(b=>b.querySelector("sub")).map(b=>{
                     const r=document.createRange();r.selectNode(b.firstChild);
                     const letter=r.getBoundingClientRect(),score=b.querySelector('sub').getBoundingClientRect(),tile=b.getBoundingClientRect();
                     return {letter:letter.bottom,score:score.top,scoreBottom:score.bottom,tileBottom:tile.bottom,scoreLeft:score.left,scoreRight:score.right,tileLeft:tile.left,tileRight:tile.right}
