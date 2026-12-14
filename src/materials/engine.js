@@ -547,21 +547,31 @@ const MaterialPaint=(()=>{
   const ap=t.apron?Math.max(5,Math.round(W*t.apron)):0
   if(ap)jobs.apron=Materials.bake(['ap',key,W,ap,k].join(':'),3,W,ap,k,t,{unit,frame:[0,0,Math.max(1.4,unit*1.5),0],seed:9},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
+  let faceProbe=null
   const faces=cx=>{
    for(let i=0;i<53;i++){
     const x=(i%9)*ts,y=Math.floor(i/9)*ts,blank=i>25,ch=i<52?String.fromCharCode(65+i%26):''
     if(!ch)continue
     const v=blank?null:vals[ch]??vals[ch.toLowerCase()]
-    // The value sits right-aligned in the lower corner; a wide letter (Q, W, M, Z) shrinks until it stands clear of it.
-    let dl=ts*.92
-    if(v!=null){cx.font='700 '+(ts*(v>9?.22:.29))+'px '+t.font;const dw=cx.measureText(String(v)).width;dl=ts*.915-dw;cx.fillText(String(v),x+ts*.915-dw/2,y+ts*.86)}
-    const c=ts*(blank?.5:.45);let fs=ts*.6;cx.font=(blank?'italic 600 ':'700 ')+fs+'px '+t.font
-    const half=cx.measureText(ch).width/2,room=dl-ts*.025-c
-    if(!blank&&half>room){fs*=Math.max(.78,room/half);cx.font='700 '+fs+'px '+t.font}
-    cx.fillText(ch,x+c,y+ts*.67)
+    // The value sits in the lower-left corner, clear of tails that sweep right (Q, R, K). Each letter is drawn on its own
+    // and its ink is tested against the value's corner, so the check follows the real glyph, not its box: a letter whose ink
+    // comes within a small gap of the value moves right a little, then shrinks, until it stands clear.
+    const gap=Math.ceil(ts*.03),edge=ts*.095,vb=ts*.885;let vr=0,vt=ts
+    if(v!=null){cx.font='700 '+(ts*(v>9?.22:.29))+'px '+t.font;const s=String(v),m=cx.measureText(s),dw=m.width
+     cx.fillText(s,x+edge+dw/2,y+vb);vr=Math.ceil(edge+dw+gap);vt=Math.floor(vb-(m.actualBoundingBoxAscent||ts*.21)-gap)}
+    let fs=ts*.6,c=ts*.5;const base=ts*.665,font=()=>(blank?'italic 600 ':'700 ')+fs+'px '+t.font
+    if(vr>0){
+     const sc=faceProbe||(faceProbe=document.createElement('canvas'));sc.width=sc.height=ts
+     const px=sc.getContext('2d',{willReadFrequently:true});px.textAlign='center';px.textBaseline='alphabetic'
+     const hits=()=>{px.clearRect(0,0,ts,ts);px.font=font();px.fillStyle='#fff';px.fillText(ch,c,base)
+      const d=px.getImageData(0,vt,vr,ts-vt).data;for(let q=3;q<d.length;q+=4)if(d[q]>24)return true;return false}
+     const right=()=>{px.font=font();const m=px.measureText(ch);return c+(m.actualBoundingBoxRight??m.width/2)}
+     for(let k=0;k<14&&hits();k++){if(c<ts*.57&&right()<ts*.9)c+=ts*.01;else fs*=.97}
+    }
+    cx.font=font();cx.fillText(ch,x+c,y+base)
    }
   }
-  jobs.atlas=Materials.bake(['a2',key,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
+  jobs.atlas=Materials.bake(['a3',key,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
   const names=Object.keys(jobs),urls=await Promise.all(names.map(n=>jobs[n].then(u=>u==='skip'?u:decoded(u))))
   if(!wanted())return
   if(urls.includes('skip'))return schedule()
