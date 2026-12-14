@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>₿ Block Letters · v4.3.5</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="theme-color" content="#f6f1e7"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>₿ Block Letters · v4.3.6</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="theme-color" content="#f6f1e7"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#272526;font:16px system-ui,sans-serif}
 main{max-width:970px;margin:auto;padding:15px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -315,9 +315,19 @@ body{background:var(--page);color:var(--ink)}#lobby,aside,dialog,#review,#timerB
 :root[data-board=walnut] #board button:not(.tile):not(.bDL):not(.bTL):not(.bDW):not(.bTW){background:linear-gradient(#213a31b8,#213a31b8),var(--felt-image) center/160px}
 :root[data-board] #board button.target:not(.tile){box-shadow:inset 0 0 0 2px #f9a23e}
 #accountSettings{margin-top:12px}#accountSettings hr{margin:0 0 12px}#accountSettings #logout{width:100%;color:var(--accent)}
+
+/* Balanced header: equal-sized controls in a fixed order. */
+header .headerTools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:6px;margin-left:auto}
+header .headerIcon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;border-radius:11px;background:var(--control);color:var(--ink)}
+header .headerIcon svg{display:block;width:22px;height:22px;margin:0;flex:none;overflow:visible}
+header .headerIcon:focus-visible{outline:2px solid #f7931a;outline-offset:3px}
+header #menu{margin-left:auto;width:auto;order:0;min-width:0}
+header #menu:not([hidden]) + .headerTools{margin-left:0}
+header #identity{max-width:180px;text-align:right}
+@media(max-width:560px){header #menu{order:3;width:100%;margin-left:0;justify-content:flex-end}header #menu:not([hidden]) + .headerTools{margin-left:auto}header #identity{padding:6px 0;max-width:100%}header h1{white-space:nowrap}header .headerTools{gap:5px}}
 </style>
 <main>
-<header><h1 aria-label="Block Letters"><i class="initial" aria-hidden="true">₿</i>Block Letters</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your personal statistics"></button><button id="ranking" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false">Leaderboard</button></div><div class="headerTools"><button id="appearance" type="button">Settings</button><button onclick="el('rules').showModal()">How to play</button></div></header>
+<header><h1 aria-label="Block Letters"><i class="initial" aria-hidden="true">₿</i>Block Letters</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your personal statistics"></button></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
 <section id="lobby"><div class="hero"><small>1–4 players</small>
 <svg viewBox="0 0 340 207" aria-hidden="true">
 <defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffcc66"/><stop offset="1" stop-color="#ff8213"/></linearGradient></defs>
@@ -369,7 +379,7 @@ body{background:var(--page);color:var(--ink)}#lobby,aside,dialog,#review,#timerB
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Challenge the entire play once, or waive your own right with Accept. All words formed by that move are checked together. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker ₿5 per word formed in the challenged play, as selected by the host. Unranked games default to the independent ₿lock Letters list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap ⇄ to shuffle your rack. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores ₿0. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra ₿50.</p>
 <p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player has a total game clock, not a per-turn limit. Only the active player's clock runs. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium, Hard and Computer solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
-<div id="notice" role="alert"></div><footer><small class="releaseMark">v4.3.5</small><a class="creditsLink" href="./credits.html">Dictionary credits &amp; licenses</a></footer></main>
+<div id="notice" role="alert"></div><footer><small class="releaseMark">v4.3.6</small><a class="creditsLink" href="./credits.html">Dictionary credits &amp; licenses</a></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
 <script>
@@ -1007,7 +1017,7 @@ function signOutView(){
  saveSolo();guestMode=false;soloMode=false;clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null
  closeGameSocket();serverTransport=null;session='';account='';state=null;table=null
  for(const id of ['wild','exchange','leaders','preferences','personalStats'])el(id).close()
- el('logout').hidden=true;el('accountSettings').hidden=true
+ el('logout').hidden=true;el('accountSettings').hidden=true;el('ranking').hidden=true
  el('ranking').setAttribute('aria-expanded','false')
  for(const id of ['game','menu','cover','entry'])el(id).hidden=true
  el('lobby').hidden=false;el('auth').hidden=false;el('secret').value=''
@@ -1211,6 +1221,7 @@ function initAppearance(){
  let p={};try{p=JSON.parse(localStorage.getItem('block-letters:appearance')||'{}')}catch{}
  el('appearanceChoice').value=p?.appearance||'auto';el('boardTheme').value=p?.board||'walnut';applyAppearance()
 }
+el('help').onclick=()=>el('rules').showModal()
 el('appearance').onclick=()=>{el('boardPreferences').hidden=!state||el('game').hidden;el('accountSettings').hidden=el('logout').hidden=!session;el('preferences').showModal()}
 el('appearanceChoice').onchange=el('boardTheme').onchange=applyAppearance
 initAppearance()
