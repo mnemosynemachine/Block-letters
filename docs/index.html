@@ -160,6 +160,33 @@ tr:first-child td:first-child{font-weight:800;color:#a33e00}
 #cover #coverReview{background:#fff0d8;margin:7px auto}
 #cover{z-index:5}
 #returnRack{margin:5px 0}
+
+/* Premium tabletop: CSS only, no additional fonts, textures or image requests. */
+.frame{--space:2px;--pad:7px}
+.cols,.rows{color:#665b4e;font-weight:700;font-variant-numeric:tabular-nums}
+#board{background:#302b28;border:1px solid #6a5140;border-radius:12px;box-shadow:0 5px 0 #241e1a,0 12px 22px #432e2228,inset 0 0 0 1px #886c50}
+#board button{background:#e6d9c2;color:#453c32;border-radius:9%;box-shadow:inset 0 1px #fff8e36b,inset 0 -1px #64503b26;letter-spacing:-.035em}
+#board .bDL,.legend .bDL{background:#b7d7df;color:#243f51}
+#board .bTL,.legend .bTL{background:#426d8d;color:#fff}
+#board .bDW,.legend .bDW{background:#eab69f;color:#653326}
+#board .bTW,.legend .bTW{background:#a64242;color:#fff}
+#board .bDW:nth-child(113){background:#e5b481;color:#643e26}
+#board .tile,#board .tile.ten,.rack button,.rack button.ten{background:linear-gradient(145deg,#fff8e8,#eddbb7);color:#34291e;border:1px solid #c5a675;border-radius:11%;box-shadow:inset 0 1px 0 #fffdf5,inset 0 -2px 0 #a886544a,0 1px 1px #21170e36}
+#board .tile sub,#board .tile.ten sub,.rack button sub,.rack .ten sub{color:#624b34}
+#board .tile.blank,.rack button.blank{font-style:italic;color:#805438;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+#board .tile.recent{background:linear-gradient(145deg,#ffedc5,#f0d3a0);border-color:#c58a40;box-shadow:inset 0 0 0 1px #da973f,inset 0 -2px #b5803a55}
+#board .tile.draft,.rack button.selected{background:linear-gradient(145deg,#ffda9d,#f6ad53);border-color:#a85d19;box-shadow:inset 0 0 0 1px #ac601c,inset 0 -2px #9c4c2345}
+#board .target{box-shadow:inset 0 0 0 2px #dd881d}
+#rack{padding:9px 12px 12px;background:linear-gradient(180deg,#a77a53 0%,#825a3c 78%,#68462e 79%,#966c45 100%);border:1px solid #6f4d35;border-radius:9px;box-shadow:inset 0 2px #d5af7e66,0 4px 9px #52392325}
+#rack button{transition:transform .12s ease,background-color .12s ease}
+#rack .selected{transform:translateY(-4px)}
+#rack .used{visibility:hidden}
+.legend{color:#55483a;margin-top:13px;flex-wrap:wrap}
+#timerBar{border:1px solid #e2d5bf;box-shadow:0 2px 5px #3527190a}
+#activeTime{font-size:16px}
+#scores .active{background:#f6e7cc;box-shadow:inset 3px 0 #bd813b}
+@media(max-width:510px){.frame{--space:1px;--pad:4px}#board{border-radius:8px}#board .tile,#board .tile.ten{border-width:0;box-shadow:inset 0 -1px #a8865466}#board .tile.recent,#board .tile.draft{box-shadow:inset 0 0 0 1px #b77325}#rack{padding:7px 9px 10px;gap:5px}#activeTime{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#rack button{transition:none}}
 </style>
 <main>
 <header><h1 aria-label="Block Letters"><i class="initial" aria-hidden="true">₿</i>Block Letters</h1><div class="row" id="menu" hidden><b id="identity"></b><button id="ranking">Leaderboard</button><button id="logout">Log out</button></div><button onclick="el('rules').showModal()">How to play</button></header>
@@ -185,7 +212,7 @@ tr:first-child td:first-child{font-weight:800;color:#a33e00}
 <button type="button" id="guestSolo">Play solo without an account</button><small>₿ is for points only</small></form>
 <form id="entry" hidden><div id="switch"><button type="button" id="soloTab">Solo</button><button type="button" id="localTab">Pass &amp; play</button><button type="button" id="onlineTab">Online</button></div><label for="name">Your name</label><input id="name" readonly required maxlength="18" placeholder="Captain">
 <label id="sizeLabel" for="size">Players including you</label><select id="size"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select>
-<label for="format">Game speed · per player</label>
+<label for="format">Game clock · total time per player</label>
 <select id="format"><option value="standard" selected>Standard · 15 min</option><option value="casual">Casual · unlimited</option><option value="blitz">Blitz · 5 min</option><option value="rapid">Rapid · 10 min</option><option value="tournament">Tournament · 25 min</option><option value="custom">Custom</option></select>
 <div id="customBox" hidden><label for="minutes">Minutes per player · 1–180</label><input type="number" id="minutes" min="1" max="180" step="1" value="20"></div>
 <p id="rankMode"></p>
@@ -207,13 +234,13 @@ tr:first-child td:first-child{font-weight:800;color:#a33e00}
 <div id="status" aria-live="polite"></div><div id="scores"></div><p id="hint"></p><small id="bag"></small><p id="gameRules"></p><div id="soloScoreBox" hidden><p id="soloScoreNote" role="status"></p><button id="soloPost" type="button">Post solo score</button><button id="soloView" type="button">Solo leaderboard</button></div><hr><small>Move history</small><div id="log"></div><hr><button id="back">Lobby</button></aside></section>
 <section id="cover" hidden><small>Pass the device</small><h2 id="handoff"></h2><p id="draw"></p><b id="coverTime"></b><button id="coverReview" hidden>Review play</button><button id="reveal">Reveal my tiles</button></section><dialog id="wild"><h2>Choose a letter</h2><div id="letters"></div><button onclick="el('wild').close()">Cancel</button></dialog>
 <dialog id="exchange"><h2>Swap tiles</h2><p>Choose the tiles to return. Swapping ends your turn.</p><div class="rack" id="choices"></div><div class="row"><button onclick="el('exchange').close()">Cancel</button><button class="primary" id="trade">Swap</button></div></dialog>
-<dialog id="leaders"><div class="row"><h2>Leaderboard</h2><button onclick="el('leaders').close()" aria-label="Close leaderboard">✕</button></div>
+<dialog id="leaders"><div class="row"><h2>Top 10</h2><button onclick="el('leaders').close()" aria-label="Close leaderboard">✕</button></div>
 <label for="rankCategory">Category</label><select id="rankCategory"><option value="tournament">Multiplayer Tournament</option><option value="medium">Solo · Medium</option><option value="hard">Solo · Hard</option></select><p id="rankNote"></p><div class="rankWrap" id="multiRanks"><table><thead><tr><th>Rank</th><th>Player</th><th>Games</th><th>Wins</th><th>Ties</th><th>Total</th><th>Best</th></tr></thead><tbody id="rankRows"></tbody></table></div><div class="rankWrap" id="soloRanks" hidden><table><thead><tr><th>Rank</th><th>Player</th><th>Best</th><th>Computer</th><th>Speed</th></tr></thead><tbody id="soloRankRows"></tbody></table></div>
 <p id="rankDescription">Only completed online house-list Tournament games count. Tied winners earn a tie each. Shared-device games are unranked.</p><button id="rankRefresh">Refresh</button></dialog>
 <dialog id="rules"><h2>How to play</h2><p>₿ marks game points. Scores have no cash value.</p><details><summary>Tile counts &amp; points</summary><div id="tileList"></div></details><p>Choose 2, 3 or 4 seats and invite friends with your room code. Play begins when all seats fill. Draw from the bag. A blank beats A, then alphabetical order decides. Only players tied for first draw again. Return and mix the tiles before dealing. Tap a tile, then a square. Tap a pending letter to lift it.</p>
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Select words and challenge once, or waive your own right with Accept. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid selected word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker ₿5 per challenged word, as selected by the host. Unranked games default to the independent ₿lock Letters list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap ⇄ to shuffle your rack. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores ₿0. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra ₿50.</p>
-<p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player gets a clock for the whole game. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium and Hard solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
+<p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player has a total game clock, not a per-turn limit. Only the active player's clock runs. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium and Hard solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
 <div id="notice" role="alert"></div><footer><small>Independent word list · <a href="./SCOWL-LICENSE">SCOWL © 2000–2026 Kevin Atkinson · UKACD © 1993–1999 J Ross Beresford</a> · <a href="./WORDNET-LICENSE">WordNet © 2006 Princeton University</a> · ENABLE public domain. Not affiliated with NASPA.</small></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
@@ -589,7 +616,7 @@ function updateClocks(){
   label.className=remaining<60?'late':remaining<300?'soon':''
   if(i!==s.turn)return
   const active=el('activeTime')
-  active.textContent=(s.ruling||s.review?.closing?'Paused · ':s.players[i][0]+' · ')+text
+  active.textContent=(s.ruling||s.review?.closing?'Paused · ':s.players[i][0]+' · Game time left · ')+text
   active.className=label.className
   el('coverTime').textContent=text
   if(s.over||s.ruling||s.players.length<s.size||(!s.local&&s.me!==i)){lastSecond=null;return}
@@ -766,7 +793,7 @@ el('logout').onclick=async()=>{
 function fillRanks(rows){
  const body=el('rankRows')
  body.replaceChildren()
- el('rankNote').textContent=rows.length?'Ranked by wins, then total points and best game.':'Finish an online Tournament game to post the first score.'
+ el('rankNote').textContent=rows.length?'Top 10 · Ranked by wins, then total points and best game.':'Finish an online Tournament game to post the first score.'
  for(const row of rows){
   const tr=document.createElement('tr')
   if(row[1]===account)tr.className='mine'
@@ -800,7 +827,7 @@ async function postSolo(){
 }
 function fillSoloRanks(rows){
  const body=el('soloRankRows');body.replaceChildren()
- el('rankNote').textContent=rows.length?'Highest final score per player.':'No solo scores yet.'
+ el('rankNote').textContent=rows.length?'Top 10 · Highest final score per player.':'No solo scores yet.'
  for(const row of rows){const tr=document.createElement('tr');if(row[1]===account)tr.className='mine'
   row.forEach((value,i)=>{const cell=document.createElement('td');cell.textContent=i===2||i===3?pts(value):value;tr.append(cell)});body.append(tr)}
 }
@@ -967,7 +994,7 @@ function render(){
  for(const id of ['actions','rack','preview'])el(id).hidden=!!blocked||s.over||s.solo&&s.turn!==0
  el('timerBar').hidden=!s.timed||s.over||waiting
  el('coverTime').hidden=!s.timed
- el('gameRules').textContent=(s.speed.slice(0,1).toUpperCase()+s.speed.slice(1))+(s.timed?' · '+s.limit/60+' min':'')+(!s.local&&s.ranked?' · Ranked':' · Unranked')+(s.dictionary==='BL'?' · ₿lock Letters':' · NASPA NWL2023')+(s.strict?' · Automatic':' · Manual check')+' · Failed challenge: '+({lose:'lose a turn',free:'no penalty',five:'+₿5 per word to player'})[s.policy]
+ el('gameRules').textContent=(s.speed.slice(0,1).toUpperCase()+s.speed.slice(1))+(s.timed?' · '+s.limit/60+' min per player':'')+(!s.local&&s.ranked?' · Ranked':' · Unranked')+(s.dictionary==='BL'?' · ₿lock Letters':' · NASPA NWL2023')+(s.strict?' · Automatic':' · Manual check')+' · Failed challenge: '+({lose:'lose a turn',free:'no penalty',five:'+₿5 per word to player'})[s.policy]
  el('game').hidden=false;el('lobby').hidden=true
  el('copy').hidden=!!s.local
  el('room').textContent=s.solo?'Solo · '+s.difficulty:s.local?'Pass & play':'Room '+s.code
