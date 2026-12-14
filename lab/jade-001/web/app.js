@@ -11,8 +11,8 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003'];
-const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '003';   // experiment asset set (#exp-001 works inside the artifact viewer)
+const EXPS = ['001', '002', '003', '004'];
+const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '004';   // experiment asset set (#exp-001 works inside the artifact viewer)
 const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP;
 document.documentElement.dataset.exp = EXP;
 const t0 = performance.now();
@@ -41,9 +41,11 @@ let R, H, boardScale = 1, rackScale = 1;
 const state = {board: Array(225).fill(null), rack: [], pending: new Set(), sel: null};
 
 function cellTL(i) { return H.fwd((i % N) / N, Math.floor(i / N) / N); }
-function cellRect(i) {
-  const [x0, y0] = cellTL(i), [x1, y1] = H.fwd((i % N + 1) / N, (Math.floor(i / N) + 1) / N);
-  return [x0, y0, x1 - x0, y1 - y0];
+function cellRect(i) {   // bounding box of the projected square (a trapezoid under perspective)
+  const c = i % N, r = Math.floor(i / N);
+  const q = [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].map(([u, v]) => H.fwd(u / N, v / N));
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
 }
 function cellName(i) { return String.fromCharCode(65 + i % N) + (Math.floor(i / N) + 1); }
 function rectOf(pts) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; }
@@ -76,7 +78,10 @@ function boardTileEl(t, i) {
   const T = R.board.tile, [cx, cy] = cellTL(i);
   const el = document.createElement('div');
   el.className = 'tile' + (t.blank ? ' blank' : '') + (state.pending.has(i) ? ' pending' : '');
-  place(el, cx + T.offset[0], cy + T.offset[1], T.size[0], T.size[1]);
+  // 004 is perspective: the sprite was rendered on the centre square; scale it to this square's size
+  const [, , cw, ch] = cellRect(i), k = T.ref_cell ? [cw / T.ref_cell[0], ch / T.ref_cell[1]] : [1, 1];
+  place(el, cx + T.offset[0] * k[0], cy + T.offset[1] * k[1], T.size[0], T.size[1]);
+  if (T.ref_cell) { el.style.transformOrigin = '0 0'; el.style.transform = `scale(${k[0].toFixed(4)},${k[1].toFixed(4)})`; }
   el.style.zIndex = 10 + Math.floor(i / N);  // painter's order: back rows first
   el.append(img(sprite('tile', t)));
   el.append(faceEl(t.ch, t.blank, T.face.map(p => [p[0] - T.offset[0], p[1] - T.offset[1]])));
@@ -95,6 +100,11 @@ function buildBoard() {
   for (const [i, k] of Object.entries(BONUS)) {
     const key = +i === CENTER ? 'STAR' : k, S = R.board.inlays[key], [cx, cy] = cellTL(+i);
     const d = document.createElement('div'); d.className = 'inlay ' + key;
+    if (!S) {   // 004: the stones are part of the render; only the optional text label is an overlay
+      if (key === 'STAR') continue;
+      const [x, y, w, h] = cellRect(+i); place(d, x, y, w, h);
+      const b = document.createElement('b'); b.textContent = k; b.style.fontSize = px(h * 0.42); d.append(b); inl.append(d); continue;
+    }
     place(d, cx + S.offset[0], cy + S.offset[1], S.size[0], S.size[1]);
     d.style.backgroundImage = `url(${src('inlay-' + key.toLowerCase())})`;
     if (key !== 'STAR') { const b = document.createElement('b'); b.textContent = k; b.style.fontSize = px(S.size[1] * 0.30); d.append(b); }
@@ -111,6 +121,10 @@ function buildBoard() {
       const i = r * N + c, b = document.createElement('button');
       b.className = 'cell'; b.setAttribute('role', 'gridcell'); b.tabIndex = i === CENTER ? 0 : -1;
       const [x, y, w, h] = cellRect(i); place(b, x, y, w, h);
+      if (R.board.tile.perspective) {   // trapezoid squares: clip the button so taps never reach a neighbour
+        const q = [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].map(([u, v]) => H.fwd(u / N, v / N));
+        b.style.clipPath = 'polygon(' + q.map(([qx, qy]) => `${(qx - x).toFixed(2)}px ${(qy - y).toFixed(2)}px`).join(',') + ')';
+      }
       b.dataset.i = i;
       b.addEventListener('click', () => onCell(i));
       b.addEventListener('keydown', e => gridKey(e, i));
@@ -182,6 +196,11 @@ function layout() {
     const needH = bw * BH / BW + rw * RH / RW;
     if (vw < 600) rw = bw;                       // phones: full-width board and rack, page scrolls
     else if (needH > avail) { const k = avail / needH; bw *= Math.max(k, 0.72); rw = Math.min(rw, bw * 0.9); }
+  }
+  if (R.attached) {   // 004: one picture split in two; stack edge to edge at one scale
+    const availH = land ? vh - 70 : (vw < 600 ? Infinity : vh - 64 - 150);
+    bw = Math.min(vw - 24, 1100, availH * BW / (BH + RH));
+    rw = bw * RW / BW;
   }
   boardScale = bw / BW; rackScale = rw / RW;
   const set = (wrap, stage, s, W, Hh) => { wrap.style.width = px(W * s); wrap.style.height = px(Hh * s); stage.style.transform = `scale(${s})`; };
@@ -307,6 +326,7 @@ function demo() {
 }
 $('#recall').onclick = () => { [...state.pending].forEach(returnToRack); };
 $('#shuffle').onclick = () => { for (let k = state.rack.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [state.rack[k], state.rack[j]] = [state.rack[j], state.rack[k]]; } renderRack(); };
+if (EXP === '004') { $('#labels').setAttribute('aria-pressed', 'false'); document.documentElement.style.setProperty('--labels', 0); $('#legend').hidden = false; }
 $('#labels').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); document.documentElement.style.setProperty('--labels', on ? 1 : 0); };
 $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state.rack; state.rack = Array(7).fill(null); e.target.textContent = 'Refill rack'; } else { state.rack = state.saved || state.rack; e.target.textContent = 'Empty rack'; } state.sel = null; renderRack(); };
 
@@ -333,6 +353,7 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
   document.querySelectorAll('.inlay').forEach(d => uniq.set(d.style.backgroundImage, 0));
   const decoded = [...uniq.values()].reduce((a, b) => a + b, 0);
   window.__cellAtClient = cellAtClient;
+  window.__fwdClient = (u, v) => { const r = boardStage.getBoundingClientRect(), [x, y] = H.fwd(u, v); return [r.left + x * boardScale, r.top + y * boardScale]; };
   window.__lab = {readyMs: t1 - t0, bytes, decodedBytes: decoded, tier, fmt: FMT, dom: document.querySelectorAll('*').length};
   $('#stats').textContent = `Measured here: ready in ${(t1 - t0).toFixed(0)} ms · ${(bytes / 1024).toFixed(0)} KB transferred · ~${(decoded / 1048576).toFixed(1)} MB decoded (main layers) · ${tier}x ${FMT.toUpperCase()} assets · experiment ${EXP}`;
   document.body.dataset.ready = '1';

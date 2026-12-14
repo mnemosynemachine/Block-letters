@@ -47,13 +47,22 @@ fs.mkdirSync(out, { recursive: true });
       // Hit-test agreement: the visible cell boxes are placed with the forward
       // homography; drops use the inverse. Probe 9 points inside every cell.
       results.hitTest = await page.evaluate(() => {
-        let n = 0, bad = 0;
-        document.querySelectorAll('.cell').forEach(b => {
-          const r = b.getBoundingClientRect();
+        // 9 points inside every square, placed in board (u,v) space and projected with the forward
+        // homography (true geometry, works for perspective). Each must hit-test back to its square,
+        // and the element under the finger must be that square's button.
+        let n = 0, bad = 0, badEl = 0;
+        for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
           for (const fx of [0.06, 0.5, 0.94]) for (const fy of [0.06, 0.5, 0.94]) {
-            n++; if (window.__cellAtClient(r.left + r.width * fx, r.top + r.height * fy) !== +b.dataset.i) bad++;
+            const [x, y] = window.__fwdClient((c + fx) / 15, (r + fy) / 15);
+            n++; if (window.__cellAtClient(x, y) !== r * 15 + c) bad++;
+            const el = document.elementFromPoint(x, y);
+            if (!el || !el.classList.contains('cell') || +el.dataset.i !== r * 15 + c) badEl++;
           }
-        });
+        }
+        return { probes: n, mismatches: bad, elementMismatches: badEl };
+      });
+      void (() => {
+        let n = 0, bad = 0;
         return { probes: n, mismatches: bad };
       });
       await page.screenshot({ path: `${out}/after-drop.png`, clip: { x: b.x + b.width * 0.3, y: b.y + b.height * 0.35, width: b.width * 0.4, height: b.height * 0.3 } });
