@@ -20,3 +20,25 @@ Orthographic tabletop product photography; physically plausible satin, gloss or 
 
 ## Acceptance
 Review full normal and expanded screenshots at mobile, iPad portrait/landscape and desktop, both appearance modes. Compare empty, midgame, selected, recent, assigned blank, and finished states. No clipping or material tint surprises. Benchmark texture downloads, memory and drag responsiveness on iPad; prefer responsive texture sizes and load only selected theme. Verify all three CI suites. Current CSS palette work is an interim material-inlay pass; new photographic textures require a dedicated production and visual approval pass.
+
+## Rendering architecture (board redesign, branch `claude/board-redesign`)
+Started from main `cf71a55a6e994354f3a84d2473969ab0086cc96d3f9157ba0eb71ccb6229c3ae` (v4.6.1 Beta).
+
+**Chosen: WebGL bake-once 2.5D.** `Materials` in `docs/index.html` compiles one fragment shader. For each theme and size it evaluates a height field (frame, rail, carved pockets or flush inlays), a procedural material (marble, wood, felt, slate, jade, glaze, glass, bamboo, aluminium, ceramic), soft shadows and ambient occlusion from that height field, and a studio softbox reflection from the upper left. The result is encoded once and used as the CSS background of `#board`, `#rack` and the tile faces. Nothing renders per frame; the GPU runs only on theme change and resize. Grid, labels and tiles stay live DOM, so layout, drag geometry and accessibility are unchanged.
+
+Rejected after prototyping on Black Marble (`prototypes/board-materials/`):
+- Pre-baked WebP atlas: about 61 KB per theme per size, soft on high-density screens, tied to fixed sizes.
+- SVG filters plus CSS: turbulence posterises into contour bands, no geometry-aware light, slow in Safari.
+- Live WebGL or full 3D: no visible gain for a top-down board, continuous battery cost.
+
+Decisions:
+- Each theme has its own construction. Stone and glass (`style:1`) are flush slabs with an inlaid grid and recessed bonus inlays; carved pockets on black stone read as keyboard keys. Wood, felt, slate, jade, ceramic and metal themes (`style:0`) use carved pockets.
+- One light for everything: upper left, used by board, rack and tiles.
+- Bonus squares are inlays in the bake (metal or enamel with a fine fillet); DL/TL/DW/TW stay live text at 4.5:1 or better against the inlay base colour.
+- Frame and grid spacing scale with the board (`--pad`, `--space`) instead of a fixed 5 px.
+- Rack tiles are capped near 1.6x a board square, never below 46 px.
+- Bake resolution is device pixels x1.25, capped at 2048 px; a board bake slower than 0.7 s drops later bakes to 1x.
+- Without WebGL the legacy theme CSS renders, with flat gradients replacing the removed inlined textures.
+- The material layer uses `!important` because the legacy theme passes compete on specificity. Deleting those passes is the next cleanup.
+
+Tools: `node tools/capture-boards.cjs <outdir> [themes]` captures every theme at fixed viewports (`VIEWS`, `DPR`, `SCHEME` env vars) against a local `python -m http.server 8766 --directory docs`.
