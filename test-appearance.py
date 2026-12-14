@@ -57,6 +57,7 @@ with sync_playwright() as p:
             rack_tile=page.locator("#rack button").first
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != ""
+            assert all(v.isdigit() for v in page.locator("#rack sub, #board sub").all_text_contents())
             actual_geometry=geometry()
             assert actual_geometry[-3:]==initial_geometry[-3:], (theme,actual_geometry,initial_geometry)
             assert all(abs(a-b)<1 for a,b in zip(actual_geometry[:12],initial_geometry[:12])), (theme,actual_geometry,initial_geometry)
@@ -95,6 +96,7 @@ with sync_playwright() as p:
             }""")
             page.locator("#exchange").wait_for(state="visible")
             assert page.locator("#choices button").count()==7
+            assert page.locator("#choices sub").all_text_contents()==["10","10","1","0","3","1","4"]
             def separation():
                 return page.locator("#choices button").evaluate_all("""(bs)=>bs.map(b=>{
                     const r=document.createRange();r.selectNode(b.firstChild);
