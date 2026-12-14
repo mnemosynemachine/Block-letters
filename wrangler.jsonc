@@ -1,0 +1,11 @@
+{
+  "name": "block-letters",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {"CLIENT_ORIGIN": "https://mnemosynemachine.github.io"},
+  "durable_objects": {"bindings": [{"name": "HUB", "class_name": "GameHub"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["GameHub"]}]
+}

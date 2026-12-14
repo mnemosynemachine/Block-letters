@@ -1,3 +1,5 @@
 # Privacy notice (beta draft)
 
 The game stores player handles, salted password verifiers, hashed temporary session tokens and completed ranked match scores. Public standings display handles and aggregate scores. Active rooms and authentication throttling are held in server memory. The hosting provider may independently record connection and access metadata. No payments, real bitcoin, or email addresses are required. Do not reuse passwords or use identifying handles. Session tokens expire after 12 hours. The operator must establish retention, deletion requests, contact details and the hosting provider's privacy disclosures before unrestricted public registration. This is a draft, not a published final privacy policy.
+
+For the optional Cloudflare backend, Cloudflare hosts account verifiers, hashed sessions, room state and rankings in its managed SQLite storage. Sign-in rate-limit records include a hash of the connecting IP, expiring from the rate-limit table on subsequent sign-in attempts. Games expire 24 hours after their last mutation. Account deletion and automated recovery are not yet implemented.

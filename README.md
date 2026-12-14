@@ -74,3 +74,7 @@ Inactive rooms are pruned after 24 hours by the server watchdog or on create/joi
 ## Tests
 
 Run `python3 test.py` for HTTP and rule tests. For client logic, run `BLOCK_LETTERS_DB=:memory: PORT=8765 python3 server.py` and then `node test-client.cjs` with Node 22+ in another terminal. The client tests simulate DOM actions. They do not test visual rendering.
+
+### Optional Cloudflare Workers Free backend (v3.7 beta candidate)
+
+See [CLOUDFLARE.md](CLOUDFLARE.md) for the separate serverless implementation, release gates, test instructions, free-tier assumptions and deployment settings. The original Docker/Python backend is unchanged. Do not configure a production frontend URL until the Cloudflare build and runtime tests succeed.

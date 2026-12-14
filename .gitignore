@@ -11,3 +11,7 @@ __pycache__/
 !included.csv
 !review.csv
 !lengths.csv
+
+node_modules/
+.wrangler/
+.worker-test-data/

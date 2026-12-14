@@ -1,0 +1,12 @@
+{
+  "name": "block-letters-worker",
+  "private": true,
+  "version": "3.7.0-beta.1",
+  "engines": {"node": ">=22.19.0"},
+  "scripts": {
+    "test": "node worker/test-engine.mjs && node worker/test-hub.mjs",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --local"
+  },
+  "devDependencies": {"wrangler": "4.173.1"}
+}

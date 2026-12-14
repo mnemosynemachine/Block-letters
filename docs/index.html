@@ -619,6 +619,25 @@ function showReview(s){
 }
 
 let polling=false
+// Cloudflare sends only invalidation notices; authenticated HTTP fetches the private rack.
+// Python self-hosting continues to use the original polling protocol.
+let serverTransport=null,gameSocket=null,socketCode='',socketReady=false,wantedRev=-1,retrySocketAt=0,lastSync=0,lastAttempt=0
+function closeGameSocket(){const old=gameSocket;gameSocket=null;socketCode='';socketReady=false;wantedRev=-1;if(old)try{old.close()}catch{}}
+function ensureGameSocket(){
+ if(!API||serverTransport!=='ws'||typeof WebSocket==='undefined'||!session||!state||state.local||state.over||document.hidden){if(gameSocket)closeGameSocket();return}
+ if(gameSocket&&socketCode===state.code)return
+ if(Date.now()<retrySocketAt)return
+ closeGameSocket()
+ try{
+  const ws=new WebSocket(API.replace(/^https:/,'wss:')+'/ws');gameSocket=ws;socketCode=state.code
+  ws.onopen=()=>{if(gameSocket===ws)ws.send(JSON.stringify({action:'subscribe',session,code:socketCode}))}
+  ws.onmessage=e=>{if(gameSocket!==ws||!state||state.code!==socketCode)return;try{const m=JSON.parse(e.data);if(m.code!==socketCode||!['ready','changed'].includes(m.type)||!Number.isInteger(m.rev))return;if(m.type==='ready')socketReady=true;wantedRev=Math.max(wantedRev,m.rev);syncGame()}catch{}}
+  ws.onclose=()=>{if(gameSocket===ws){gameSocket=null;socketReady=false;retrySocketAt=Date.now()+5000}}
+  ws.onerror=()=>{try{ws.close()}catch{}}
+ }catch{retrySocketAt=Date.now()+5000}
+}
+function syncGame(){if(PREVIEW||!state||state.local||state.over||document.hidden)return;ensureGameSocket();if(busy||polling)return;const t=Date.now(),interval=API?(socketReady?30000:5000):1300;if((wantedRev>state.rev&&t-lastAttempt>=500)||t-lastSync>=interval&&t-lastAttempt>=interval)send('state')}
+
 let assigned={}, state, selected=-1, pending={}, busy=false, timer, saved
 let session='',account=''
 const PREVIEW=false
@@ -637,7 +656,7 @@ async function api(action,extra={}){
  return data
 }
 function signOutView(){
- session='';account='';state=null;table=null
+ closeGameSocket();serverTransport=null;session='';account='';state=null;table=null
  for(const id of ['wild','exchange','leaders'])el(id).close()
  for(const id of ['game','menu','cover','entry'])el(id).hidden=true
  el('lobby').hidden=false;el('auth').hidden=false;el('secret').value=''
@@ -714,8 +733,8 @@ async function availability(){
  msg.textContent='Checking NWL2023 status…'
  try{
   const res=await fetch(API+'/game',{method:'POST',headers:headers(),body:JSON.stringify({action:'lists'}),signal:AbortSignal.timeout(5000)})
-  const {loaded}=await res.json()
-  serverNWL=loaded.includes('NWL')
+  const {loaded,transport}=await res.json()
+  serverNWL=loaded.includes('NWL');serverTransport=transport||null;ensureGameSocket()
  }catch{serverNWL=null}
  speedOptions()
 }
@@ -765,7 +784,7 @@ async function send(action,extra={}){
  if(state?.local)return localMove(action,extra)
  const poll=action==='state'&&!!state,origin=state
  if(busy||poll&&polling)return
- if(poll)polling=true
+ if(poll){polling=true;lastAttempt=Date.now()}
  else busy=true
  try{
  const response=await fetch(API+'/game',{method:'POST',headers:headers(),body:JSON.stringify({action,code:state?.code||'',token:state?.token||'',rev:state?.rev,reviewId:state?.review?.id,...extra}),signal:AbortSignal.timeout(9000)})
@@ -773,13 +792,13 @@ async function send(action,extra={}){
  if(poll&&(origin!==state||busy))return
  if(response.status===401)signOutView()
  if(result.error){notify(result.error);return}
- result.stamp=Date.now()
+ result.stamp=Date.now();lastSync=result.stamp
  if(result.review)result.review.deadline=result.stamp+result.review.remaining*1000
- if(action==='state' && state?.rev===result.rev){state.elapsed=result.elapsed;state.stamp=result.stamp;if(state.review)state.review.deadline=result.review.deadline;return}
+ if(action==='state' && state?.code===result.code&&state?.rev===result.rev){state.elapsed=result.elapsed;state.stamp=result.stamp;if(state.review)state.review.deadline=result.review.deadline;ensureGameSocket();return}
  const keep=state&&!result.over&&state.me===result.turn&&state.turn===result.turn&&state.code===result.code&&state.board.join('.')===result.board.join('.')&&state.rack.slice().sort().join('')===result.rack.slice().sort().join('')
  if(keep)result.rack=state.rack
  if(state?.review&&state.review.id===result.review?.id)result.review.picked=state.review.picked
- state=result
+ state=result;ensureGameSocket()
  if(state.over||state.ruling||!keep)for(const id of ['exchange','wild'])el(id).close()
  saved={code:state.code}
  try{sessionStorage.setItem('block-letters:'+account,JSON.stringify(saved))}catch{}
@@ -791,7 +810,7 @@ async function send(action,extra={}){
 }
 el('entry').onsubmit=e=>{e.preventDefault();if(!el('localNames').hidden)return checkHost();if(!e.submitter||el('connected').hidden)return;send(e.submitter.value,{...options(),size:+el('size').value,name:el('name').value.trim(),code:el('code').value.trim().toUpperCase()})}
 el('resume').onclick=()=>send('state',saved)
-el('back').onclick=()=>{if(!busy&&(!state.local||state.over||confirm('Leave this game? Local progress will be lost.'))){table=null;state=null;el('game').hidden=true;el('lobby').hidden=false}}
+el('back').onclick=()=>{if(!busy&&(!state.local||state.over||confirm('Leave this game? Local progress will be lost.'))){closeGameSocket();table=null;state=null;el('game').hidden=true;el('lobby').hidden=false}}
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);notify('Code copied')}catch{prompt('Room code',state.code)}}
 el('undo').onclick=()=>{clearDraft();render()}
 function draft(){return Object.entries(pending).map(([i,k])=>[+i,assigned[i]||state.rack[k]])}
@@ -889,5 +908,6 @@ function render(){
  el('pass').disabled=!mine;el('swap').disabled=!mine||available(s)<RACK_SIZE
 }
 if(!PREVIEW&&hosted&&!API)el('authStatus').textContent='Sign-in needs the game server. Configure SERVER_URL before publishing.'
-setInterval(()=>{if(!PREVIEW&&state&&!state.local&&!state.over)send('state')},1300)
+setInterval(syncGame,1000)
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)closeGameSocket();else{lastSync=0;syncGame()}})
 </script></html>
