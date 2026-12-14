@@ -1543,7 +1543,7 @@ function render(){
  if(s.solo&&!s.over&&!s.review&&s.turn===1)status='Computer is thinking…'
  el('status').textContent=status
  el('hint').textContent=s.ruling?'Waiting for the agreed ruling.':s.review?.closing?'The scores will be finalized after review.':s.review?'The next player can build while the challenge window is open.':waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':mine?(selected<0?'Tap a letter to start.':'Tap an empty square.'):'Waiting for your opponent.'
- el('bag').textContent=available(s)+' left · '+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
+ el('bag').textContent=available(s)+(available(s)===1?' letter left · ':' letters left · ')+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
  for(const id of ['board','rack','scores'])el(id).replaceChildren()
  s.players.forEach(([name,score],i)=>{
  const d=document.createElement('div');d.className='row'+(i===s.turn&&!s.over?' active':'');d.textContent=name+(i===s.me?' (you)':'')
