@@ -1244,7 +1244,7 @@ main:has(#game:not([hidden]))>footer{flex:none;margin:10px auto 0;padding:5px 0}
 :root[data-material-v2] :is(#board>.tile,#rack>button,#dragGhost).unassignedBlank::before{border-color:var(--tile-ink) !important;opacity:.45}
 /* aspect-ratio is a floor, not a size: with tiles the content sets the height; empty, the carved rack keeps its body instead of collapsing to a strip. */
 :root[data-material-v2] #rack{padding-inline:max(16px,3.7%) !important;aspect-ratio:8.6/1;background:none !important;box-shadow:none !important;position:relative;isolation:isolate}
-:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:3% 0 0 0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1.5px 1px #000a) drop-shadow(0 9px 10px #0008);pointer-events:none}
+:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:3% 0 0 0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1.5px 1px #000a) drop-shadow(0 9px 10px #0008);clip-path:inset(2px -30px -30px -30px);pointer-events:none}
 :root[data-material-v2] #rack::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:auto;bottom:0;height:var(--ledge,20%);z-index:3;border:0;border-radius:0;background:var(--plate) 0 100%/100% auto no-repeat;pointer-events:none}
 /* Tile states differ in form as well as colour: a draft tile is lifted with a full ring, the last move carries a bar along its foot. */
 :root[data-material-v2] #board>.tile.draft{box-shadow:0 1px 0 var(--tile-edge-mat),0 6px 10px -1px #000c,0 0 0 2px var(--draft-ring,#fff6d8),0 0 0 3.5px #0009 !important}
@@ -3374,7 +3374,7 @@ float pet=l-r*(.62+.38*abs(cos(a*2.5)));
 return pet;}
 float inlayInset(){return uStyle.y>2.5&&uStyle.y<3.5?uUnit*1.7:uPocket.y*.6;}
 float rackEnd(vec2 q){
-float ew=uRack.z,yo=uRes.y*.01,ys=uFrame.x*.5;
+float ew=uRack.z,yo=uRes.y*.035,ys=uFrame.x*.5;
 float a=-sdBox(q-vec2(ew*.3,(yo+uRes.y)*.5),vec2(ew*.3,(uRes.y-yo)*.5),ew*.08);
 float b=-sdBox(q-vec2(ew*.5,(ys+uRes.y)*.5),vec2(ew*.5,(uRes.y-ys)*.5),ew*.06);
 return max(a,b);}
@@ -3580,7 +3580,8 @@ else if(b<2.5){
 float r=length(lc+vec2(3.,-2.)+vec2(fbm3(mm*.2),fbm3(mm*.2+4.))*2.);
 float rip=.5+.5*sin(r*1.7+fbm(mm*.12)*5.);
 float smoke=smoothstep(.55,.85,fbm(mm*.09+id));
-c=ia*(.75+.35*rip)+vec3(.05,.06,.05)*smoke+vec3(.03,.035,.02)*smoothstep(.6,.9,fbm(mm*.3));
+c=ia*(.7+.45*rip)+vec3(.05,.065,.06)*smoke+vec3(.03,.035,.02)*smoothstep(.6,.9,fbm(mm*.3));
+c+=vec3(.06,.075,.075)*pow(max(0.,1.-abs(lc.x+lc.y+2.5)*.16),4.);
 rough=.04;coat=1.;bump=(rip-.5)*.18;}
 else if(b<3.5){
 float lay=fbm(mm*.07+id*5.);float gl=.5+.5*sin((lc.x*.35+lc.y+lay*7.)*2.3);
@@ -3589,7 +3590,7 @@ c=mix(c,irid(lay*1.4+dot(n,V)*2.)*.85+.15,.06);rough=.2;coat=.9;bump=(gl-.5)*.1;
 else{
 float gl=.5+.5*sin((lc.y*1.1+fbm3(mm*.1+id)*5.)*1.6);
 float rim=smoothstep(uGrid.w*.5/uUnit-4.,uGrid.w*.5/uUnit-1.5,max(abs(lc.x),abs(lc.y)));
-c=ia*(.8+.32*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}}
+c=ia*(.74+.44*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}}
 if(s==4&&im<.5){
 if(b<2.5){
 float ab=b<1.5?0.:1.;
@@ -3633,7 +3634,10 @@ float n1=fbm(tm*.09+seed),n2=vnoise(tm*1.6);
 albedo=uTile*(1.+(n1-.5)*uTileSurf.y+(n2-.5)*uTileSurf.y*.35);
 rough=uTileSurf.x;coat=uTileSurf.z;sss=uTileSurf.w;bump=(n2-.5)*.06;
 if(tmat==1){
-float gr=vnoise(vec2(tm.x*.25,tm.y*5.)+seed);albedo*=.95+.09*gr;bump=(gr-.5)*.12;}
+float gr=vnoise(vec2(tm.x*.16,tm.y*1.9)+seed);float cl=fbm(tm*.05+seed*3.);
+albedo*=(.975+.045*gr)*mix(vec3(1.),vec3(1.025,.99,.93),smoothstep(.35,.8,cl));
+albedo*=1.-.12*smoothstep(.93,.99,h12(floor(tm*3.)+seed))*step(.5,h12(floor(tm*3.)+seed+.3));
+bump=(gr-.5)*.04;}
 if(tmat==2){
 float jb;vec3 jc=jade(tm*.9+seed,uSurf.w+seed,vec2(0.),jb);albedo=mix(uTile,jc*dot(uTile,vec3(.34))/max(.05,dot(jc,vec3(.34))),.55);}
 bool blank=cell.y>4.5&&cell.x>7.5;

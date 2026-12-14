@@ -127,7 +127,7 @@ float inlayInset(){return uStyle.y>2.5&&uStyle.y<3.5?uUnit*1.7:uPocket.y*.6;}
 // Each end is a stepped block, taller than the backrest, carrying an inset panel.
 // uFrame.x is the y of the backrest crest, uFrame.z the relief unit.
 float rackEnd(vec2 q){ // inside distance of the stepped end block; q.x from the outer end
- float ew=uRack.z,yo=uRes.y*.01,ys=uFrame.x*.5;
+ float ew=uRack.z,yo=uRes.y*.035,ys=uFrame.x*.5;
  float a=-sdBox(q-vec2(ew*.3,(yo+uRes.y)*.5),vec2(ew*.3,(uRes.y-yo)*.5),ew*.08);
  float b=-sdBox(q-vec2(ew*.5,(ys+uRes.y)*.5),vec2(ew*.5,(uRes.y-ys)*.5),ew*.06);
  return max(a,b);}
@@ -348,7 +348,8 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
    float r=length(lc+vec2(3.,-2.)+vec2(fbm3(mm*.2),fbm3(mm*.2+4.))*2.);
    float rip=.5+.5*sin(r*1.7+fbm(mm*.12)*5.);
    float smoke=smoothstep(.55,.85,fbm(mm*.09+id));
-   c=ia*(.75+.35*rip)+vec3(.05,.06,.05)*smoke+vec3(.03,.035,.02)*smoothstep(.6,.9,fbm(mm*.3));
+   c=ia*(.7+.45*rip)+vec3(.05,.065,.06)*smoke+vec3(.03,.035,.02)*smoothstep(.6,.9,fbm(mm*.3));
+   c+=vec3(.06,.075,.075)*pow(max(0.,1.-abs(lc.x+lc.y+2.5)*.16),4.); // a soft window sheen across the glass
    rough=.04;coat=1.;bump=(rip-.5)*.18;}
   else if(b<3.5){ // conch shell: cream body, pink blush, fine growth lines and a trace of nacre
    float lay=fbm(mm*.07+id*5.);float gl=.5+.5*sin((lc.x*.35+lc.y+lay*7.)*2.3);
@@ -357,7 +358,7 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
   else{ // spondylus: coral red shell with growth bands and a paler worn rim
    float gl=.5+.5*sin((lc.y*1.1+fbm3(mm*.1+id)*5.)*1.6);
    float rim=smoothstep(uGrid.w*.5/uUnit-4.,uGrid.w*.5/uUnit-1.5,max(abs(lc.x),abs(lc.y)));
-   c=ia*(.8+.32*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}}
+   c=ia*(.74+.44*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}}
  if(s==4&&im<.5){
   if(b<2.5){ // mother-of-pearl (DL) and abalone (TL): layered interference colour
    float ab=b<1.5?0.:1.;
@@ -402,8 +403,11 @@ void main(){
   float n1=fbm(tm*.09+seed),n2=vnoise(tm*1.6);
   albedo=uTile*(1.+(n1-.5)*uTileSurf.y+(n2-.5)*uTileSurf.y*.35);
   rough=uTileSurf.x;coat=uTileSurf.z;sss=uTileSurf.w;bump=(n2-.5)*.06;
-  if(tmat==1){ // bone or ivory: fine parallel grain
-   float gr=vnoise(vec2(tm.x*.25,tm.y*5.)+seed);albedo*=.95+.09*gr;bump=(gr-.5)*.12;}
+  if(tmat==1){ // ivory porcelain: a faint long grain, soft warm clouding and the odd pore, never wood-like streaks
+   float gr=vnoise(vec2(tm.x*.16,tm.y*1.9)+seed);float cl=fbm(tm*.05+seed*3.);
+   albedo*=(.975+.045*gr)*mix(vec3(1.),vec3(1.025,.99,.93),smoothstep(.35,.8,cl));
+   albedo*=1.-.12*smoothstep(.93,.99,h12(floor(tm*3.)+seed))*step(.5,h12(floor(tm*3.)+seed+.3));
+   bump=(gr-.5)*.04;}
   if(tmat==2){ // pale stone or jade tile
    float jb;vec3 jc=jade(tm*.9+seed,uSurf.w+seed,vec2(0.),jb);albedo=mix(uTile,jc*dot(uTile,vec3(.34))/max(.05,dot(jc,vec3(.34))),.55);}
   bool blank=cell.y>4.5&&cell.x>7.5;
