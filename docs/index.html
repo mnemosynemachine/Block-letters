@@ -239,7 +239,10 @@ body{background:var(--page);color:var(--ink)}#lobby,aside,dialog,#review,#timerB
 #gameRules,#reviewer,#hint,#difficultyNote,#soloSaveStatus,#soloResumeNote,footer small,.historyHeading small,.historyEmpty{color:var(--sub)!important}#turnCue{background:var(--cue);color:var(--ink)}#turnCue.thinking{background:#314740;color:#fff4dc}.historyRow,.historyRow.event{background:var(--history)}.historyRow .historyActor,.historyRow .historyStatus{color:var(--sub)}.historyRow .historyWords{color:var(--ink)}.historyRow .historyScore{color:var(--accent)}.legend,.cols,.rows{color:var(--sub)}#review,#timerBar{border-color:var(--edge)}.rankWrap th,.rankWrap td{border-color:var(--edge)}
 .headerTools{display:flex;gap:6px;flex-wrap:wrap}header{flex-wrap:wrap}#preferences{width:min(400px,94vw)}#preferences label{display:block;margin:14px 0 5px}#preferences select,#preferences>button{width:100%;margin-bottom:8px}#preferences h2,#personalStats h2{font-size:25px}
 #postGame,#gameStats,#personalStatsRows{display:grid;gap:8px}#postGame{margin-bottom:14px}.statCard{padding:10px;background:var(--panel);border-radius:9px}.statCard strong,.statCard small{display:block}.statCard small{font-size:12px;text-transform:none;letter-spacing:0;color:var(--sub)}#resign{color:var(--accent)}.creditsLink{font-size:10px;opacity:.78;color:var(--sub);text-decoration:none}.creditsLink:hover{text-decoration:underline}
-#rack button:not(.used){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#dragGhost{position:fixed;pointer-events:none;z-index:9999;width:44px;height:44px;display:grid;place-items:center;transform:translate(-50%,-50%);border:1px solid #bfa373;border-radius:7px;background:#fff1d3;color:#33251c;font:bold 25px Georgia;box-shadow:0 5px 12px #0004}
+#board,#board *,#rack,#rack *,#dragGhost{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#rack button:not(.used){touch-action:none;cursor:grab}
+:root[data-tile-drag=true],:root[data-tile-drag=true] *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}
+:root[data-tile-drag=true] #rack button{cursor:grabbing}#dragGhost{position:fixed;pointer-events:none;z-index:9999;width:44px;height:44px;display:grid;place-items:center;transform:translate(-50%,-50%);border:1px solid #bfa373;border-radius:7px;background:#fff1d3;color:#33251c;font:bold 25px Georgia;box-shadow:0 5px 12px #0004}
 
 /* Page appearance and board materials are independent. All textures are CSS gradients. */
 #lobby,aside{border:1px solid var(--edge)}
@@ -1181,17 +1184,48 @@ el('rematch').onclick=()=>{
 }
 let drag=null
 function canInteract(s){return s===state&&!busy&&!s.over&&!s.ruling&&!s.review?.closing&&!s.privateReview&&s.me===s.turn&&s.players.length===s.size}
-function bindDrag(b,s,k){
- let dragged=false;const click=b.onclick;b.onclick=()=>{if(dragged){dragged=false;return}click()}
- b.onpointerdown=e=>{if(!canInteract(s)||Object.values(pending).includes(k)||e.button>0)return;dragged=false;drag={s,k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};b.setPointerCapture?.(e.pointerId)}
- b.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;if(!drag.moved)return;const g=el('dragGhost');g.hidden=false;g.textContent=s.rack[k];g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}
- b.onpointerup=e=>{const d=drag;if(!d||d.id!==e.pointerId)return;drag=null;el('dragGhost').hidden=true;if(!d.moved||!canInteract(s))return;dragged=true;e.preventDefault();const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-cell]');const i=target?Number(target.getAttribute('data-cell')):-1;if(!canDraftAt(s,i))return notify('Choose a connected empty square.');selected=k;if(s.rack[k]==='?')return chooseBlank(i);pending[i]=k;selected=-1;render()}
- b.onpointercancel=()=>{drag=null;el('dragGhost').hidden=true}
+function endDrag(){
+ drag=null;el('dragGhost').hidden=true
+ document.documentElement?.setAttribute('data-tile-drag','false')
 }
+function bindDrag(b,s,k){
+ let suppressClick=false;const click=b.onclick
+ b.onclick=e=>{if(suppressClick&&e?.detail!==0){suppressClick=false;return}click()}
+ b.onselectstart=b.ondragstart=b.oncontextmenu=e=>{e.preventDefault();return false}
+ b.onpointerdown=e=>{
+  if(!canInteract(s)||Object.values(pending).includes(k)||e.button>0||e.isPrimary===false||drag)return
+  e.preventDefault();suppressClick=false
+  drag={s,k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+  document.documentElement?.setAttribute('data-tile-drag','true')
+  document.getSelection?.()?.removeAllRanges()
+  b.setPointerCapture?.(e.pointerId)
+ }
+ b.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  e.preventDefault()
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true
+  if(!drag.moved)return
+  const g=el('dragGhost');g.hidden=false;g.textContent=s.rack[k];g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
+ }
+ b.onpointerup=e=>{
+  const d=drag;if(!d||d.id!==e.pointerId)return
+  e.preventDefault();endDrag();suppressClick=true
+  if(!canInteract(s))return
+  if(!d.moved){click();return}
+  const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-cell]')
+  const i=target?Number(target.getAttribute('data-cell')):-1
+  if(!canDraftAt(s,i))return notify('Choose a connected empty square.')
+  selected=k;if(s.rack[k]==='?')return chooseBlank(i)
+  pending[i]=k;selected=-1;render()
+ }
+ b.onpointercancel=b.onlostpointercapture=e=>{if(drag?.id===e.pointerId){suppressClick=true;endDrag()}}
+}
+document.addEventListener?.('selectstart',e=>{if(drag)e.preventDefault()})
+
 
 mode(hosted&&!API)
 function notify(msg){clearTimeout(timer);el('notice').textContent=msg;timer=setTimeout(()=>el('notice').textContent='',4000)}
-function clearDraft(){lastSecond=null;selected=-1;pending={};assigned={}}
+function clearDraft(){endDrag();lastSecond=null;selected=-1;pending={};assigned={}}
 async function send(action,extra={}){
  if(state?.solo){if(action==='resign')return localMove(action,extra);if(['accept','challenge'].includes(action)){if(!state.review?.eligible.includes(0))return;return localMove(action,{...extra,who:0})}if(state.turn!==0||!['play','pass','swap'].includes(action))return;return localMove(action,extra)}
  if(!session)return
@@ -1223,7 +1257,7 @@ async function send(action,extra={}){
 }
 el('entry').onsubmit=e=>{e.preventDefault();if(soloMode||!el('localNames').hidden)return checkHost();if(!e.submitter||el('connected').hidden)return;send(e.submitter.value,{...options(),size:+el('size').value,name:el('name').value.trim(),code:el('code').value.trim().toUpperCase()})}
 el('resume').onclick=()=>send('state',saved)
-el('back').onclick=()=>{if(!busy&&state&&(!state.local||state.solo||state.over||confirm('Leave this game? Local progress will be lost.'))){saveSolo();closeGameSocket();clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null;table=null;state=null;el('game').hidden=true;el('lobby').hidden=false;el('soloSaveStatus').textContent='';refreshSoloResume()}}
+el('back').onclick=()=>{if(!busy&&state&&(!state.local||state.solo||state.over||confirm('Leave this game? Local progress will be lost.'))){endDrag();saveSolo();closeGameSocket();clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null;table=null;state=null;el('game').hidden=true;el('lobby').hidden=false;el('soloSaveStatus').textContent='';refreshSoloResume()}}
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);notify('Code copied')}catch{prompt('Room code',state.code)}}
 el('undo').onclick=()=>{clearDraft();render()}
 function draft(){return Object.entries(pending).map(([i,k])=>[+i,assigned[i]||state.rack[k]])}
@@ -1343,6 +1377,7 @@ function renderHistory(log){
 }
 
 function render(){
+ if(drag)endDrag()
  if(state?.local&&state.review&&!state.ruling&&Date.now()>=state.review.deadline)return localMove('timeout',{})
  const s=state,waiting=s.players.length<s.size,blocked=s.ruling||s.review?.closing||s.privateReview,mine=!waiting&&!s.over&&!blocked&&s.me===s.turn
  const gameKey=s.local?s:s.code,prior=paintedGame===gameKey?paintedBoard:null
@@ -1410,7 +1445,7 @@ function render(){
 }
 if(!PREVIEW&&hosted&&!API)el('authStatus').textContent='Sign-in needs the game server. Configure SERVER_URL before publishing.'
 setInterval(syncGame,1000)
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden){saveSolo();closeGameSocket()}else{lastSync=0;syncGame()}})
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden){endDrag();saveSolo();closeGameSocket()}else{lastSync=0;syncGame()}})
 if(typeof addEventListener==='function')addEventListener('pagehide',()=>saveSolo())
 if(typeof navigator!=='undefined'&&navigator.serviceWorker&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
 </script></html>
