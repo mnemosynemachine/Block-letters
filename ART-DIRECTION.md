@@ -92,3 +92,13 @@ All assets: key light from the upper left (azimuth 215 degrees, i.e. from top-le
 4. **Rack, in three parts so it stretches to any width.** Front elevation, camera 12 degrees above the rack's front, transparent background, empty (no tiles): left end 200 x 420 px; right end is the mirror; middle 480 x 420 px tileable left to right. Fixed rows for compositing: crest 0-30, carved band 30-140, tile zone 140-330 (tile feet sit on row 330), ledge front 330-390, base 390-420. Include the contact shadow on the table as a separate 2400 x 80 px PNG.
 5. **Board sidewall.** 2048 x 48 px PNG, front face of the board slab seen 12 degrees from above, tileable left to right, polished top arris, plain face, small foot.
 6. **Tile blanks.** Three variants, 512 x 512 px PNG, transparent outside the tile, top-down, white porcelain with a 2% bevel and faint glaze texture, no letter; letters and values stay live text so they remain crisp and accessible.
+
+## Mesoamerican Jade: hand-over notes (Dec 14)
+
+The Jade implementation now belongs to another session. This session made no further changes to `src/materials/` or to `test-appearance.py` after `97f7c7c`. Open issues for the new owner:
+
+- **Rack-size check.** `test-appearance.py` (Jade theme, geometry indices 10 and 11, floor 95% of the standard layout) failed at `e72bf32`: rack tiles 52.17 px against 55.89 px (6.7% smaller), rack row height 56.67 px against 60.64 px (6.5%). The cause was the wider rack end blocks. `3c1b979` set the rack padding to `max(16px,3.7%)` in `src/materials/layer.css`, and the check has passed in Chromium and WebKit since (`e8e5b34` is the last fully green run). The margin is small, so any wider rack end block or extra padding will fail it again.
+- **WebKit timeout on `97f7c7c`.** The `browser` check failed in WebKit only: the "Close settings" click at line 181 timed out while the Jade board was baking (8 to 11.6 s per bake in software-rendered WebKit). The shader grew with experiment C even though C is opt-in. Options: a cheaper or chunked bake, or a lower-resolution board bake when `Materials.slow` is set.
+- **Experiment C is not covered by tests.** `test-appearance.py` loads the default variant. With `?jade=c` the wider frame makes squares about 6 to 8% smaller, which would fail the 5% floor if C became the default.
+- **Visual:** rack end blocks read narrow; the ledge arris line runs across the end panels; the grid joints still read slightly as separate tiles; iPad bake time has not been timed on a real device.
+- **Preview harness (not in the repo):** the private iPad previews add buttons for staged board states and for Version A and C; they are snapshots and do not follow the branch.
