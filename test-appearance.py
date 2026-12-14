@@ -187,6 +187,7 @@ with sync_playwright() as p:
         assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
         check_actions()
+        assert abs(page.locator("#board").bounding_box()["width"]-page.locator("#rack").bounding_box()["width"])<1
         page.screenshot(path=str(out/(engine.name+"-focus-tablet.png")))
         page.set_viewport_size({"width":390,"height":844})
         check_actions()
