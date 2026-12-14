@@ -14,7 +14,8 @@ with sync_playwright() as p:
         page=browser.new_page(viewport={"width":1024,"height":1366},color_scheme="dark")
         page.goto(base)
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'dark'")
-        assert page.locator("#boardTheme").input_value()=="classic"
+        assert page.locator("#boardTheme").input_value()=="walnut"
+        assert page.locator("#boardTheme option").first.get_attribute("value")=="classic"
         page.locator("#appearance").click()
         page.locator("#appearanceChoice").select_option("light")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
@@ -39,6 +40,8 @@ with sync_playwright() as p:
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
+        for theme in ("classic","walnut","dark","minimal","ocean","terracotta"):
+            board_style(theme)
         white=board_style("marble")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
