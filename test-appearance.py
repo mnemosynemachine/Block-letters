@@ -268,9 +268,11 @@ with sync_playwright() as p:
         page.evaluate("""() => { const board=document.querySelector('#board'); const assigned=tile('board','t','tile',()=>{}), regular=tile('board','T','tile',()=>{}); assigned.id='blankAudit';regular.id='normalAudit';board.append(assigned,regular); }""")
         assigned=page.locator("#blankAudit")
         regular=page.locator("#normalAudit")
-        assert assigned.locator("sub").inner_text()=="0"
+        assert assigned.locator("sub").count()==0
         assert regular.locator("sub").inner_text()=="1"
-        for prop in ("fontFamily","fontStyle","fontSize","paddingBottom","textDecorationLine"):
+        assert assigned.evaluate("(e)=>getComputedStyle(e).fontStyle")=="italic"
+        assert assigned.evaluate("(e)=>getComputedStyle(e).textDecorationLine")=="none"
+        for prop in ("fontFamily","fontSize","paddingBottom"):
             assert assigned.evaluate("(e,p)=>getComputedStyle(e)[p]",prop)==regular.evaluate("(e,p)=>getComputedStyle(e)[p]",prop),prop
         page.evaluate("document.querySelector('#blankAudit').remove();document.querySelector('#normalAudit').remove()")
         assert not page.locator("#back").is_visible()

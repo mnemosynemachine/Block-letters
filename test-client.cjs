@@ -15,7 +15,7 @@ function client(storage=new Map(),href='http://localhost/'){
 async function play(c,n=3){
  assert.equal(c.get("rack").children.length,7)
  assert.equal(c.get('board').children.length,225)
- const blankProbe=c.run("tile('choices','?','',()=>{})");assert.equal(blankProbe.textContent,'');assert.equal(blankProbe.children.length,0);assert.equal(blankProbe.getAttribute('aria-label'),'Blank tile');const assignedProbe=c.run("tile('choices','q','',()=>{})");assert.equal(assignedProbe.textContent,'Q');assert.equal(assignedProbe.children.length,1);assert.equal(assignedProbe.children[0].textContent,'0');assert(assignedProbe.className.includes('assignedBlank'));assert(assignedProbe.getAttribute('aria-label').includes('0 points'));c.get('choices').replaceChildren()
+ const blankProbe=c.run("tile('choices','?','',()=>{})");assert.equal(blankProbe.textContent,'');assert.equal(blankProbe.children.length,0);assert.equal(blankProbe.getAttribute('aria-label'),'Blank tile');const assignedProbe=c.run("tile('choices','q','',()=>{})");assert.equal(assignedProbe.textContent,'Q');assert.equal(assignedProbe.children.length,0);assert(assignedProbe.className.includes('assignedBlank'));assert(assignedProbe.getAttribute('aria-label').includes('0 points'));c.get('choices').replaceChildren()
  assert(c.get('rack').children.every(b=>b.getAttribute('aria-label')==='Blank tile'?b.textContent===''&&b.children.length===0:/^\d+$/.test(b.children[0].textContent)))
  for(let i=0;i<n;i++){
   c.get('rack').children[i].onclick()
@@ -382,7 +382,14 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  c.get('rack').children[0].onclick();c.get('board').children[110].onclick()
  c.get('rack').children[1].onclick();c.get('board').children[111].onclick();assert(c.get('play').disabled)
  c.get('rack').children[2].onclick();c.get('board').children[112].onclick();assert(!c.get('play').disabled)
- console.log('Free first placement, aligned gaps, reading-order drafting, center and connection validation passed.')
+ c.get('undo').onclick()
+ c.get('rack').children[5].onclick();c.get('board').children[112].onclick();assert(c.get('wild').open);assert.equal(c.get('letters').children.length,26);assert.equal(c.get('wildSquare').textContent,'Place at H8')
+ c.get('wildCancel').onclick();assert(!c.get('wild').open);assert.equal(c.run('draft().length'),0)
+ c.get('board').children[112].onclick();assert(c.get('wild').open)
+ c.get('wild').onkeydown({key:'t',preventDefault(){}});assert(!c.get('wild').open);assert.equal(c.run('draft()[0][1]'),'t');assert.equal(c.get('board').children[112].children.length,0)
+ c.get('board').children[112].onclick();assert.equal(c.run('draft().length'),0);c.get('board').children[112].onclick();c.get('letters').children[0].onclick();assert.equal(c.run('draft()[0][1]'),'a')
+ c.get('undo').onclick();assert.equal(c.run('draft().length'),0)
+ console.log('Free drafting, blank picker, cancel, keyboard assignment and reassignment passed.')
 }
 
 {
