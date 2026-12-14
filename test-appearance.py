@@ -46,6 +46,9 @@ with sync_playwright() as p:
         assert page.locator(".landingBrand img").is_visible()
         assert page.locator(".hero").count()==0
         assert page.locator(".landingWordmark").inner_text()=="Tile & Error"
+        assert page.locator(".landingBrand img").get_attribute("src")=="./brand-symbol.svg"
+        assert page.locator(".landingBrand img").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+        assert page.locator(".landingWordmark .brandWordmark").is_visible()
         assert page.locator("#authButton").is_visible() and page.locator("#guestSolo").is_visible()
         page.screenshot(path=str(out/(engine.name+"-landing-tablet.png")))
         page.set_viewport_size({"width":390,"height":844})
@@ -189,7 +192,7 @@ with sync_playwright() as p:
         assert page.locator("#boardStage #focusBar").count()==0
         assert page.locator("header #focusLobby svg").count()==1
         assert page.locator("header #sound").count()==1
-        assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
+        assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")==page.locator("#appearance").evaluate("(e)=>getComputedStyle(e).backgroundColor")
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Expand board"
         assert page.locator("#rack").evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').top)>0")
         # Exercise real swap tiles at tablet and phone widths, including Q/Z and blanks.
