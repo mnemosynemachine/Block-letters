@@ -44,11 +44,16 @@ with sync_playwright() as p:
             page.locator("#boardTheme").select_option(theme)
             page.locator("#preferences button[aria-label='Close settings']").click()
             page.wait_for_timeout(400)
+            assert page.evaluate("document.documentElement.dataset.board")==theme
+            assert "letters left" in page.locator("#bag").text_content().lower()
+            rack_tile=page.locator("#rack button").first
+            assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
+            assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != ""
             image=page.locator("#board").screenshot()
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
-        for theme in ("classic","walnut","dark","minimal","ocean","terracotta"):
+        for theme in ("classic","walnut","dark","minimal","ocean","terracotta","glass","bamboo"):
             board_style(theme)
         white=board_style("marble")
         black=board_style("black-marble")

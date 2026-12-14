@@ -10,7 +10,7 @@ assert.equal((await (await fetch(base+'/healthz')).json()).backend,'cloudflare-b
 for(const name of ['bot-vocabulary.txt','BOT-VOCABULARY-LICENSE.txt','Block-Letters-Words.txt']){
  const asset=await fetch(base+'/'+name);assert.equal(asset.status,200,name);assert.equal(await asset.text(),readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'),name);
 }
-const home=await fetch(base+'/');assert.equal(home.status,200);assert((await home.text()).includes('class="releaseMark">v4.3.8</small>'));assert.equal(home.headers.get('X-Frame-Options'),'DENY');assert.equal(home.headers.get('X-Content-Type-Options'),'nosniff');assert(home.headers.get('Content-Security-Policy')?.includes("frame-ancestors 'none'"));
+const home=await fetch(base+'/');assert.equal(home.status,200);assert.equal(await home.text(),readFileSync(new URL('../docs/index.html',import.meta.url),'utf8'),'Exact frontend release bytes');assert.equal(home.headers.get('X-Frame-Options'),'DENY');assert.equal(home.headers.get('X-Content-Type-Options'),'nosniff');assert(home.headers.get('Content-Security-Policy')?.includes("frame-ancestors 'none'"));
 for(const name of ['manifest.webmanifest','icon.svg','sw.js','credits.html','material-marble.svg','material-black-marble.svg','material-wood.svg','material-felt.svg']){const res=await fetch(base+'/'+name);assert.equal(res.status,200,name);assert.equal(await res.text(),readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'),name)}
 console.log('Actual Worker: v4.3 frontend, installable app assets and complete vocabulary assets served.');
 const salt=randomBytes(4).toString('hex'),password='Runtime-test-'+randomBytes(14).toString('hex');
