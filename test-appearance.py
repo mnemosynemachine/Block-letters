@@ -114,8 +114,8 @@ with sync_playwright() as p:
             }""")
         page.evaluate("document.querySelector('#review').hidden=true")
         before=panel_geometry()
-        assert abs(before['boardStage'][1]-before['scoreHistory'][1])<1
-        assert abs(before['boardStage'][1]+before['boardStage'][3]-before['scoreHistory'][1]-before['scoreHistory'][3])<1, before
+        assert abs(before['board'][1]-before['scoreHistory'][1])<1, before
+        assert abs(before['board'][1]+before['board'][3]-before['scoreHistory'][1]-before['scoreHistory'][3])<1, before
         assert abs(before['board'][0]-before['rack'][0])<1, before
         assert abs(before['board'][2]-before['rack'][2])<1, before
         page.evaluate("document.querySelector('#review').hidden=false")
@@ -184,8 +184,10 @@ with sync_playwright() as p:
         page.locator("#preferences button[aria-label='Close settings']").click()
         assert page.evaluate("document.documentElement.dataset.board")=="ocean"
         assert page.locator("footer .footerMeta .creditsLink").count()==1
-        assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusLobby","sound","focusToggle","focusSettings"]
-        assert page.locator("#focusLobby svg").count()==1
+        assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusToggle"]
+        assert page.locator("header #focusLobby svg").count()==1
+        assert page.locator("header #sound").count()==1
+        assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Expand board"
         assert page.locator("#rack").evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').top)>0")
         # Exercise real swap tiles at tablet and phone widths, including Q/Z and blanks.
@@ -242,11 +244,12 @@ with sync_playwright() as p:
         assert page.locator("#scores").is_visible()
         assert not page.locator("#bag").is_visible()
         assert not page.locator("#focusLobby").is_visible()
-        assert not page.locator("#focusSettings").is_visible()
+        assert not page.locator("header #appearance").is_visible()
         assert not page.locator("#turnCue").is_visible()
         assert not page.locator("footer").is_visible()
         assert page.locator("#scores .active").count()==1
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Exit focus"
+        assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
         assert page.locator("#focusToggle .iconCollapse").is_visible()
         assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
@@ -275,17 +278,29 @@ with sync_playwright() as p:
         page.set_viewport_size({"width":390,"height":844})
         page.locator("#focusToggle").click()
         assert page.locator("header").is_visible()
-        page.locator("#focusSettings").click()
+        page.locator("#appearance").click()
         page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
-        assert page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
-        assert page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
         page.set_viewport_size({"width":844,"height":390})
         board=page.locator("#board").bounding_box()
         sidebar=page.locator("#scoreHistory").bounding_box()
         assert board["x"]+board["width"]<=sidebar["x"]+1
+        assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
+        assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
+        for w,h in [(1024,1366),(1366,1024)]:
+            page.set_viewport_size({"width":w,"height":h})
+            board=page.locator("#board").bounding_box()
+            sidebar=page.locator("#scoreHistory").bounding_box()
+            expand=page.locator("#focusToggle").bounding_box()
+            assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
+            assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
+            assert expand["y"]+expand["height"]<=board["y"]+1, (expand,board)
+        page.set_viewport_size({"width":844,"height":390})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-normal-landscape-phone.png")))
         page.set_viewport_size({"width":1024,"height":1366})
@@ -312,15 +327,19 @@ with sync_playwright() as p:
             assert timed.locator("#scores [aria-current='true']").count()==1
             assert timed.locator("#timerBar,#activeTime,#turnCue").count()==0
             assert not timed.locator("#status").is_visible()
-            for row in rows.all():
-                name=row.locator(".playerName").bounding_box()
-                clock=row.locator("time").bounding_box()
-                score=row.locator("b").bounding_box()
-                assert name and clock and score
+            # Snapshot all rectangles in one browser task, avoiding bot-turn rerender races.
+            positions=timed.evaluate("""() => [...document.querySelectorAll('#scores .row.timed')].map(row => {
+                const box=selector=>{const e=row.querySelector(selector);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}};
+                return {name:box('.playerName'),clock:box('time'),score:box('b'),label:row.querySelector('time').textContent};
+            })""")
+            assert len(positions)==2
+            for position in positions:
+                name,clock,score=position["name"],position["clock"],position["score"]
+                assert name and clock and score and all(r["width"]>0 and r["height"]>0 for r in (name,clock,score))
                 assert clock["y"]>=name["y"]+name["height"]-1, (name,clock,score)
                 assert score["x"]>=max(name["x"]+name["width"],clock["x"]+clock["width"])+4, (name,clock,score)
                 assert score["y"]<clock["y"]+clock["height"] and score["y"]+score["height"]>name["y"], (name,clock,score)
-                assert row.locator("time").inner_text().strip()
+                assert position["label"].strip()
             assert timed.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
             timed.set_viewport_size({"width":w,"height":h})
