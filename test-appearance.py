@@ -273,5 +273,39 @@ with sync_playwright() as p:
         page.locator("#appearanceChoice").select_option("auto")
         page.emulate_media(color_scheme="light")
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'light'")
+        # A real timed game must separate the clock from the point total in both layouts.
+        timed=browser.new_page(viewport={"width":1024,"height":1366},color_scheme="light")
+        timed.goto(base)
+        timed.locator("#guestSolo").click()
+        timed.locator("#difficulty").select_option("easy")
+        timed.locator("#format").select_option("tournament")
+        timed.locator("#soloStart").click()
+        timed.locator("#scores .row.timed time").first.wait_for(timeout=30000)
+        def check_score_layout():
+            rows=timed.locator("#scores .row.timed")
+            assert rows.count()==2
+            assert timed.locator("#scores .active").count()==1
+            for row in rows.all():
+                name=row.locator(".playerName").bounding_box()
+                clock=row.locator("time").bounding_box()
+                score=row.locator("b").bounding_box()
+                assert name and clock and score
+                assert clock["y"]>=name["y"]+name["height"]-1, (name,clock,score)
+                assert score["x"]>=max(name["x"]+name["width"],clock["x"]+clock["width"])+4, (name,clock,score)
+                assert score["y"]<clock["y"]+clock["height"] and score["y"]+score["height"]>name["y"], (name,clock,score)
+                assert row.locator("time").inner_text().strip()
+            assert timed.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
+            timed.set_viewport_size({"width":w,"height":h})
+            check_score_layout()
+        timed.set_viewport_size({"width":1024,"height":1366})
+        timed.locator("#focusToggle").click()
+        for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
+            timed.set_viewport_size({"width":w,"height":h})
+            check_score_layout()
+            board=timed.locator("#board").bounding_box()
+            assert board["y"]+board["height"]<=h+1, (board,h)
+            timed.screenshot(path=str(out/(engine.name+"-timed-focus-"+str(w)+".png")))
+        timed.close()
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)
