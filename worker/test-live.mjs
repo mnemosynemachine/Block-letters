@@ -10,8 +10,8 @@ assert.equal((await (await fetch(base+'/healthz')).json()).backend,'cloudflare-b
 for(const name of ['bot-vocabulary.txt','BOT-VOCABULARY-LICENSE.txt','Block-Letters-Words.txt']){
  const asset=await fetch(base+'/'+name);assert.equal(asset.status,200,name);assert.equal(await asset.text(),readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'),name);
 }
-const home=await fetch(base+'/');assert.equal(home.status,200);assert((await home.text()).includes('v4.1 · Block Letters'));
-console.log('Actual Worker: v4.1 frontend and complete vocabulary assets served.');
+const home=await fetch(base+'/');assert.equal(home.status,200);assert((await home.text()).includes('v4.2 · Block Letters'));assert.equal(home.headers.get('X-Frame-Options'),'DENY');assert.equal(home.headers.get('X-Content-Type-Options'),'nosniff');assert(home.headers.get('Content-Security-Policy')?.includes("frame-ancestors 'none'"));
+console.log('Actual Worker: v4.2 frontend and complete vocabulary assets served.');
 const salt=randomBytes(4).toString('hex'),password='Runtime-test-'+randomBytes(14).toString('hex');
 const a=await call({action:'signup',name:'Alpha'+salt,password}),b=await call({action:'signup',name:'Beta'+salt,password});
 const login=await call({action:'login',name:a.name,password});await call({action:'logout'},login.session);await call({action:'profile'},login.session,401);
