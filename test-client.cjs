@@ -149,7 +149,7 @@ async function play(c,n=3){
  console.log('Per-account last lobby mode and game preferences restored; logout only in signed-in Settings.')
 }
 for(let size of [2,3,4]){
- const group=Array.from({length:size},client),a=group[0]
+ const group=Array.from({length:size},()=>client()),a=group[0]
  for(const c of group){
   c.get('handle').value='Demo'+require('crypto').randomBytes(4).toString('hex')
   c.get('secret').value=require('crypto').randomBytes(16).toString('hex')
