@@ -33,7 +33,8 @@ uniform vec4 uAtlas;     // columns, rows, tile size, bevel
 uniform vec4 uRack;      // ledge height, top roundover, end width, ornament
 uniform sampler2D uBonus;
 uniform sampler2D uText;
-uniform sampler2D uPhoto;  // optional photographic or generated stone texture
+uniform sampler2D uPhoto;
+uniform sampler2D uInlayPhoto; // optional 2x2 atlas of inlay stones: DL turquoise, TL black stone / DW mother-of-pearl, spare  // optional photographic or generated stone texture
 uniform vec4 uPhotoSurf;   // enabled, millimetres covered by one repeat, blend with the procedural stone, unused
 uniform vec2 uLight;
 varying vec2 vUv;
@@ -422,7 +423,12 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
   else{ // spondylus: coral red shell with growth bands and a paler worn rim
    float gl=.5+.5*sin((lc.y*1.1+fbm3(mm*.1+id)*5.)*1.6);
    float rim=smoothstep(uGrid.w*.5/uUnit-4.,uGrid.w*.5/uUnit-1.5,max(abs(lc.x),abs(lc.y)));
-   c=ia*(.74+.44*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}}
+   c=ia*(.74+.44*gl)*(1.+(fbm3(mm*.07+id)-.5)*.3);c=mix(c,vec3(.93,.62,.5),rim*.35);rough=.26;coat=.75;bump=(gl-.5)*.12;}
+  if(uPhotoSurf.w>.5&&b<3.5){ // image-assisted inlay: a window into the atlas, offset per square so neighbours differ
+   vec2 uv=clamp(lc/(uGrid.w/uUnit)+.5,0.,1.)*.6+.2+(vec2(h12(id),h12(id+7.3))-.5)*.3;
+   vec2 q=b<1.5?vec2(0.):b<2.5?vec2(.5,0.):vec2(0.,.5);
+   vec3 ic=pow(texture2D(uInlayPhoto,q+uv*.5).rgb,vec3(2.2));
+   c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,ic,.8);}}
  if(s==4&&im<.5){
   if(b<2.5){ // mother-of-pearl (DL) and abalone (TL): layered interference colour
    float ab=b<1.5?0.:1.;

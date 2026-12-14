@@ -244,7 +244,7 @@ void main(){
 // Second-generation shader (src/materials/shader.glsl), used by themes marked v2.
 const FRAG2=/*#shader*/''
 const VERT='attribute vec2 a;varying vec2 vUv;void main(){vUv=a*.5+.5;gl_Position=vec4(a,0,1);}'
-let link=null,gl=null,prog=null,prog2=null,canvas=null,bonusTex=null,textTex=null,textCanvas=null,photoTex=null,failed=false
+let link=null,gl=null,prog=null,prog2=null,canvas=null,bonusTex=null,textTex=null,textCanvas=null,photoTex=null,inlayTex=null,failed=false
 const hex=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>Math.pow(c,2.2))}
 function init(){
  if(gl||failed)return !!gl
@@ -259,7 +259,7 @@ function init(){
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
   // Finished bakes are blobs and survive a lost context; only the GL objects go.
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=prog2=null;bonusTex=textTex=photoTex=null;queue=Promise.resolve();Materials.onlost?.()})
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=prog2=null;bonusTex=textTex=photoTex=inlayTex=null;queue=Promise.resolve();Materials.onlost?.()})
   return true
  }catch(err){failed=true;gl=null;console.warn?.('Materials: WebGL unavailable',err);return false}
 }
@@ -308,6 +308,13 @@ function draw2(mode,w,h,k,t,geo,text){
  if(img)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(3))
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ // Optional inlay atlas (2x2: DL, TL / DW, spare) for image-assisted bonus squares.
+ const ii=t.inlayPhoto&&Materials.usePhoto?photos.get(t.inlayPhoto):null
+ if(!inlayTex)inlayTex=gl.createTexture()
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,inlayTex)
+ if(ii)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,ii);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(3))
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
  gl.useProgram(prog2)
  canvas.width=W;canvas.height=Hh;gl.viewport(0,0,W,Hh)
  const u=n=>gl.getUniformLocation(prog2,n),v3=(n,c)=>gl.uniform3fv(u(n),hex(c)),v4=(n,a)=>gl.uniform4fv(u(n),a)
@@ -323,7 +330,7 @@ function draw2(mode,w,h,k,t,geo,text){
  v3('uTile',t.tile);v4('uTileSurf',[t.tileSurf[0],t.tileSurf[1],t.tileSurf[2],t.sss||0])
  v3('uInk',t.ink);v4('uInkSurf',[t.inkSurf[0],t.inkSurf[1],geo.engrave||0,t.tileMat||0])
  gl.uniform2fv(u('uLight'),[-.55,-.75])
- gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0);gl.uniform1i(u('uText'),1);gl.uniform1i(u('uPhoto'),2);v4('uPhotoSurf',[img?1:0,t.photoMM||200,1,0])
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0);gl.uniform1i(u('uText'),1);gl.uniform1i(u('uPhoto'),2);gl.uniform1i(u('uInlayPhoto'),3);v4('uPhotoSurf',[img?1:0,t.photoMM||200,1,ii?1:0])
  return strips(W,Hh)
 }
 // Draw in horizontal bands and yield between them, so a slow (software) GPU does not freeze the page for seconds.
@@ -427,8 +434,8 @@ const MaterialThemes={
   photo:'./textures/jade-surface.jpg',photoMM:220,
   // Experiment C (?jade=c): reference-led construction. A bolder carved frame with raised corner blocks, a front sidewall
   // under the board, finer joints, a paler field and white porcelain tiles with grey engraved letters. Gameplay geometry is unchanged.
-  variantB:{photoMM:240,tile:'#efebe3'},
-  variantC:{photoMM:240,orn:6,rackOrn:6,rackRise:.34,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
+  variantB:{photoMM:240,inlayPhoto:'./textures/jade-inlays.jpg',tile:'#efebe3'},
+  variantC:{photoMM:240,inlayPhoto:'./textures/jade-inlays.jpg',orn:6,rackOrn:6,rackRise:.34,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
   dl:'#45a9a2',tl:'#23272a',dw:'#ecd9c6',tw:'#a9432f',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
@@ -506,7 +513,8 @@ const MaterialPaint=(()=>{
  async function paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted){
   const root=document.documentElement,unit=cell/19,bm=bonusMap(),jn=t.joint||1
   const key=name+(t.variant?'-'+t.variant:'')
-  const ph=t.photo&&Materials.usePhoto?await Materials.photo(t.photo):null,pk=ph?'p':'n'
+  const ph=t.photo&&Materials.usePhoto?await Materials.photo(t.photo):null
+  const ip=t.inlayPhoto&&Materials.usePhoto?await Materials.photo(t.inlayPhoto):null,pk=(ph?'p':'n')+(ip?'i':'')
   if(!wanted())return
   const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
    pocket:[Math.max(.4,unit*.28)*jn,Math.max(.5,unit*.36)*jn,cell*.03,Math.max(.25,unit*.12)*jn],engrave:Math.max(.5,unit*.45)}
