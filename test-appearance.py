@@ -136,10 +136,14 @@ with sync_playwright() as p:
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
         selection_colors=set()
+        page_palettes=set()
         for theme in ("classic","walnut","dark","minimal","ocean","terracotta","glass","bamboo"):
             board_style(theme)
             selection_colors.add(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--selection-bg').trim()"))
+            page_palettes.add(page.evaluate("getComputedStyle(document.body).backgroundColor"))
+            assert page.evaluate("document.querySelector('meta[name=theme-color]').content === getComputedStyle(document.documentElement).getPropertyValue('--page').trim()")
         assert len(selection_colors)>=6, selection_colors
+        assert len(page_palettes)>=7, page_palettes
         white=board_style("marble")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
@@ -147,6 +151,7 @@ with sync_playwright() as p:
         page.locator("#theme-bamboo").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
         assert page.locator("#boardTheme").input_value()=="black-marble"
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(247, 244, 232)"
         bamboo=page.locator("#theme-bamboo").bounding_box()
         glass=page.locator("#theme-glass").bounding_box()
         # Move into the real gutter between the two bottom-row choices.
