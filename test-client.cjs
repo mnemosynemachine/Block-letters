@@ -112,7 +112,11 @@ async function play(c,n=3){
  assert(!same.get('localNames').hidden);assert.equal(+same.get('size').value,4)
  const other=client(storage);other.run("signedIn({session:'test',name:'Other'})")
  assert(other.get('localNames').hidden&&!other.run('soloMode'));assert.equal(other.get('difficulty').value,'medium')
- console.log('Per-account last lobby mode and game preferences restored.')
+ const html=fs.readFileSync('docs/index.html','utf8');assert(!html.match(/<header>.*?id="logout".*?<\/header>/s));assert(html.match(/<dialog id="preferences">.*?id="logout".*?<\/dialog>/s))
+ other.get('appearance').onclick();assert(!other.get('accountSettings').hidden&&!other.get('logout').hidden)
+ other.run('signOutView()');assert(other.get('logout').hidden&&other.get('accountSettings').hidden&&!other.get('preferences').open)
+ other.get('appearance').onclick();assert(other.get('accountSettings').hidden)
+ console.log('Per-account last lobby mode and game preferences restored; logout only in signed-in Settings.')
 }
 for(let size of [2,3,4]){
  const group=Array.from({length:size},client),a=group[0]
