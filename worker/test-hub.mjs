@@ -55,9 +55,10 @@ try{
  for(let i=0;i<12;i++){const id=100+i;db.prepare('INSERT INTO users(id,name,salt,verifier) VALUES(?,?,?,?)').run(id,'Fixture'+i,'fixture','fixture');
   db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'medium',600+i,200,'standard');
   db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'hard',500+i,200,'standard');
+  db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'computer',700+i,200,'standard');
   db.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run('fixture'+i,id,800+i,1,0)}
  assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows.length,10);
- assert.equal(service.hub.soloStandings({difficulty:'hard'}).rows.length,10);
+ assert.equal(service.hub.soloStandings({difficulty:'hard'}).rows.length,10);assert.equal(service.hub.soloStandings({difficulty:'computer'}).rows.length,10);
  assert.equal(service.hub.standings(1).rows.length,10);
  assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows[0][2],611);
  console.log('All three leaderboard categories enforce the top-ten limit.');
