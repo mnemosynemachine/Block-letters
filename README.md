@@ -84,3 +84,6 @@ Easy is practice. Signed-in players may submit self-reported personal bests for 
 
 ## v4.0 interface
 A whole-play challenge applies in all modes, including Block Letters tournaments (house-rule adaptation). The existing 60-second window and host-selected penalties remain. The solo opponent pauses briefly before each move; turn feedback and tile reveals use CSS only, respect reduced-motion preferences, and need no assets. Move history is grouped client-side, with resolved proposals consolidated, no added server storage, and the release number visible in the footer.
+
+## v4.1 human-style opponents
+Easy, Medium and Hard use the top 4,500 / 12,000 / 30,000 legal spoken-English word forms from the independently licensed SUBTLEX-US frequency data, with different search budgets and preference for familiar words. Computer uses the full 183,997-word house dictionary and a larger bounded search. The full house list remains the authority for challenges at every difficulty. Vocabulary tiers are one static cached text download (~252 KB raw), no inference API. Easy and Computer are practice-only; existing Medium and Hard personal bests are preserved (scores across opponent versions are not directly comparable). See `docs/BOT-VOCABULARY-LICENSE.txt` for source, modifications and license.
