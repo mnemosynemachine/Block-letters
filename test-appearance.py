@@ -47,7 +47,9 @@ with sync_playwright() as p:
         assert page.locator(".hero").count()==0
         assert page.locator(".landingWordmark").inner_text()=="Tile & Error"
         assert page.locator(".landingBrand img").count()==0
-        assert page.locator(".landingWordmark svg").get_attribute("viewBox")=="0 0 581 120"
+        assert page.locator(".landingWordmark svg").get_attribute("viewBox")=="0 0 1189 248"
+        assert page.locator(".landingWordmark .brandInkPath").get_attribute("d").count("C")>20
+        assert page.locator(".landingWordmark .brandAmpPath").get_attribute("d").count("C")>10
         assert page.locator(".landingWordmark .brandWordmark").is_visible()
         assert page.locator("#authButton").is_visible() and page.locator("#guestSolo").is_visible()
         page.screenshot(path=str(out/(engine.name+"-landing-tablet.png")))
