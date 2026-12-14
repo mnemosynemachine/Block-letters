@@ -1,5 +1,5 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert')
-function client(){
+function client(storage=new Map()){
  const nodes={}
  function element(){return {children:[],value:'',append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){},showModal(){this.open=true},close(){this.open=false}}}
  const get=id=>nodes[id]??=element()
@@ -7,7 +7,7 @@ function client(){
  get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
  get('boardData').textContent=html.split('id="boardData" type="application/json">')[1].split('</script>')[0]
  get("dictionary").value="NWL"
- const ctx=vm.createContext({location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
+ const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
  vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
  ctx.testVocabulary=fs.readFileSync('docs/bot-vocabulary.txt','utf8');vm.runInContext('botRank=parseBotVocabulary(testVocabulary)',ctx)
  return {run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
@@ -41,6 +41,23 @@ async function play(c,n=3){
  assert.equal(unrestricted.state()?.difficulty,'computer');assert(unrestricted.run('botRank===null&&houseWords.size===183997'))
  unrestricted.get('back').onclick();unrestricted.get('guestExit').onclick()
  console.log('Actual solo startup downloads and validates both vocabularies; Computer skips the frequency download.')
+}
+{
+ const storage=new Map(),a=client(storage);a.get('guestSolo').onclick();a.get('difficulty').value='medium';a.get('format').value='standard'
+ await a.get('soloStart').onclick()
+ a.run("clearTimeout(botTimer);botTimer=null;state.elapsed=[12,8];state.stamp=Date.now();saveSolo()")
+ const saved=a.run("readSoloSave()");assert(saved);assert.equal(saved.owner,'guest');assert(saved.state.rack===undefined)
+ assert(!JSON.stringify(saved).includes('session'));assert(!JSON.stringify(saved).includes('password'))
+ const before=a.state().board.join('.'),rack=a.run("table.racks.map(r=>r.join('')).join('/')"),bag=a.run("table.bag.join('')")
+ a.get('back').onclick();assert(!a.get('soloResumeBox').hidden)
+ const b=client(storage);b.get('guestSolo').onclick();assert(!b.get('soloResumeBox').hidden)
+ await b.get('soloResume').onclick();assert.equal(b.state().board.join('.'),before);assert.equal(b.run("table.racks.map(r=>r.join('')).join('/')"),rack);assert.equal(b.run("table.bag.join('')"),bag);assert.equal(b.state().difficulty,'medium')
+ b.run("clearTimeout(botTimer);botTimer=null");b.get('back').onclick()
+ const other=client(storage);other.run("session='other-test';account='Other';soloMode=true");assert.equal(other.run('readSoloSave()'),null)
+ const entry=storage.get('block-letters:solo:v1');storage.set('block-letters:solo:v1','{"v":1}');assert.equal(b.run('readSoloSave()'),null);storage.set('block-letters:solo:v1',entry)
+ assert(b.run("!botExchange([... 'QQAZT??']).includes('?')&&botExchange([... 'QQAZT??']).length>0"))
+ assert(b.run("rackLeaveValue(['A','E','S','T','?'])>rackLeaveValue(['Q','Q','Z','J','V'])"))
+ console.log('Solo save recovery, privacy, corruption rejection and better rack management passed.')
 }
 for(let size of [2,3,4]){
  const group=Array.from({length:size},client),a=group[0]
