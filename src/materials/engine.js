@@ -451,7 +451,7 @@ const MaterialThemes={
   // Experiment C (?jade=c): reference-led construction. A bolder carved frame with raised corner blocks, a front sidewall
   // under the board, finer joints, a paler field and white porcelain tiles with grey engraved letters. Gameplay geometry is unchanged.
   variantB:{photoMM:240,inlayPhoto:'./textures/jade-inlays.jpg',tile:'#efebe3'},
-  variantC:{photoMM:240,inlayPhoto:'./textures/jade-inlays.jpg',orn:6,rackOrn:6,rackRise:.34,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
+  variantC:{photoMM:240,inlayPhoto:'./textures/jade-inlays.jpg',orn:6,rackOrn:6,rackRise:.34,apron:.03,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#2b3230',edge:'#a8a496',tileSurf:[.34,.05,.45]},
   dl:'#45a9a2',tl:'#23272a',dw:'#ecd9c6',tw:'#a9432f',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
@@ -569,10 +569,10 @@ const MaterialPaint=(()=>{
     // The value sits in the lower-left corner, clear of tails that sweep right (Q, R, K). Each letter is drawn on its own
     // and its ink is tested against the value's corner, so the check follows the real glyph, not its box: a letter whose ink
     // comes within a small gap of the value moves right a little, then shrinks, until it stands clear.
-    const gap=Math.ceil(ts*.03),edge=ts*.095,vb=ts*.885;let vr=0,vt=ts
-    if(v!=null){cx.font='700 '+(ts*(v>9?.22:.29))+'px '+t.font;const s=String(v),m=cx.measureText(s),dw=m.width
+    const gap=Math.ceil(ts*.03),edge=ts*.095,vb=ts*.9;let vr=0,vt=ts
+    if(v!=null){cx.font='700 '+(ts*(v>9?.21:.27))+'px '+t.font;const s=String(v),m=cx.measureText(s),dw=m.width
      cx.fillText(s,x+edge+dw/2,y+vb);vr=Math.ceil(edge+dw+gap);vt=Math.floor(vb-(m.actualBoundingBoxAscent||ts*.21)-gap)}
-    let fs=ts*.6,c=ts*.5;const base=ts*.665,font=()=>(blank?'italic 600 ':'700 ')+fs+'px '+t.font
+    let fs=ts*.64,c=ts*.5;const base=ts*.645,font=()=>(blank?'italic 600 ':'700 ')+fs+'px '+t.font
     if(vr>0){
      const sc=faceProbe||(faceProbe=document.createElement('canvas'));sc.width=sc.height=ts
      const px=sc.getContext('2d',{willReadFrequently:true});px.textAlign='center';px.textBaseline='alphabetic'
@@ -584,7 +584,7 @@ const MaterialPaint=(()=>{
     cx.font=font();cx.fillText(ch,x+c,y+base)
    }
   }
-  jobs.atlas=Materials.bake(['a3',key,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
+  jobs.atlas=Materials.bake(['a4',key,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*(t.variant==='c'?.034:.022),seed:3},'image/png',wanted,faces)
   const names=Object.keys(jobs),urls=await Promise.all(names.map(n=>jobs[n].then(u=>u==='skip'?u:decoded(u))))
   if(!wanted())return
   if(urls.includes('skip'))return schedule()
@@ -618,7 +618,7 @@ const MaterialPaint=(()=>{
   root.toggleAttribute('data-jade-board-layer',!!lb);root.toggleAttribute('data-jade-rack-layer',!!lr)
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
   set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])
-  B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px');R.style.setProperty('--rack-rise',rise+'px')
+  B.style.setProperty('--cell',cell+'px');B.style.setProperty('--frame-band',(pad*.9)+'px');R.style.setProperty('--ledge',lip+'px');R.style.setProperty('--rack-rise',rise+'px')
   if(ap){set(B,'--apron',urls[names.indexOf('apron')]);B.style.setProperty('--apron-h',ap+'px')}else{B.style.removeProperty('--apron');B.style.removeProperty('--apron-h')}
   for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
   root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)

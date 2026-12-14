@@ -90,3 +90,5 @@
 :root[data-jade-c][data-material-v2] #rackStage #preview{order:2}
 :root[data-jade-c][data-material-v2] #rackStage #actions{order:3}
 :root[data-jade-c][data-material-v2] #rack{margin-top:calc(var(--rack-rise,0px) + var(--dock,0px)) !important}
+/* C: the ledge in front of the rack tiles is kept low, so each tile's value in its lower-left corner stays in view. */
+:root[data-jade-c][data-material-v2]:not([data-jade-rack-layer]) #rack::after{height:calc(var(--ledge,20%)*.5)}

@@ -226,6 +226,12 @@ with sync_playwright() as p:
                 assert all(abs(g[i]-initial_geometry[i])<1 for i in (0,1,6)), (variant,g,initial_geometry)
                 assert all(initial_geometry[i]*.95<=g[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), (variant,g,initial_geometry)
                 assert abs(g[7]-initial_geometry[7])<4, (variant,g,initial_geometry)
+                # Every one of the 225 squares is fully available: none reaches into the carved frame band or its corner
+                # blocks (the engine reports the band's width), and each keeps at least half a pixel of clear jade.
+                bad=page.evaluate("""()=>{const B=document.querySelector('#board'),b=B.getBoundingClientRect(),band=parseFloat(B.style.getPropertyValue('--frame-band'))||0;
+                    const sq=[...B.querySelectorAll('[data-cell]')];if(sq.length!==225||!band)return 'squares '+sq.length+', band '+band;
+                    return sq.filter(e=>{const r=e.getBoundingClientRect();return r.left<b.left+band+.5||r.top<b.top+band+.5||r.right>b.right-band-.5||r.bottom>b.bottom-band-.5}).map(e=>e.dataset.cell).join(' ')}""")
+                assert not bad, (variant,"squares overlapping the frame",bad)
             # C with rendered frame and rack layers (stand-in images drawn here): the field and tile row land exactly on the
             # live squares and rack tiles, and no gameplay geometry moves.
             page.evaluate("""()=>{const img=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);return c.toDataURL('image/png')};
