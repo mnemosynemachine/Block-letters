@@ -285,6 +285,11 @@ with sync_playwright() as p:
             rows=timed.locator("#scores .row.timed")
             assert rows.count()==2
             assert timed.locator("#scores .active").count()==1
+            assert timed.locator("#scores").count()==1
+            assert timed.locator("#scores time").count()==2
+            assert timed.locator("#scores [aria-current='true']").count()==1
+            assert timed.locator("#timerBar,#activeTime,#turnCue").count()==0
+            assert not timed.locator("#status").is_visible()
             for row in rows.all():
                 name=row.locator(".playerName").bounding_box()
                 clock=row.locator("time").bounding_box()
