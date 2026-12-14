@@ -4230,9 +4230,14 @@ const MaterialPaint=(()=>{
    for(let i=0;i<53;i++){
     const x=(i%9)*ts,y=Math.floor(i/9)*ts,blank=i>25,ch=i<52?String.fromCharCode(65+i%26):''
     if(!ch)continue
-    cx.font=(blank?'italic 600 ':'700 ')+(ts*.6)+'px '+t.font;cx.fillText(ch,x+ts*(blank?.5:.45),y+ts*.67)
-    const v=vals[ch]??vals[ch.toLowerCase()]
-    if(!blank&&v!=null){cx.font='700 '+(ts*(v>9?.2:.26))+'px '+t.font;cx.fillText(String(v),x+ts*(v>9?.8:.79),y+ts*.82)}
+    const v=blank?null:vals[ch]??vals[ch.toLowerCase()]
+    // The value sits right-aligned in the lower corner; a wide letter (Q, W, M, Z) shrinks until it stands clear of it.
+    let dl=ts*.92
+    if(v!=null){cx.font='700 '+(ts*(v>9?.19:.26))+'px '+t.font;const dw=cx.measureText(String(v)).width;dl=ts*.91-dw;cx.fillText(String(v),x+ts*.91-dw/2,y+ts*.84)}
+    const c=ts*(blank?.5:.45);let fs=ts*.6;cx.font=(blank?'italic 600 ':'700 ')+fs+'px '+t.font
+    const half=cx.measureText(ch).width/2,room=dl-ts*.025-c
+    if(!blank&&half>room){fs*=Math.max(.78,room/half);cx.font='700 '+fs+'px '+t.font}
+    cx.fillText(ch,x+c,y+ts*.67)
    }
   }
   jobs.atlas=Materials.bake(['a2',key,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
