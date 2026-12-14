@@ -59,8 +59,26 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-landing-phone.png")))
         page.set_viewport_size({"width":1024,"height":1366})
+        page.locator("#help").click()
+        assert page.locator("#rules").is_visible()
+        page.mouse.click(2,2)
+        assert not page.locator("#rules").is_visible()
         page.locator("#guestSolo").click()
         assert page.locator(".entryBrand svg.brandSecondary[data-brand=editorial]").is_visible()
+        assert page.locator("#difficulty").is_visible()
+        assert page.locator("#difficultyNote").count()==0
+        # Shared controls stay in the same position as modes change.
+        for width,height in [(1024,1366),(390,844)]:
+            page.set_viewport_size({"width":width,"height":height})
+            page.evaluate("guestMode=false;mode('solo')")
+            positions=[page.locator(sel).bounding_box() for sel in ("#name","#difficulty","#format","#settings")]
+            for mode in ("true","false"):
+                page.evaluate("mode("+mode+")")
+                others=[page.locator(sel).bounding_box() for sel in ("#name","#size","#format","#settings")]
+                for a,b in zip(positions,others):
+                    assert abs(a["x"]-b["x"])<1 and abs(a["y"]-b["y"])<1 and abs(a["width"]-b["width"])<1 and abs(a["height"]-b["height"])<1,(a,b)
+            page.evaluate("guestMode=true;mode('solo')")
+        page.set_viewport_size({"width":1024,"height":1366})
         assert page.locator(".entryBrand img").count()==0
         page.locator("#difficulty").select_option("easy")
         page.locator("#format").select_option("casual")
