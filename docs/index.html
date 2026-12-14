@@ -3987,7 +3987,8 @@ const MaterialPaint=(()=>{
   Materials.setBonus(bonusMap())
   const geoB={grid:[pad,pad,cell+gap,cell],frame:[Math.max(4,W*.012),Math.max(3,pad*.62),Math.max(1.2,cell*.05),t.drop*Math.max(.6,cell*.025)],pocket:[t.depth*Math.max(.6,cell*.035),Math.max(.7,cell*t.chamfer),cell*.08,t.style||0]}
   const bonusKey=Array.from(bonusMap()).join('')
-  if(t.v2)return paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted)
+  // Labels are carved into this bake, so a slow GPU still gets full device resolution here (up to 2048 px); only the oversampling is dropped.
+  if(t.v2)return paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,Materials.slow?Math.max(1,Math.min(devicePixelRatio||1,2048/W,3)):k,bonusKey,wanted)
   const jobs={board:Materials.bake(['b',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted)}
   const rw=R.clientWidth,rh=R.clientHeight
   if(rw&&rh)jobs.rack=Materials.bake(['r',name,rw,rh,k].join(':'),1,rw,rh,k,t,{frame:[Math.max(4,rh*.12),Math.max(2,rh*.06),Math.max(1.2,rh*.03),0],pocket:[Math.max(1,rh*.05),2,0,0],seed:5},'image/png',wanted)
