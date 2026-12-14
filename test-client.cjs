@@ -172,7 +172,15 @@ for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casu
  stamp(limit+61);assert(c.get('activeTime').textContent.includes('−₿20'))
  stamp(limit+600);assert.equal(!!s.over,speed==='tournament')
 }
-console.log('All clock speeds, warning colors and local tournament forfeits passed')
+{
+ const c=client();c.run("session='local-test';houseWords=new Set(['AT'])");c.get('size').value=2;c.get('format').value='standard';c.run('startLocal()');
+ c.run('state.elapsed=[10,20];state.turn=0;state.stamp=Date.now()-5000')
+ let t=c.run('elapsed(state)');assert(t[0]>=15&&t[0]<16);assert.equal(t[1],20)
+ c.run('state.elapsed=elapsed(state);state.turn=1;state.stamp=Date.now()-3000')
+ t=c.run('elapsed(state)');assert(t[0]>=15&&t[0]<16);assert(t[1]>=23&&t[1]<24)
+ c.run('updateClocks()');assert(c.get('activeTime').textContent.includes('Game time left'))
+}
+console.log('All clock speeds, warning colors, inactive clock freezing and local tournament forfeits passed')
 const y=client()
 y.run("session='local-test'")
 y.get('size').value=4
