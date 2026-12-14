@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!server.py
+!accounts.py
+!nwl.py
+!docs/
+!docs/index.html
+!docs/Block-Letters-Words.txt
+!docs/SCOWL-LICENSE
+!docs/WORDNET-LICENSE

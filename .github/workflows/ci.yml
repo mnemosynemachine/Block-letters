@@ -1,0 +1,27 @@
+name: Game tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python test.py
+      - run: |
+          BLOCK_LETTERS_DB=:memory: PORT=8765 python server.py &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/healthz
+          node test-client.cjs
+      - run: docker build -t block-letters:ci .

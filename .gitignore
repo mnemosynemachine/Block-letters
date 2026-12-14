@@ -1,0 +1,13 @@
+__pycache__/
+*.sqlite*
+*.db*
+*.txt
+.env*
+
+*.json
+*.csv
+*.tsv
+!docs/Block-Letters-Words.txt
+!included.csv
+!review.csv
+!lengths.csv

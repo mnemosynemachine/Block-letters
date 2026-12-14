@@ -1,0 +1,205 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert')
+function client(){
+ const nodes={}
+ function element(){return {children:[],value:'',append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){},showModal(){this.open=true},close(){this.open=false}}}
+ const get=id=>nodes[id]??=element()
+ const html=fs.readFileSync('docs/index.html','utf8')
+ get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
+ get('boardData').textContent=html.split('id="boardData" type="application/json">')[1].split('</script>')[0]
+ get("dictionary").value="NWL"
+ const ctx=vm.createContext({location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch('http://127.0.0.1:8765'+path,opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
+ vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
+ return {run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
+}
+async function play(c,n=3){
+ assert.equal(c.get("rack").children.length,7)
+ assert.equal(c.get('board').children.length,225)
+ assert(c.get('rack').children.every(b=>/^₿\d+$/.test(b.children[0].textContent)))
+ for(let i=0;i<n;i++){
+  c.get('rack').children[i].onclick()
+  c.get('board').children[112-i].onclick()
+  if(c.get('wild').open)c.get('letters').children[0].onclick()
+ }
+ const predicted=+c.get('preview').textContent.split('₿').pop()
+ const k=c.state().turn
+ await c.get('play').onclick()
+ assert(c.get('playLabel').textContent.includes('+₿'))
+ assert(c.state().log[0].includes('+₿'))
+ assert(predicted>0)
+ assert.equal(c.state().players[k][1],predicted)
+}
+(async()=>{
+for(let size of [2,3,4]){
+ const group=Array.from({length:size},client),a=group[0]
+ for(const c of group){
+  c.get('handle').value='Demo'+require('crypto').randomBytes(4).toString('hex')
+  c.get('secret').value=require('crypto').randomBytes(16).toString('hex')
+  c.get('authSwitch').onclick()
+  await c.get('auth').onsubmit({preventDefault(){}})
+  assert(c.get('auth').hidden,c.get('authStatus').textContent)
+ }
+ await a.send('create',{name:'Host',size,speed:'tournament'})
+ for(const c of group.slice(1))await c.send('join',{name:'Guest',code:a.state().code})
+ await a.send('state')
+ const start=a.state().turn,c=group[start]
+ await c.send('state')
+ assert.equal(c.state().bag,100-size*7)
+ await play(c,7)
+ assert.equal(c.state().rack.length,0)
+ for(let i=1;i<size;i++){
+  const reviewer=group[(start+i)%size]
+  await reviewer.send('state')
+  await reviewer.get('accept').onclick()
+ }
+ await c.send('state')
+ assert.equal(c.state().rack.length,7)
+ for(let i=0;i<6;i++){
+ const player=group[(start+i+1)%size];await player.send('state');await player.send('pass')
+ }
+ await a.send('state');assert(a.state().over)
+ await a.get('ranking').onclick()
+ assert(a.get('rankRows').children.length>=size)
+ const full=client()
+ full.run("session='local-test'")
+ full.get('size').value=size
+ full.run('startLocal()')
+ full.get('reveal').onclick()
+ full.state().rack.splice(0,7,...'YLKCIUQ')
+ assert.deepEqual(full.state().bonus,c.state().bonus)
+ assert.equal(full.get('board').children[112].textContent,'★')
+ await play(full,7)
+ assert.equal(full.state().players.reduce((n,p)=>n+p[1],0),102)
+ const local=client()
+ local.run("session='local-test'")
+ local.get('size').value=size
+ local.run('startLocal()')
+ assert.equal(local.state().bag,100-size*7)
+ assert.equal(local.bag(),Object.entries(JSON.parse(local.get('tileData').textContent)).map(([c,[n]])=>c.repeat(n)).join(''))
+ assert.deepEqual(Object.entries(local.state().values),Object.entries(c.state().values))
+ local.get('reveal').onclick()
+ local.state().rack.splice(0,3,'?','T','E')
+ await play(local)
+ assert.equal(local.state().board[112],'a')
+ assert.equal(local.state().players.reduce((n,p)=>n+p[1],0),4)
+ local.get('reveal').onclick()
+ while(local.state().review){await local.get('accept').onclick();local.get('reveal').onclick()}
+ local.get('swap').onclick()
+ local.get('choices').children[1].onclick()
+ await local.get('trade').onclick()
+ assert.equal(local.state().skips,0)
+ for(let j=0;j<2*size;j++){
+  local.get('reveal').onclick()
+  await local.get('pass').onclick()
+ }
+ assert(local.state().over&&local.state().log[0].startsWith('Net adjustments'))
+ assert(local.get('cover').hidden)
+ const final=client()
+ final.run("session='local-test'")
+ final.get('size').value=size
+ final.run('startLocal()')
+ final.get('reveal').onclick()
+ final.run("table.bag=[];state.bag=0;state.board[112]='A';table.racks.forEach((r,i)=>r.splice(0,r.length,...(i===state.turn?'T':'?Q')))")
+ const who=final.state().turn
+ await final.send('play',{move:[[113,'T']]})
+ assert(!final.state().over)
+ while(final.state().review){final.get('reveal').onclick();await final.get('accept').onclick()}
+ assert(final.state().over)
+ assert(final.get('scores').children.every(d=>d.children.at(-1).textContent.includes(' = ₿')||d.children.at(-1).textContent.includes(' = −₿')))
+ final.state().players.forEach((p,i)=>assert.equal(p[1],i===who?2+10*(size-1):-10))
+ console.log(size,'local + online passed')
+}
+{
+ const h=client()
+ h.run("session='local-test'")
+ h.get('dictionary').value='BL'
+ h.get('size').value='2'
+ await h.run("fetch('/Block-Letters-Words.txt').then(r=>r.text()).then(str=>houseWords=parseHouse(str))")
+ h.run("startLocal();state.rack.splice(0,7,...'QIABCDE')")
+ h.get('reveal').onclick()
+ await h.send('play',{move:[[112,'Q'],[113,'I']]})
+ h.get('reveal').onclick()
+ await h.send('challenge',{words:[0]})
+ assert(!h.state().ruling&&h.state().board[112]==='Q')
+ assert(h.run("table.lex.has('PHO')&&!table.lex.has('ZXQZX')"))
+ console.log('House dictionary and local automatic rulings passed')
+}
+for(const policy of ['lose','five','free']){
+ const x=client()
+ x.run("session='local-test'")
+ x.get('size').value=2;x.get('policy').value=policy;x.get('format').value='tournament'
+ x.run("houseWords=new Set(['AT']);startLocal();table.lex=null");x.get('reveal').onclick()
+ const a=x.state().turn
+ x.run("state.rack.splice(0,7,...'ATHELLO');state.elapsed[state.turn]=1561")
+ await x.send('play',{move:[[112,'A'],[113,'T']]})
+ x.get('reveal').onclick()
+ x.get('chooseWords').children[0].onclick()
+ await x.get('challenge').onclick()
+ assert(x.state().ruling)
+ await x.get('invalid').onclick()
+ assert(!x.state().board.some(Boolean))
+ assert.equal(x.state().skips,1)
+ x.get('reveal').onclick()
+ await x.send('pass')
+ x.get('reveal').onclick()
+ x.run("table.lex=new Set(['AT'])")
+ await x.send('play',{move:[[112,'A'],[113,'T']]})
+ x.get('reveal').onclick()
+ await x.send('challenge',{words:[0]})
+ assert.equal(x.state().turn,policy==='lose'?a:1-a)
+ assert.equal(x.state().players[a][1],policy==='five'?9:4)
+ for(let i=x.state().skips;i<6;i++){
+  assert(!x.state().over)
+  x.get('reveal').onclick();await x.send('pass')
+ }
+ assert(x.state().over)
+ assert.equal(x.state().fees[a],20)
+}
+console.log('Local challenge controls, penalties, clocks and scoreless end passed')
+for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casual:0,tournament:1500,custom:1500})){
+ const c=client()
+ c.run("session='local-test'")
+ c.get('size').value=2
+ c.get('format').value=speed
+ c.get('minutes').value=25
+ c.run("houseWords=new Set(['AT']);startLocal()")
+ const s=c.state()
+ assert.equal(s.limit,limit)
+ assert(c.get('gameRules').textContent.includes('Unranked'))
+ if(!limit){assert(c.get('timerBar').hidden);continue}
+ const stamp=t=>{s.elapsed[s.turn]=t;s.stamp=Date.now();c.run('updateClocks()')}
+ stamp(limit-299);assert.equal(c.get('activeTime').className,'soon')
+ stamp(limit-59);assert.equal(c.get('activeTime').className,'late')
+ stamp(limit+61);assert(c.get('activeTime').textContent.includes('−₿20'))
+ stamp(limit+600);assert.equal(!!s.over,speed==='tournament')
+}
+console.log('All clock speeds, warning colors and local tournament forfeits passed')
+const y=client()
+y.run("session='local-test'")
+y.get('size').value=4
+y.get('format').value='casual'
+y.run("startLocal();state.rack.splice(0,7,...'ATHELLO')")
+y.get('reveal').onclick()
+await y.send('play',{move:[[112,'A'],[113,'T']]})
+y.get('coverReview').onclick()
+assert(y.get('rack').hidden)
+const next=y.state().turn
+const third=(next+1)%4
+y.get('challenger').value=String(third)
+y.get('chooseWords').children[0].onclick()
+await y.get('challenge').onclick()
+assert.equal(y.state().review.challenger,third)
+await y.get('valid').onclick()
+assert.equal(y.state().turn,next)
+assert.equal(y.run('table.lost['+third+']'),1)
+y.get('returnRack').onclick();y.get('reveal').onclick()
+y.run("state.rack.splice(0,7,...'SILKEND');render()")
+y.get('rack').children[0].onclick();y.get('board').children[114].onclick()
+assert.equal(y.run('draft().length'),1)
+y.run('state.review.deadline=Date.now()-100;updateReview()')
+assert(!y.state().review)
+assert.equal(y.run('draft()[0][1]'),'S')
+await y.get('play').onclick()
+assert.equal(y.state().review.words[0],'ATS')
+assert.equal(y.state().turn,(next+2)%4)
+console.log('Private shared-device challenge, draft preservation and off-turn forfeiture passed')
+})()

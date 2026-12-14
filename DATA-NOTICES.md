@@ -1,0 +1,3 @@
+# Word-list notices
+
+The 183,997-entry house list is an independently generated compilation, not NWL2023. It uses ENABLE1 (public domain; M. Cooper and Alan Beale), SCOWL/ESDB 2026.02.25 (Copyright 2000–2026 Kevin Atkinson), including applicable UKACD notices (Copyright J Ross Beresford 1993–1999), and Princeton WordNet 3.0 (Copyright 2006 Princeton University). Retain `docs/SCOWL-LICENSE` and `docs/WORDNET-LICENSE` in all redistributions, and display the applicable notices with the game. See WORD-LIST.md for pinned source archive digests and the builder. No proprietary NASPA word list is included; NWL software use is subject to NASPA licensing. The game is not NASPA-endorsed. Software licensing is separate from data licenses.
