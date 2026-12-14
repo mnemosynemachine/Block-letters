@@ -1119,7 +1119,7 @@ let installEvent=null
 if(typeof addEventListener==='function')addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 el('installApp').onclick=async()=>{if(installEvent){try{await installEvent.prompt()}catch{}installEvent=null}else el('installNote').hidden=false}
 function statsKey(){return 'block-letters:stats:'+soloOwner()}
-function readStats(){try{return JSON.parse(localStorage.getItem(statsKey())||'{}')}catch{return {}}}
+function readStats(){try{const x=JSON.parse(localStorage.getItem(statsKey())||'{}');return Object.fromEntries(Object.entries(x||{}).filter(([k,r])=>['easy','medium','hard','computer','online'].includes(k)&&r&&['wins','losses','ties','points'].every(n=>Number.isFinite(r[n]))&&(r.best===null||Number.isFinite(r.best))&&Array.isArray(r.seen)))}catch{return {}}}
 function recordPersonal(s){
  if(!s.over||s.local&&!s.solo||s.endReason==='resigned'&&s.size>2)return
  const id=s.local?s.localId:s.code;if(!id)return
@@ -1149,9 +1149,10 @@ el('rematch').onclick=()=>{
 let drag=null
 function canInteract(s){return s===state&&!busy&&!s.over&&!s.ruling&&!s.review?.closing&&!s.privateReview&&s.me===s.turn&&s.players.length===s.size}
 function bindDrag(b,s,k){
- b.onpointerdown=e=>{if(!canInteract(s)||Object.values(pending).includes(k)||e.button>0)return;drag={s,k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};b.setPointerCapture?.(e.pointerId)}
+ let dragged=false;const click=b.onclick;b.onclick=()=>{if(dragged){dragged=false;return}click()}
+ b.onpointerdown=e=>{if(!canInteract(s)||Object.values(pending).includes(k)||e.button>0)return;dragged=false;drag={s,k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};b.setPointerCapture?.(e.pointerId)}
  b.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;if(!drag.moved)return;const g=el('dragGhost');g.hidden=false;g.textContent=s.rack[k];g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'}
- b.onpointerup=e=>{const d=drag;if(!d||d.id!==e.pointerId)return;drag=null;el('dragGhost').hidden=true;if(!d.moved||!canInteract(s))return;e.preventDefault();const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-cell]');const i=target?Number(target.getAttribute('data-cell')):-1;if(!canDraftAt(s,i))return notify('Choose a connected empty square.');selected=k;if(s.rack[k]==='?')return chooseBlank(i);pending[i]=k;selected=-1;render()}
+ b.onpointerup=e=>{const d=drag;if(!d||d.id!==e.pointerId)return;drag=null;el('dragGhost').hidden=true;if(!d.moved||!canInteract(s))return;dragged=true;e.preventDefault();const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-cell]');const i=target?Number(target.getAttribute('data-cell')):-1;if(!canDraftAt(s,i))return notify('Choose a connected empty square.');selected=k;if(s.rack[k]==='?')return chooseBlank(i);pending[i]=k;selected=-1;render()}
  b.onpointercancel=()=>{drag=null;el('dragGhost').hidden=true}
 }
 
@@ -1260,7 +1261,7 @@ let paintedGame=null,paintedBoard=null,historyKey=null
 function historyRows(log){
  const rows=[],pendingMoves=new Map()
  for(const raw of [...log].reverse()){
-  const match=raw.match(/^(.+?) · (Proposed|Confirmed) (.+) · (\+₿\d+)$/)
+  const match=raw.match(/^(.+?) · (Proposed|Confirmed) (?:· )?(.+) · (\+₿\d+)$/)
   if(match){
    const [,actor,verb,words,score]=match
    if(verb==='Confirmed'){
@@ -1274,10 +1275,10 @@ function historyRows(log){
    }
    continue
   }
-  const rejected=raw.match(/^Challenge upheld · Play withdrawn · (.+) loses turn$/)
+  const rejected=raw.match(/^(?:Challenge upheld · Play withdrawn|Play withdrawn · Match ended) · (.+) loses turn$/)
   if(rejected){
    const actor=rejected[1],row=pendingMoves.get(actor)
-   if(row){row.status='Challenge upheld · Play withdrawn';row.kind='withdrawn';row.score='';pendingMoves.delete(actor)}
+   if(row){row.status=raw.startsWith('Challenge')?'Challenge upheld · Play withdrawn':'Match ended · Play withdrawn';row.kind='withdrawn';row.score='';pendingMoves.delete(actor)}
    else rows.push({actor,words:'Play withdrawn',status:'Challenge upheld',kind:'withdrawn'})
    continue
   }
@@ -1330,7 +1331,7 @@ function render(){
  el('preview').textContent=move.length?(estimate?estimate.words+' · +'+pts(estimate.score):'Make one connected line'):mine?(selected<0?(s.board.some(Boolean)?'Choose a tile':'Cover the center star with a word'):'Choose a square for '+s.rack[selected]):' '
  el('shuffle').disabled=s.over||s.solo&&!mine
  let status=waiting?s.players.length+' of '+s.size+' seated':mine?(s.local?s.players[s.turn][0]+' to play':'Your turn'):s.players[s.turn][0]+' to play'
- if(s.over){const eligible=s.players.filter((_,i)=>i!==s.forfeit),high=Math.max(...eligible.map(p=>p[1])),w=eligible.filter(p=>p[1]===high);status=(Number.isInteger(s.forfeit)?s.players[s.forfeit][0]+' forfeited. ':'')+(w.length===1?'Winner · ':'Tie · ')+w.map(p=>p[0]).join(' & ')}
+ if(s.over){const eligible=s.players.filter((_,i)=>i!==s.forfeit),high=Math.max(...eligible.map(p=>p[1])),w=eligible.filter(p=>p[1]===high);status=(Number.isInteger(s.forfeit)?s.players[s.forfeit][0]+(s.endReason==='resigned'?' resigned. ':' forfeited. '):'')+(w.length===1?'Winner · ':'Tie · ')+w.map(p=>p[0]).join(' & ')}
  if(s.review)status=s.ruling?'Manual ruling':s.review.closing?'Final review':status
  if(s.solo&&!s.over&&!s.review&&s.turn===1)status='Computer is thinking…'
  el('status').textContent=status
