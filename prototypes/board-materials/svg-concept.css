@@ -1,0 +1,8 @@
+:root[data-svgconcept] #board{background:var(--plate) 0 0/100% 100%,#0a0a0b !important;border-color:transparent !important;box-shadow:0 2px 3px #0009,0 20px 40px -14px #000c !important}
+:root[data-svgconcept] #board::before,:root[data-svgconcept] #board::after{display:none !important}
+:root[data-svgconcept] #board>button:not(.tile){background:transparent !important;box-shadow:none !important;border:0 !important}
+:root[data-svgconcept] #board>.bDL:not(.tile){background:linear-gradient(135deg,#d9dce0,#9fa4aa) !important;color:#25272b !important;box-shadow:inset 1px 1px 1px #0008,inset -1px -1px 0 #fff6 !important}
+:root[data-svgconcept] #board>.bTL:not(.tile){background:linear-gradient(135deg,#4b5666,#2b323c) !important;color:#e6e9ee !important;box-shadow:inset 1px 1px 1px #000a,inset -1px -1px 0 #fff3 !important}
+:root[data-svgconcept] #board>.bDW:not(.tile){background:linear-gradient(135deg,#c9ab78,#8a6f45) !important;color:#2e2213 !important;box-shadow:inset 1px 1px 1px #0009,inset -1px -1px 0 #fff5 !important}
+:root[data-svgconcept] #board>.bTW:not(.tile){background:linear-gradient(135deg,#702233,#3e0f18) !important;color:#efd5c0 !important;box-shadow:inset 1px 1px 1px #000a,inset -1px -1px 0 #fff3 !important}
+:root[data-svgconcept] #board>.tile,:root[data-svgconcept] #rack>button{background:radial-gradient(120% 90% at 30% 20%,#fffaf0,#efe3cb 60%,#dccdaf) !important;color:#17130e !important;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 1px #b9a684,0 1.5px 0 #7c6a4d,0 3px 6px -1px #000a !important;font-family:'Bitstream Charter',Georgia,serif !important}

@@ -1,0 +1,17 @@
+:root[data-materials] #board{background:var(--plate) 0 0/100% 100% no-repeat,#111 !important;border-color:transparent !important;box-shadow:0 1px 1px #0008,0 3px 6px #0006,0 22px 44px -14px #000c !important;border-radius:clamp(4px,1.2%,12px) !important}
+:root[data-materials] #board::before,:root[data-materials] #board::after{display:none !important}
+:root[data-materials] #board>button:not(.tile){background:transparent !important;box-shadow:none !important;border:0 !important;outline-offset:-2px;font-family:'Charter','Bitstream Charter','Iowan Old Style',Palatino,Georgia,serif !important;font-weight:600 !important;letter-spacing:.08em;font-size:calc(var(--cell,24px)*.3) !important;text-shadow:0 .5px 0 #ffffff30,0 -.5px 0 #0008 !important}
+:root[data-materials] #board>.bDL:not(.tile){color:var(--label-DL) !important}
+:root[data-materials] #board>.bTL:not(.tile){color:var(--label-TL) !important}
+:root[data-materials] #board>.bDW:not(.tile){color:var(--label-DW) !important}
+:root[data-materials] #board>.bTW:not(.tile){color:var(--label-TW) !important}
+:root[data-materials] #board>button[data-cell="112"]:not(.tile){color:transparent !important;text-shadow:none !important}
+:root[data-materials] #board>.tile,:root[data-materials] #rack>button,:root[data-materials] #dragGhost{background:var(--tile-face) 0 0/100% 100% no-repeat !important;border:0 !important;color:var(--tile-ink) !important;font-family:'Charter','Bitstream Charter','Iowan Old Style',Palatino,Georgia,serif !important;font-weight:700 !important;text-shadow:0 1px 0 #fff9,0 -.5px 0 #0003 !important;box-shadow:0 .5px 0 #9c8a68,0 1.5px 0 #6f5f45,0 2px 2px #000a,0 4px 7px -2px #0009 !important;border-radius:9% !important}
+:root[data-materials] #board>.tile:nth-child(3n+1),:root[data-materials] #rack>button:nth-child(3n+1){background-image:var(--tile-face-1) !important}
+:root[data-materials] #board>.tile:nth-child(3n+2),:root[data-materials] #rack>button:nth-child(3n+2){background-image:var(--tile-face-2) !important}
+:root[data-materials] #board>.tile.blank,:root[data-materials] #rack>button.blank{background-image:var(--tile-face-blank) !important}
+:root[data-materials] #board>.tile sub,:root[data-materials] #rack>button sub{color:var(--tile-ink) !important;opacity:.78;font-family:'Inter',system-ui,sans-serif !important;font-weight:600 !important}
+:root[data-materials] #rack{background:var(--plate) 0 0/100% 100% no-repeat !important;border-color:transparent !important;box-shadow:0 1px 1px #0008,0 10px 22px -8px #000b !important}
+:root[data-materials] #rack::before,:root[data-materials] #rack::after{display:none !important}
+:root[data-materials] #board>.tile.recent{box-shadow:0 .5px 0 #9c8a68,0 1.5px 0 #6f5f45,0 2px 2px #000a,0 0 0 1.5px #d9bf8a !important}
+:root[data-materials] #board>.tile.draft{transform:translateY(-1px);box-shadow:0 .5px 0 #9c8a68,0 1.5px 0 #6f5f45,0 5px 9px -1px #000c !important}
