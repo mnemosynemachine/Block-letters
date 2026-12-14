@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /game
 COPY server.py accounts.py nwl.py ./
-COPY docs/index.html docs/Block-Letters-Words.txt docs/SCOWL-LICENSE docs/WORDNET-LICENSE ./docs/
+COPY docs/index.html docs/Block-Letters-Words.txt docs/SCOWL-LICENSE docs/WORDNET-LICENSE docs/bot-vocabulary.txt docs/BOT-VOCABULARY-LICENSE.txt ./docs/
 RUN mkdir -p /data && chown 10001 /data
 ENV BLOCK_LETTERS_DB=/data/game.sqlite3 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001
