@@ -110,3 +110,21 @@ This workstream keeps ownership of the Jade implementation (an earlier note here
 **Slow bakes.** On `97f7c7c` WebKit (software rendering in CI) took 8 to 11.6 s per Jade board bake in one blocking call, and a settings click timed out. Bakes now draw in bands of about 40 ms and let the page run between them; a fast GPU still draws in one or two bands.
 
 **Still open.** Rack end blocks read narrow; the ledge arris line crosses the end panels; the grid joints still read slightly as separate tiles in A and B; iPad bake time has not been timed on a real device.
+
+### C with rendered frame and rack layers (decided Dec 14)
+
+David chose to take C's frame and rack from the Rendering Lab's offline renders once they are final; this branch does not run Blender. The squares, inlays, labels and tiles stay drawn live here. C is ready for the swap: set `layers` on the Jade theme's `variantC` in `src/materials/engine.js` (or `Materials.layers` at run time):
+
+```js
+layers:{
+  board:{src:'./textures/jade-c-board.webp', field:[x0,y0,x1,y1]},       // fractions of the image covered by the 15x15 playing field
+  rack:{src:'./textures/jade-c-rack.webp', row:[x0,y0,x1,y1], ledge:f}  // tile-row rectangle, and the fraction of image height where the front ledge starts
+}
+```
+
+What each render needs to be:
+- **Board:** top-down orthographic, the whole board with its frame and any visible thickness, the playing field included (it is covered by the live field, so it can be plain stone). The field must be an exact square inside the image; anything outside it may overhang the board box.
+- **Rack:** straight-on front view at roughly the rack's aspect (about 8.6:1 for the tile row, plus whatever backrest and ledge stand above and below). The part of the image below `ledge` is drawn again in front of the tiles, so the tiles sit behind the ledge.
+- WEBP or PNG with real alpha, at 2x the largest size shown (about 2000 px wide for the board on an iPad).
+
+The engine scales and places each image so its `field` or `row` rectangle lands exactly on the board's playing field or the rack's tile row; nothing in the layout moves. `test-appearance.py` checks this with stand-in images. With layers on, the column and row coordinates are hidden because the rendered frame covers their gutter, and C's drawn sidewall is replaced by the render.

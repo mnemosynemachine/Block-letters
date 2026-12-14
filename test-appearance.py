@@ -226,6 +226,25 @@ with sync_playwright() as p:
                 assert all(abs(g[i]-initial_geometry[i])<1 for i in (0,1,6)), (variant,g,initial_geometry)
                 assert all(initial_geometry[i]*.95<=g[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), (variant,g,initial_geometry)
                 assert abs(g[7]-initial_geometry[7])<4, (variant,g,initial_geometry)
+            # C with rendered frame and rack layers (stand-in images drawn here): the field and tile row land exactly on the
+            # live squares and rack tiles, and no gameplay geometry moves.
+            page.evaluate("""()=>{const img=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);return c.toDataURL('image/png')};
+                Materials.layers={board:{src:img(1000,1000,x=>{x.fillStyle='#7fb39b';x.fillRect(0,0,1000,1000)}),field:[.1,.12,.9,.92]},
+                 rack:{src:img(1000,240,x=>{x.fillStyle='#7fb39b';x.fillRect(0,0,1000,240)}),row:[.06,.25,.94,.8],ledge:.7}};
+                Materials.variant='c';MaterialPaint.schedule()}""")
+            page.wait_for_function("document.documentElement.hasAttribute('data-jade-board-layer')&&document.documentElement.hasAttribute('data-jade-rack-layer')",timeout=60000)
+            page.wait_for_timeout(400)
+            g=geometry()
+            assert all(abs(g[i]-initial_geometry[i])<1 for i in (0,1,6)), ("layers",g,initial_geometry)
+            assert all(initial_geometry[i]*.95<=g[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), ("layers",g,initial_geometry)
+            fit=page.evaluate("""()=>{const out=[];for(const [id,r] of [['board',Materials.layers.board.field],['rack',Materials.layers.rack.row]]){
+                const n=document.getElementById(id),cs=getComputedStyle(n),a=getComputedStyle(n,'::'+(id==='board'?'after':'before'));
+                const pl=parseFloat(cs.paddingLeft),pt=parseFloat(cs.paddingTop),cw=n.clientWidth-pl-parseFloat(cs.paddingRight),ch=n.clientHeight-pt-parseFloat(cs.paddingBottom);
+                const x=parseFloat(a.left),y=parseFloat(a.top),w=parseFloat(a.width),h=parseFloat(a.height);
+                out.push([id,x+r[0]*w-pl,y+r[1]*h-pt,w*(r[2]-r[0])-cw,h*(r[3]-r[1])-ch])}return out}""")
+            assert all(abs(v)<1 for row in fit for v in row[1:]), fit
+            page.evaluate("()=>{Materials.layers=null;Materials.variant='';MaterialPaint.schedule()}")
+            page.wait_for_function("!document.documentElement.hasAttribute('data-jade-board-layer')&&document.documentElement.dataset.jadeVariant==='a'",timeout=60000)
         white=board_style("marble")
         if materials_on():
             # Bonus squares are inlays in the baked plate, labelled in the material serif.

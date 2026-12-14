@@ -1263,6 +1263,16 @@ main:has(#game:not([hidden]))>footer{flex:none;margin:10px auto 0;padding:5px 0}
 /* C keeps the squares within 5% of the standard layout: its frame is only slightly wider than A's, and reads bolder by carving, not by width. */
 :root[data-board=ocean][data-jade-c] .frame{--pad:clamp(10px,3.1vmin,30px)}
 :root[data-board=ocean][data-jade-c][data-focus-play=true] #game[data-focus-eligible=true] .frame{--pad:clamp(8px,2.5vmin,24px)}
+/* Jade C with rendered layers (see paint2): the frame image sits behind (::after, z -2) and overhangs the board box; the baked
+   field sits on top of it (::before, z -1), clipped to the playing field, so squares, inlays and labels stay live. The board box,
+   the grid and every hit area are unchanged. Coordinates hide because the rendered frame covers their gutter. */
+:root[data-jade-board-layer][data-materials] #board{background:none !important;box-shadow:none !important;overflow:visible !important;margin-bottom:0}
+:root[data-jade-board-layer][data-materials] #board::before{content:"" !important;display:block !important;position:absolute;inset:0;border:0;border-radius:0;opacity:1;box-shadow:none;background:var(--plate) 0 0/100% 100% no-repeat;clip-path:inset(var(--pad));z-index:-1;pointer-events:none}
+:root[data-jade-board-layer][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;inset:auto;left:var(--layer-x);top:var(--layer-y);width:var(--layer-w);height:var(--layer-h);background:var(--layer) 0 0/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none;z-index:-2;pointer-events:none}
+:root[data-jade-board-layer] .frame :is(.cols,.rows){visibility:hidden}
+/* Rendered rack: ::before is the whole rack image, ::after the same image cut off above the ledge, drawn over the tiles. */
+:root[data-jade-rack-layer][data-material-v2] #rack::before{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:none}
+:root[data-jade-rack-layer][data-material-v2] #rack::after{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);bottom:auto;width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:inset(var(--rack-layer-ledge) 0 0 0)}
 /*</materials-css>*/
 </style>
 <main>
@@ -4231,6 +4241,24 @@ const MaterialPaint=(()=>{
   if(urls.includes('skip'))return schedule()
   // A failed bake leaves the plain theme styles in charge, so play continues.
   if(urls.some(u=>!u)){root.removeAttribute('data-materials');root.removeAttribute('data-material-v2');return}
+  // Rendered layers for C: the frame and the rack can come from offline renders (the Rendering Lab's), while the squares,
+  // inlays, labels and tiles stay drawn here. Each layer gives, as fractions of its image, the rectangle that must land on
+  // the playing field (board) or on the tile row (rack); the image is scaled and placed so that rectangle matches exactly,
+  // and whatever lies outside it (a wider frame, a taller backrest) overhangs the box without moving any hit area.
+  const L=t.variant==='c'?(Materials.layers||t.layers||null):null
+  const lb=L&&L.board?await Materials.photo(L.board.src):null,lr=L&&L.rack?await Materials.photo(L.rack.src):null
+  if(!wanted())return
+  const px=v=>(Math.round(v*100)/100)+'px',place=(node,pre,src,box,r)=>{
+   const cs=getComputedStyle(node),pl=parseFloat(cs.paddingLeft)||0,pt=parseFloat(cs.paddingTop)||0
+   const cw=node.clientWidth-pl-(parseFloat(cs.paddingRight)||0),ch=node.clientHeight-pt-(parseFloat(cs.paddingBottom)||0)
+   const iw=cw/(r[2]-r[0]),ih=ch/(r[3]-r[1])
+   node.style.setProperty(pre,'url("'+src+'")')
+   ;[['x',pl-r[0]*iw],['y',pt-r[1]*ih],['w',iw],['h',ih]].forEach(([k2,v])=>node.style.setProperty(pre+'-'+k2,px(v)))
+   return ih}
+  const unplace=(node,pre)=>['','-x','-y','-w','-h','-ledge'].forEach(s2=>node.style.removeProperty(pre+s2))
+  if(lb)place(B,'--layer',L.board.src,null,L.board.field);else unplace(B,'--layer')
+  if(lr){const ih=place(R,'--rack-layer',L.rack.src,null,L.rack.row);R.style.setProperty('--rack-layer-ledge',px((L.rack.ledge??1)*ih))}else unplace(R,'--rack-layer')
+  root.toggleAttribute('data-jade-board-layer',!!lb);root.toggleAttribute('data-jade-rack-layer',!!lr)
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
   set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])
   B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px');R.style.setProperty('--rack-rise',rise+'px')

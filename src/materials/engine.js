@@ -547,6 +547,24 @@ const MaterialPaint=(()=>{
   if(urls.includes('skip'))return schedule()
   // A failed bake leaves the plain theme styles in charge, so play continues.
   if(urls.some(u=>!u)){root.removeAttribute('data-materials');root.removeAttribute('data-material-v2');return}
+  // Rendered layers for C: the frame and the rack can come from offline renders (the Rendering Lab's), while the squares,
+  // inlays, labels and tiles stay drawn here. Each layer gives, as fractions of its image, the rectangle that must land on
+  // the playing field (board) or on the tile row (rack); the image is scaled and placed so that rectangle matches exactly,
+  // and whatever lies outside it (a wider frame, a taller backrest) overhangs the box without moving any hit area.
+  const L=t.variant==='c'?(Materials.layers||t.layers||null):null
+  const lb=L&&L.board?await Materials.photo(L.board.src):null,lr=L&&L.rack?await Materials.photo(L.rack.src):null
+  if(!wanted())return
+  const px=v=>(Math.round(v*100)/100)+'px',place=(node,pre,src,box,r)=>{
+   const cs=getComputedStyle(node),pl=parseFloat(cs.paddingLeft)||0,pt=parseFloat(cs.paddingTop)||0
+   const cw=node.clientWidth-pl-(parseFloat(cs.paddingRight)||0),ch=node.clientHeight-pt-(parseFloat(cs.paddingBottom)||0)
+   const iw=cw/(r[2]-r[0]),ih=ch/(r[3]-r[1])
+   node.style.setProperty(pre,'url("'+src+'")')
+   ;[['x',pl-r[0]*iw],['y',pt-r[1]*ih],['w',iw],['h',ih]].forEach(([k2,v])=>node.style.setProperty(pre+'-'+k2,px(v)))
+   return ih}
+  const unplace=(node,pre)=>['','-x','-y','-w','-h','-ledge'].forEach(s2=>node.style.removeProperty(pre+s2))
+  if(lb)place(B,'--layer',L.board.src,null,L.board.field);else unplace(B,'--layer')
+  if(lr){const ih=place(R,'--rack-layer',L.rack.src,null,L.rack.row);R.style.setProperty('--rack-layer-ledge',px((L.rack.ledge??1)*ih))}else unplace(R,'--rack-layer')
+  root.toggleAttribute('data-jade-board-layer',!!lb);root.toggleAttribute('data-jade-rack-layer',!!lr)
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
   set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])
   B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px');R.style.setProperty('--rack-rise',rise+'px')
