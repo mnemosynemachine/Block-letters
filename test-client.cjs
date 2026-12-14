@@ -73,10 +73,12 @@ async function play(c,n=3){
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'light')
  assert.equal(client(storage).get('boardTheme').value,'terracotta')
  const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'))
+ c.get('appearance').onclick();assert(c.get('boardPreferences').hidden);c.get('preferences').close()
  c.get('guestSolo').onclick();assert(!c.get('menu').hidden);assert(c.get('ranking').hidden);assert(c.get('logout').hidden)
  c.get('name').value='Guest';c.get('name').oninput();assert.equal(c.get('identity').textContent,'Guest')
  c.get('identity').onclick();assert(c.get('personalStats').open);c.get('personalStats').close()
  c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
+ c.get('appearance').onclick();assert(!c.get('boardPreferences').hidden);c.get('preferences').close()
  c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
  const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
  let prevented=0;const touch={...ev,preventDefault(){prevented++}}
