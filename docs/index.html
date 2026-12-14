@@ -1629,11 +1629,12 @@ function restoreBoardTheme(){previewBoardTheme(el('boardTheme').value)}
 for(const k of Object.keys(themeNames)){
  const b=el('theme-'+k)
  b.onpointerenter=e=>{if(e.pointerType!=='touch')previewBoardTheme(k)}
- b.onpointerleave=()=>restoreBoardTheme()
  b.onfocus=()=>previewBoardTheme(k)
- b.onblur=()=>restoreBoardTheme()
  b.onclick=()=>{el('boardTheme').value=k;applyAppearance()}
 }
+// Leave the entire grid, not each button, to avoid flashing between styles.
+el('themeOptions').onpointerleave=()=>restoreBoardTheme()
+el('themeOptions').onfocusout=e=>{if(!e.relatedTarget||!el('themeOptions').contains?.(e.relatedTarget))restoreBoardTheme()}
 el('preferences').addEventListener?.('close',restoreBoardTheme)
 function applyAppearance(){
  const a=el('appearanceChoice').value,b=el('boardTheme').value
@@ -1765,7 +1766,8 @@ function moveDragGhost(d,e){
  g.style.width=size+'px';g.style.height=size+'px'
  g.style.fontSize=(size*(.65-.04*t))+'px'
  g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
- if(g.hidden){
+ if(!d.ghostShown){
+  d.ghostShown=true
   const c=d.cell==null?d.s.rack[d.k]:assigned[d.cell]||d.s.rack[d.k],blank=face(c)==='?'
   g.replaceChildren();g.textContent=c==='?'?'':c.toUpperCase()
   g.className=blank?'blank':d.s.values[c]===10?'ten':''
