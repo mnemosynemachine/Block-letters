@@ -571,10 +571,6 @@ function askConfirmation(message,label='Continue'){
  el('confirmYes').textContent=label
  return new Promise(resolve=>{confirmation=resolve;try{el('confirmDialog').showModal();el('confirmNo').focus?.()}catch{confirmation=null;resolve(false)}})
 }
-el('confirmNo').onclick=()=>finishConfirmation(false)
-el('confirmYes').onclick=()=>finishConfirmation(true)
-el('confirmDialog').oncancel=e=>{e.preventDefault();finishConfirmation(false)}
-el('confirmDialog').onclose=()=>{if(!el('confirmDialog').open&&confirmation)finishConfirmation(false)}
 async function checkHost(){
  if((!session&&!(guestMode&&soloMode))||busy)return
  if(soloMode&&readSoloSave(true)){
@@ -1230,6 +1226,10 @@ function mode(local){
  saveLobby()
  if(session&&!PREVIEW&&!local&&!el('connected').hidden)availability()
 }
+el('confirmNo').onclick=()=>finishConfirmation(false)
+el('confirmYes').onclick=()=>finishConfirmation(true)
+el('confirmDialog').oncancel=e=>{e.preventDefault();finishConfirmation(false)}
+el('confirmDialog').onclose=()=>{if(!el('confirmDialog').open&&confirmation)finishConfirmation(false)}
 el('soloTab').onclick=()=>mode('solo')
 el('soloStart').onclick=checkHost
 el('soloResume').onclick=resumeSolo
