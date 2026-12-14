@@ -1,5 +1,5 @@
 {
-  "name": "block-letters",
+  "name": "tile-and-error",
   "main": "worker/index.mjs",
   "compatibility_date": "2025-11-01",
   "compatibility_flags": [

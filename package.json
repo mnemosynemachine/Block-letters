@@ -1,5 +1,5 @@
 {
-  "name": "block-letters-worker",
+  "name": "tile-and-error-worker",
   "private": true,
   "version": "4.2.0-beta.1",
   "engines": {"node": ">=22.19.0"},
