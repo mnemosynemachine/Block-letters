@@ -5,6 +5,7 @@ name: Jade review captures
 #   redesign-1  67c799d  first board redesign
 #   jade-1      d173339  first Mesoamerican Jade iteration
 #   current     the pushed commit
+#   current-b   the pushed commit with Jade B, David's Grok stone image (?jade=b)
 #   current-c   the pushed commit with Jade experiment C (?jade=c)
 # The capture script always comes from the pushed commit, so all four are shot the same way.
 on:
@@ -17,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        side: [current, current-c, jade-1, redesign-1, production]
+        side: [current, current-b, current-c, jade-1, redesign-1, production]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -49,7 +50,7 @@ jobs:
         run: |
           python -m http.server 8766 --bind 127.0.0.1 --directory docs &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ > /dev/null && break; sleep 1; done
-          JADE=${{ matrix.side == 'current-c' && 'c' || '' }} python /tmp/capture-jade.py "jade-${{ matrix.side }}"
+          JADE=${{ matrix.side == 'current-c' && 'c' || matrix.side == 'current-b' && 'b' || '' }} python /tmp/capture-jade.py "jade-${{ matrix.side }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,7 +78,7 @@ jobs:
           git -c protocol.version=2 fetch -q --no-tags --depth=1 origin claude/board-redesign
           git checkout -q -B claude/board-redesign FETCH_HEAD
           rm -rf review/jade && mkdir -p review/jade
-          for side in current current-c jade-1 redesign-1 production; do
+          for side in current current-b current-c jade-1 redesign-1 production; do
             [ -d ../caps/jade-$side ] || continue
             mkdir -p review/jade/$side
             # Pillow instead of ImageMagick: the runner image has no convert.

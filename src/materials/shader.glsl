@@ -196,7 +196,7 @@ vec4 jadeFrameUV(vec2 p,float dIn){
  float w=uFrame.y;vec2 c2=vec2(min(p.x,uRes.x-p.x),min(p.y,uRes.y-p.y));
  float blk=-sdBox(c2-vec2(w*.5),vec2(w*.5),w*.07);
  vec2 hs=uRes*.5,rel=p-hs;bool horiz=abs(rel.x)-hs.x<abs(rel.y)-hs.y;
- float t=dIn/w,b0=.15,b1=.81,bh=w*(b1-b0);
+ float t=dIn/w,b0=.09,b1=.86,bh=w*(b1-b0); // the key band uses most of the frame, so it reads at the standard frame width
  float len=horiz?uRes.x:uRes.y,along=(horiz?p.x:p.y)-w;float inner=len-2.*w;
  float n=max(1.,floor(inner/bh+.5)),rep=inner/n;
  // rails run clockwise so the key turns the same way on every side

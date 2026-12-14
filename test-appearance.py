@@ -214,6 +214,18 @@ with sync_playwright() as p:
             assert page.evaluate("document.querySelector('meta[name=theme-color]').content === getComputedStyle(document.documentElement).getPropertyValue('--page').trim()")
         assert len(selection_colors)>=6, selection_colors
         assert len(page_palettes)>=7, page_palettes
+        if materials_on():
+            # The Jade comparison variants (B: Grok stone image, C: carved hybrid) are held to the same size limits as the default.
+            board_style("ocean")
+            for variant in ("b","c",""):
+                page.evaluate("v=>{Materials.variant=v;MaterialPaint.schedule()}",variant)
+                page.wait_for_function("v=>document.documentElement.dataset.jadeVariant===v",arg=variant or "a",timeout=60000)
+                page.wait_for_timeout(400)
+                g=geometry()
+                print(engine.name,"Jade",variant or "a","square",round(g[4]/initial_geometry[4],4),"rack tile",round(g[10]/initial_geometry[10],4),"rack height",g[7]-initial_geometry[7])
+                assert all(abs(g[i]-initial_geometry[i])<1 for i in (0,1,6)), (variant,g,initial_geometry)
+                assert all(initial_geometry[i]*.95<=g[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), (variant,g,initial_geometry)
+                assert abs(g[7]-initial_geometry[7])<4, (variant,g,initial_geometry)
         white=board_style("marble")
         if materials_on():
             # Bonus squares are inlays in the baked plate, labelled in the material serif.

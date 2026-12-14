@@ -324,7 +324,26 @@ function draw2(mode,w,h,k,t,geo,text){
  v3('uInk',t.ink);v4('uInkSurf',[t.inkSurf[0],t.inkSurf[1],geo.engrave||0,t.tileMat||0])
  gl.uniform2fv(u('uLight'),[-.55,-.75])
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0);gl.uniform1i(u('uText'),1);gl.uniform1i(u('uPhoto'),2);v4('uPhotoSurf',[img?1:0,t.photoMM||200,1,0])
- gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+ return strips(W,Hh)
+}
+// Draw in horizontal bands and yield between them, so a slow (software) GPU does not freeze the page for seconds.
+// Band height adapts to about 40 ms per band; a fast GPU ends up drawing the whole image in one or two bands.
+const px1=new Uint8Array(4)
+async function strips(W,Hh){
+ gl.enable(gl.SCISSOR_TEST)
+ try{
+  let y=0,rows=Math.max(8,Math.min(Hh,Math.floor(120000/W)))
+  while(y<Hh){
+   const t0=performance.now(),n=Math.min(rows,Hh-y)
+   gl.scissor(0,y,W,n);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+   gl.readPixels(0,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1) // waits for this band to finish
+   y+=n;if(y>=Hh)break
+   const dt=performance.now()-t0
+   rows=Math.max(8,Math.min(Hh,Math.round(n*Math.min(4,40/Math.max(1,dt)))))
+   if(dt>12)await new Promise(r=>setTimeout(r,0))
+   if(!gl)throw new Error('context lost')
+  }
+ }finally{gl&&gl.disable(gl.SCISSOR_TEST)}
  gl.useProgram(prog)
 }
 // Stone images load once per URL; a missing or broken image resolves to null and the theme stays procedural.
@@ -345,7 +364,7 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
   if(!init())return null
   try{
   const t0=performance.now()
-  if(t.v2)draw2(mode,w,h,k,t,geo,text);else draw(mode,w,h,k,t,geo)
+  if(t.v2)await draw2(mode,w,h,k,t,geo,text);else draw(mode,w,h,k,t,geo)
   const px=canvas.width*canvas.height,blob=await new Promise(r=>canvas.toBlob(r,type||'image/png',.9))
   const ms=performance.now()-t0
   Materials.stats.push({key,ms:Math.round(ms),px,bytes:blob?.size})
@@ -359,7 +378,7 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
  return job
 }
 // Jade experiment: ?jade=c switches the Jade theme to experiment C and ?jade=a back; the choice is kept on this device.
-const variant=(()=>{try{const q=new URLSearchParams(location.search).get('jade');if(q!=null)localStorage.setItem('te-jade',q==='c'?'c':'');return localStorage.getItem('te-jade')||''}catch{return ''}})()
+const variant=(()=>{try{const q=new URLSearchParams(location.search).get('jade');if(q!=null)localStorage.setItem('te-jade',q==='c'||q==='b'?q:'');const v=localStorage.getItem('te-jade')||'';return v==='b'||v==='c'?v:''}catch{return ''}})()
 return {photo,usePhoto:true,variant,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
@@ -408,7 +427,8 @@ const MaterialThemes={
   photo:'./textures/jade-surface.jpg',photoMM:220,
   // Experiment C (?jade=c): reference-led construction. A bolder carved frame with raised corner blocks, a front sidewall
   // under the board, finer joints, a paler field and white porcelain tiles with grey engraved letters. Gameplay geometry is unchanged.
-  variantC:{orn:6,rackOrn:6,rackRise:.34,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
+  variantB:{photoMM:240,tile:'#efebe3'},
+  variantC:{photoMM:240,orn:6,rackOrn:6,rackRise:.34,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
   dl:'#45a9a2',tl:'#23272a',dw:'#ecd9c6',tw:'#a9432f',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
@@ -455,8 +475,12 @@ const MaterialPaint=(()=>{
   const geoB={grid:[pad,pad,cell+gap,cell],frame:[Math.max(4,W*.012),Math.max(3,pad*.62),Math.max(1.2,cell*.05),t.drop*Math.max(.6,cell*.025)],pocket:[t.depth*Math.max(.6,cell*.035),Math.max(.7,cell*t.chamfer),cell*.08,t.style||0]}
   const bonusKey=Array.from(bonusMap()).join('')
   // Labels are carved into this bake, so a slow GPU still gets full device resolution here (up to 2048 px); only the oversampling is dropped.
+  // Jade comparison: A procedural (default), B the same board with David's Grok stone image, C the carved hybrid with that image.
   if(t.v2&&t.variantC&&Materials.variant==='c')t={...t,...t.variantC,variant:'c'}
-  root.toggleAttribute('data-jade-c',!!t.variant)
+  else if(t.v2&&t.variantC&&Materials.variant==='b')t={...t,...t.variantB,variant:'b'}
+  else if(t.variantC)t={...t,photo:null}
+  root.toggleAttribute('data-jade-c',t.variant==='c')
+  root.dataset.jadeVariant=t.variantC?(t.variant||'a'):''
   if(t.v2)return paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,Materials.slow?Math.max(1,Math.min(devicePixelRatio||1,2048/W,3)):k,bonusKey,wanted)
   const jobs={board:Materials.bake(['b',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted)}
   const rw=R.clientWidth,rh=R.clientHeight

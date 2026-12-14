@@ -68,5 +68,6 @@
 :root[data-jade-c][data-material-v2] #rack::before{top:calc(3% - var(--rack-rise,0px))}
 :root[data-jade-c][data-material-v2] #rack{margin-top:var(--rack-rise,0px) !important}
 /* Experiment C: a frame wide enough for the carved key to read at the scale of the references (about 8% of the board on a tablet). */
-:root[data-board=ocean][data-jade-c] .frame{--pad:clamp(14px,4.4vmin,46px)}
-:root[data-board=ocean][data-jade-c][data-focus-play=true] #game[data-focus-eligible=true] .frame{--pad:clamp(11px,3.6vmin,36px)}
+/* C keeps the squares within 5% of the standard layout: its frame is only slightly wider than A's, and reads bolder by carving, not by width. */
+:root[data-board=ocean][data-jade-c] .frame{--pad:clamp(10px,3.1vmin,30px)}
+:root[data-board=ocean][data-jade-c][data-focus-play=true] #game[data-focus-eligible=true] .frame{--pad:clamp(8px,2.5vmin,24px)}

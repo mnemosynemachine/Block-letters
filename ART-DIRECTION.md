@@ -93,12 +93,20 @@ All assets: key light from the upper left (azimuth 215 degrees, i.e. from top-le
 5. **Board sidewall.** 2048 x 48 px PNG, front face of the board slab seen 12 degrees from above, tileable left to right, polished top arris, plain face, small foot.
 6. **Tile blanks.** Three variants, 512 x 512 px PNG, transparent outside the tile, top-down, white porcelain with a 2% bevel and faint glaze texture, no letter; letters and values stay live text so they remain crisp and accessible.
 
-## Mesoamerican Jade: hand-over notes (Dec 14)
+## Mesoamerican Jade: A/B/C comparison and open issues (Dec 14)
 
-The Jade implementation now belongs to another session. This session made no further changes to `src/materials/` or to `test-appearance.py` after `97f7c7c`. Open issues for the new owner:
+This workstream keeps ownership of the Jade implementation (an earlier note here said otherwise; that was a misread name).
 
-- **Rack-size check.** `test-appearance.py` (Jade theme, geometry indices 10 and 11, floor 95% of the standard layout) failed at `e72bf32`: rack tiles 52.17 px against 55.89 px (6.7% smaller), rack row height 56.67 px against 60.64 px (6.5%). The cause was the wider rack end blocks. `3c1b979` set the rack padding to `max(16px,3.7%)` in `src/materials/layer.css`, and the check has passed in Chromium and WebKit since (`e8e5b34` is the last fully green run). The margin is small, so any wider rack end block or extra padding will fail it again.
-- **WebKit timeout on `97f7c7c`.** The `browser` check failed in WebKit only: the "Close settings" click at line 181 timed out while the Jade board was baking (8 to 11.6 s per bake in software-rendered WebKit). The shader grew with experiment C even though C is opt-in. Options: a cheaper or chunked bake, or a lower-resolution board bake when `Materials.slow` is set.
-- **Experiment C is not covered by tests.** `test-appearance.py` loads the default variant. With `?jade=c` the wider frame makes squares about 6 to 8% smaller, which would fail the 5% floor if C became the default.
-- **Visual:** rack end blocks read narrow; the ledge arris line runs across the end panels; the grid joints still read slightly as separate tiles; iPad bake time has not been timed on a real device.
-- **Preview harness (not in the repo):** the private iPad previews add buttons for staged board states and for Version A and C; they are snapshots and do not follow the branch.
+**Variants.** `?jade=a` (default), `?jade=b`, `?jade=c`; the choice is kept on the device (`te-jade`) and shown as `data-jade-variant` on the root element. Review captures land in `review/jade/current`, `current-b` and `current-c`.
+
+- **A, procedural:** everything is drawn by the shader. It no longer picks up the stone image.
+- **B, image-assisted:** A's construction with the jade colour taken from `docs/textures/jade-surface.jpg` and a cooler ivory tile matched to the reference tile. The shader still lights, carves, joints and engraves on top of the image.
+- **C, reference-driven hybrid:** the carved meander frame with raised corner blocks, the front sidewall, the taller rack backrest with its key band, fine joints, white porcelain tiles, and the same stone image as B.
+
+**Asset provenance.** `docs/textures/jade-surface.jpg` is Grok-generated (David's upload `IMG_0823`, Dec 14), supplied by David for this project, resized to 1024 px with no other change. Licence: as granted by the Grok terms to David; no third-party photography. The other Grok components (fret strips `IMG_0825`/`IMG_0830`, L corner `IMG_0831`, corner block `IMG_0828`, rack end `IMG_0827`, blank tiles `IMG_0826`/`IMG_0832`, alternative surfaces `IMG_0824`/`IMG_0829`) are not committed. Their "transparent" backgrounds are a checkerboard painted into the JPEG, and their lighting and perspective are baked in, so they cannot be relit or cut to the exact frame and rack sizes the game needs. They are used as references: C's frame, corner blocks and rack band follow them, and the tile colour of B and C is sampled from `IMG_0832`. Real cut-outs (PNG with alpha, top-down, flat-lit) would let them be used directly.
+
+**Rack-size check.** `test-appearance.py` limits the Jade squares and rack tiles to at most 5% below the standard layout. It failed at `e72bf32` with rack tiles 6.7% smaller (52.17 px against 55.89 px) and rack rows 6.5% shorter, because the new rack end blocks widened the rack padding. Since `3c1b979` the padding is `max(16px,3.7%)`, about 3 px a side more than the standard rack, so rack tiles are about 2% smaller. C had the same problem on the board: its wider frame made squares about 8% smaller. C's frame is now only slightly wider than A's (`clamp(10px,3.1vmin,30px)` against `clamp(9px,2.9vmin,28px)`) and its key band fills more of the frame instead. The test now checks B and C with the same limits as A and prints the ratios. The tolerance is unchanged.
+
+**Slow bakes.** On `97f7c7c` WebKit (software rendering in CI) took 8 to 11.6 s per Jade board bake in one blocking call, and a settings click timed out. Bakes now draw in bands of about 40 ms and let the page run between them; a fast GPU still draws in one or two bands.
+
+**Still open.** Rack end blocks read narrow; the ledge arris line crosses the end panels; the grid joints still read slightly as separate tiles in A and B; iPad bake time has not been timed on a real device.
