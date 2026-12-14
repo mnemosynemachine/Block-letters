@@ -21,6 +21,23 @@ with sync_playwright() as p:
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
         assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")in ("only light","light only")
         assert page.locator('meta[name="theme-color"]').get_attribute("content")=="#ffffff"
+        # Guests get one full-width action. Signed-in layout uses the same row for both.
+        assert not page.locator("#logout").is_visible()
+        install=page.locator("#installApp").bounding_box()
+        actions=page.locator("#settingsActions").bounding_box()
+        assert abs(install["width"]-actions["width"])<1
+        page.evaluate("document.querySelector('#accountSettings').hidden=false;document.querySelector('#logout').hidden=false")
+        for width in (390,1024):
+            page.set_viewport_size({"width":width,"height":844 if width==390 else 1366})
+            install=page.locator("#installApp").bounding_box()
+            logout=page.locator("#logout").bounding_box()
+            divider=page.locator("#preferences .settingsDivider").bounding_box()
+            assert abs(install["y"]-logout["y"])<1
+            assert abs(install["width"]-logout["width"])<1
+            assert abs(install["height"]-logout["height"])<1
+            assert divider["y"]+divider["height"]<install["y"]
+        page.evaluate("document.querySelector('#accountSettings').hidden=true;document.querySelector('#logout').hidden=true")
+
         page.locator("#preferences button[aria-label='Close settings']").click()
         page.screenshot(path=str(out/(engine.name+"-light.png")))
         page.reload()
