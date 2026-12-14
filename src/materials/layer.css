@@ -50,10 +50,12 @@
 :root[data-material-v2][data-materials] #board>.tile:nth-child(n),:root[data-material-v2][data-materials] #rack>button:nth-child(n),:root[data-material-v2][data-materials] #dragGhost{background:var(--tile-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;border-radius:10% !important}
 :root[data-material-v2] #board>.tile sub,:root[data-material-v2] #rack>button sub,:root[data-material-v2] #dragGhost sub{-webkit-text-fill-color:transparent !important}
 :root[data-material-v2] :is(#board>.tile,#rack>button,#dragGhost).unassignedBlank::before{border-color:var(--tile-ink) !important;opacity:.45}
-:root[data-material-v2] #rack{padding-inline:max(13px,3.4%) !important;background:none !important;box-shadow:none !important;position:relative;isolation:isolate}
-:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:14% 0 0 0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 1px #0008) drop-shadow(0 10px 12px #0007);pointer-events:none}
+:root[data-material-v2] #rack{padding-inline:max(18px,4.8%) !important;background:none !important;box-shadow:none !important;position:relative;isolation:isolate}
+:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:3% 0 0 0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1.5px 1px #000a) drop-shadow(0 9px 10px #0008);pointer-events:none}
 :root[data-material-v2] #rack::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:auto;bottom:0;height:var(--ledge,20%);z-index:3;border:0;border-radius:0;background:var(--plate) 0 100%/100% auto no-repeat;pointer-events:none}
 /* Tile states differ in form as well as colour: a draft tile is lifted with a full ring, the last move carries a bar along its foot. */
 :root[data-material-v2] #board>.tile.draft{box-shadow:0 1px 0 var(--tile-edge-mat),0 6px 10px -1px #000c,0 0 0 2px var(--draft-ring,#fff6d8),0 0 0 3.5px #0009 !important}
 :root[data-material-v2] #board>.tile.recent{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,inset 0 -3px 0 var(--recent-bar,#d08a2c) !important}
 @media(forced-colors:active){:root[data-material-v2] :is(#board>button,#rack>button,#dragGhost),:root[data-material-v2] :is(#board,#rack) sub{-webkit-text-fill-color:CanvasText !important}}
+/* Rack tiles lean on the backrest: a short contact shadow falls on it to the lower right of each tile. */
+:root[data-material-v2][data-materials] #rack>button:not(.selected){box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),3px 3px 3px -1px #0b2a1f80,6px 5px 8px -2px #0b2a1f55 !important}

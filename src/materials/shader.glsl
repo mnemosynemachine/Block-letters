@@ -118,6 +118,51 @@ float blossom(vec2 p,float r){ // five petals and a centre
  float pet=l-r*(.62+.38*abs(cos(a*2.5)));
  return pet;}
 
+// ---- rack geometry -------------------------------------------------------------
+// The rack is drawn in front elevation, seen slightly from above. From the top:
+// a backrest leaning away with a rounded crest, the groove the tiles stand in,
+// a lower ledge (lit top face, carved front), and a proud plinth on the table.
+// Each end is a stepped block, taller than the backrest, carrying an inset panel.
+// uFrame.x is the y of the backrest crest, uFrame.z the relief unit.
+float rackEnd(vec2 q){ // inside distance of the stepped end block; q.x from the outer end
+ float ew=uRack.z,yo=uRes.y*.01,ys=uFrame.x*.5;
+ float a=-sdBox(q-vec2(ew*.3,(yo+uRes.y)*.5),vec2(ew*.3,(uRes.y-yo)*.5),ew*.08);
+ float b=-sdBox(q-vec2(ew*.5,(ys+uRes.y)*.5),vec2(ew*.5,(uRes.y-ys)*.5),ew*.06);
+ return max(a,b);}
+float rackSil(vec2 p){ // inside distance of the whole rack outline
+ vec2 q=vec2(min(p.x,uRes.x-p.x),p.y);
+ float body=-sdBox(p-vec2(uRes.x*.5,(uFrame.x+uRes.y)*.5),vec2(uRes.x*.5-uRack.z*.5,(uRes.y-uFrame.x)*.5),uRack.y*.6);
+ return max(body,rackEnd(q));}
+vec4 rackRows(){float lip=uRack.x;return vec4(uRes.y-lip,uRes.y-lip*.26,lip,lip*.26);} // ledge top, plinth top, ledge, plinth
+float rackPanel(vec2 q){ // inside distance of the inset panel on an end block
+ float ew=uRack.z;vec4 r=rackRows();float y0=uFrame.x*.5+ew*.32,y1=r.y-ew*.16;
+ return -sdBox(q-vec2(ew*.5,(y0+y1)*.5),vec2(ew*.3,(y1-y0)*.5),ew*.04);}
+float rackH(vec2 p){
+ float y=p.y,hz=uFrame.z,bt=uFrame.x;vec4 r=rackRows();float yl=r.x,yb=r.y,lip=r.z;
+ vec2 q=vec2(min(p.x,uRes.x-p.x),y);
+ float h;
+ if(y<yl){ // backrest: rounded crest, a face leaning back, the groove at its foot
+  float tb=clamp((y-bt)/max(1.,yl-bt),0.,1.);
+  h=hz*(.35+1.2*round1(y-bt,uRack.y*1.8)+.6*tb);
+  h-=hz*.22*(1.-smoothstep(0.,max(.5,uUnit*.3),abs(y-bt-uRack.y*3.2)));
+  h-=hz*1.25*smoothstep(yl-lip*.55,yl-lip*.05,y);}
+ else if(y<yb){ // ledge: lit top face, carved front, small arris at the foot
+  float lt=y-yl,fh=yb-yl;
+  h=hz*(.7+1.9*round1(lt,lip*.22))-hz*.35*smoothstep(fh*.8,fh,lt);
+  float v=(lt-fh*.32)/(fh*.58);
+  if(uRack.w>2.5&&uRack.w<3.5&&v>0.&&v<1.&&q.x>uRack.z*1.25){
+   float w=uRes.x*.5-uRack.z*1.25;float rep=w/max(1.,floor(w/(lip*.85)));
+   h-=hz*.42*(1.-fret(vec2(abs(p.x-uRes.x*.5)/rep+.125,v)));}}
+ else{ // plinth, a little proud of the ledge so it reads as the base
+  h=hz*(2.15+.75*round1(y-yb,r.w*.55));}
+ float de=rackEnd(q);
+ if(de>0.){ // end block stands in front of everything
+  float eh=hz*3.4*round1(de,uRack.z*.16);
+  float pd=rackPanel(q);
+  eh-=hz*.7*smoothstep(-.5,.5,pd)-hz*.35*smoothstep(-.5,.5,pd-uRack.z*.07)*(1.-smoothstep(-.5,.5,pd-uRack.z*.11));
+  h=max(h,eh);}
+ return h;}
+
 float H(vec2 p){
  vec2 hs=uRes*.5;
  if(uMode==2){ // one tile per atlas cell
@@ -126,22 +171,7 @@ float H(vec2 p){
   float h=uFrame.z*round1(dIn,uAtlas.w);
   float e=txtSoft(p,.8/uK+.35);
   return h-uInkSurf.z*smoothstep(.5,.85,e);}
- if(uMode==1){ // rack front elevation: y=0 top of backrest, y=uRes.y table
-  float y=p.y,lip=uRack.x,yl=uRes.y-lip;
-  float ex=min(p.x,uRes.x-p.x);
-  float endR=round1(ex,uRack.z);
-  float top=round1(y,uRack.y);
-  float back=uFrame.z*(.55*top+.45*y/yl)*step(y,yl);
-  float groove=-uFrame.z*.6*smoothstep(yl-lip*.35,yl,y)*step(y,yl);
-  float t=clamp((y-yl)/lip,0.,1.);
-  float bar=uFrame.z*1.5*sqrt(max(0.,1.-pow(t*2.-1.,2.)))*step(yl,y);
-  if(uRack.w>2.5&&uRack.w<3.5&&t>.2&&t<.8&&ex>uRack.z*1.15){
-   float w=uRes.x*.5-uRack.z*1.15;float rep=w/max(1.,floor(w/(lip*.8)));
-   bar-=uFrame.z*.45*(1.-fret(vec2(abs(p.x-uRes.x*.5)/rep+.125,(t-.2)/.6)));}
-  if(uStyle.w>.5&&uStyle.w<1.5){float post=1.-smoothstep(uRack.z-1.,uRack.z,ex);
-   float ph=uFrame.z*1.6*round1(min(min(ex,uRack.z-ex),min(y,uRes.y-y)),uRack.z*.14);
-   return mix(back+groove+bar,ph,post);}
-  return (back+groove+bar)*mix(.55,1.,endR);}
+ if(uMode==1)return rackH(p);
  float dIn=-sdBox(p-hs,hs,uFrame.x);
  if(dIn<uFrame.y){
   float h=frameProfile(dIn,uFrame.y,uFrame.z);
@@ -368,55 +398,54 @@ void main(){
   // worn arris: edges catch a little more light
   albedo*=1.+.06*(1.-smoothstep(0.,uAtlas.w*1.2,dIn));
  }else if(uMode==1){ // ----------------------------------------------------- rack
-  float y=p.y,lip=uRack.x,yl=uRes.y-lip;
-  int ends=int(uStyle.w+.5);
-  float ex=min(p.x,uRes.x-p.x);
-  // silhouette
-  float d=-sdBox(p-hs,hs,ends==0?uRes.y*.32:ends==2?uRes.y*.5:uRes.y*.08);
-  if(ends==1){ // stepped ends: the backrest steps down toward each end
-   float st=ex<uRack.z?0.:uRes.y*.06;d=min(d,y-st);}
-  alpha=clamp(d*uK+.5,0.,1.);
+  float y=p.y;vec4 rr=rackRows();float yl=rr.x,yb=rr.y,lip=rr.z;
+  vec2 q=vec2(min(p.x,uRes.x-p.x),y);float ex=q.x;
+  alpha=clamp(rackSil(p)*uK+.5,0.,1.);
   float bb;float fr,fm;
   albedo=frameMat(uFrameMat,p,vec2(1,0),fr,fm,bb);rough=fr;metal=fm;bump=bb;coat=fm>.5?0.:uSurf.y;
-  if(uFrameMat==12){sss=uTileSurf.w;}
-  // backrest sits in its own shade above the groove; the ledge front catches light
-  float post=ends==1?1.-step(uRack.z,ex):0.;
-  float shade=mix(1.,.6,smoothstep(yl*.2,yl,y)*step(y,yl)*(1.-post));
-  float gro=smoothstep(yl-lip*.3,yl,y)*step(y,yl)*(1.-post);
-  float inc=ends==1?(1.-smoothstep(.0,.8,abs(y-uRes.y*.17)-.6))*step(uRack.z*2.,ex):0.;albedo*=1.-inc*.3;
-  albedo*=shade*(1.-gro*.55);
-  ao*=1.-gro*.4;
+  if(uFrameMat==12)sss=uTileSurf.w;
+  float de=rackEnd(q);float post=smoothstep(-.4,.6,de);
+  // the backrest sits in the tiles' shade and its groove is dark; the ledge and plinth are lit
+  float back=step(y,yl)*(1.-post);
+  float gro=smoothstep(yl-lip*.5,yl-lip*.05,y)*back;
+  albedo*=1.-.14*smoothstep(uFrame.x,yl,y)*back;
+  albedo*=1.-gro*.5;ao*=1.-gro*.45;rough=mix(rough,.4,gro);coat*=1.-gro;
+  // contact shadow where the rack meets the table
+  float base=smoothstep(uRes.y-rr.w*.45,uRes.y,y);albedo*=1.-base*.35;
   int orn=int(uRack.w+.5);
-  float inLip=step(yl,y)*(1.-post);
-  float v=(y-yl)/lip;
-  if(orn==1){ // brass stringing along the ledge and capped ends
-   float line=smoothstep(.06,.03,abs(v-.5))*inLip*step(uRack.z*.9,ex);
-   albedo=mix(albedo,uM,line);metal=max(metal,line);rough=mix(rough,.3,line);}
-  if(orn==2){ // inlaid metal bar along the ledge
-   float line=smoothstep(.2,.16,abs(v-.5))*inLip*step(uRack.z*.6,ex);
-   float br=vnoise(vec2(mm.x*.08,mm.y*9.));
+  float inLip=step(yl,y)*step(y,yb)*(1.-post);
+  float v=(y-yl-(yb-yl)*.32)/((yb-yl)*.58);
+  if(orn==1){float line=smoothstep(.12,.06,abs(v-.5))*inLip;albedo=mix(albedo,uM,line);metal=max(metal,line);rough=mix(rough,.3,line);}
+  if(orn==2){float line=smoothstep(.3,.24,abs(v-.5))*inLip;float br=vnoise(vec2(mm.x*.08,mm.y*9.));
    albedo=mix(albedo,uM*(.85+.25*br),line);metal=max(metal,line);rough=mix(rough,.3,line);coat*=1.-line;}
-  if(orn==3){ // stepped fret carved along the ledge
-   float w=uRes.x*.5-uRack.z*1.15;float rep=w/max(1.,floor(w/(lip*.8)));
-   float f=(1.-fret(vec2(abs(p.x-uRes.x*.5)/rep+.125,(v-.2)/.6)))*inLip*step(.2,v)*step(v,.8)*step(uRack.z*1.15,ex);
-   albedo*=1.-f*.16;rough=mix(rough,.34,f);
-   float disc=length(vec2(ex-uRack.z*.5,y-uRes.y*.5))-uRack.z*.3; // shell roundel on each post
-   float dm=1.-smoothstep(-.6,.6,disc);
-   vec2 e2=vedge(mm*.45+7.);float web=1.-smoothstep(0.,.06,e2.x);
-   vec3 turq=uDL*(.85+.3*fbm3(mm*.2))*(1.-web*.6*step(.35,e2.y));
-   float ring=dm*smoothstep(-2.2,-1.2,disc);
-   albedo=mix(albedo,turq*(1.-ring*.6),dm);coat=mix(coat,.6,dm);rough=mix(rough,.3,dm);sss*=1.-dm;}
+  if(orn==3){
+   // sunk ground of the fret is left matt from the tool
+   float w=uRes.x*.5-uRack.z*1.25;float rep=w/max(1.,floor(w/(lip*.85)));
+   float f=(1.-fret(vec2(abs(p.x-uRes.x*.5)/rep+.125,v)))*inLip*step(0.,v)*step(v,1.)*step(uRack.z*1.25,ex);
+   albedo*=1.-f*.2;rough=mix(rough,.42,f);coat*=1.-f*.6;
+   // end blocks: a turquoise mosaic panel set in a raised frame, a spondylus stud on the crest
+   float pd=rackPanel(q);float pm=smoothstep(-.4,.4,pd)*post;
+   vec2 e2=vedge(mm*.9+7.+step(uRes.x*.5,p.x)*13.);
+   float joint=1.-smoothstep(0.,.08,e2.x);
+   vec3 turq=uDL*(.78+.45*h12(floor(mm*.9+7.)+e2.y))*(1.+(fbm3(mm*.4)-.5)*.3);
+   turq=mix(turq,vec3(.12,.14,.1),joint*.85);
+   albedo=mix(albedo,turq,pm);coat=mix(coat,.7,pm);rough=mix(rough,.28,pm);sss*=1.-pm;metal*=1.-pm;
+   vec2 sc=vec2(ex-uRack.z*.3,y-uRack.z*.42);
+   float sd=-sdBox(sc,vec2(uRack.z*.13),uRack.z*.03);float sm=smoothstep(-.4,.4,sd)*post;
+   float gl=.5+.5*sin((sc.y/uUnit+fbm3(mm*.3)*4.)*3.);
+   albedo=mix(albedo,uTW*(.8+.3*gl),sm);coat=mix(coat,.8,sm);rough=mix(rough,.25,sm);sss*=1.-sm;
+   // incised line framing each block
+   float ln=(1.-smoothstep(0.,max(.5,uUnit*.25),abs(de-uRack.z*.07)))*post*(1.-pm);
+   albedo*=1.-ln*.22;}
   if(orn==4){ // gold cloud scroll on the ledge, pearl blossoms on the ends
-   float w=cloudWire(vec2(p.x/(lip*1.5),clamp(v,0.,1.)),.05)*inLip*step(.12,v)*step(v,.88)*step(uRack.z*1.2,ex);
+   float w=cloudWire(vec2(p.x/(lip*1.5),clamp(v,0.,1.)),.05)*inLip*step(0.,v)*step(v,1.);
    albedo=mix(albedo,uM,w);metal=max(metal,w);rough=mix(rough,.25,w);coat*=1.-w;
-   vec2 bc=vec2(ex-uRack.z*.55,y-uRes.y*.5);
-   float bl=blossom(bc,uRes.y*.24);float bm=1.-smoothstep(-.6,.6,bl);
+   vec2 bc=vec2(ex-uRack.z*.5,y-uRes.y*.5);
+   float bl=blossom(bc,uRack.z*.34);float bm=(1.-smoothstep(-.6,.6,bl))*post;
    float lay=fbm(mm*.14+3.);vec3 pearl=mix(vec3(.93,.92,.88),irid(lay*1.8+dot(n,V)*3.),.28);
    albedo=mix(albedo,pearl,bm);coat=mix(coat,1.,bm);
-   float ctr=1.-smoothstep(-.5,.5,length(bc)-uRes.y*.06);albedo=mix(albedo,uM,ctr);metal=max(metal,ctr);}
-  if(orn==5){ // machined metal end caps and a metal ledge rail
-   float cap=step(ex,uRack.z);float rail=inLip*step(.72,v);
-   float mk=max(cap,rail);float br=vnoise(vec2(mm.x*.08,mm.y*9.));
+   float ctr=(1.-smoothstep(-.5,.5,length(bc)-uRack.z*.07))*post;albedo=mix(albedo,uM,ctr);metal=max(metal,ctr);}
+  if(orn==5){float mk=max(post,inLip*step(.85,v));float br=vnoise(vec2(mm.x*.08,mm.y*9.));
    albedo=mix(albedo,uM*(.82+.3*br),mk);metal=max(metal,mk);rough=mix(rough,.28,mk);coat*=1.-mk;}
  }else{ // ------------------------------------------------------------------ board
   float dIn=-sdBox(p-hs,hs,uFrame.x);

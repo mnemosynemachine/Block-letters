@@ -401,7 +401,7 @@ const MaterialThemes={
  ocean:{v2:1,mat:4,a:'#b9dcc7',b:'#d3e8da',c:'#86b9a4',rough:.16,coat:.55,scale:1,seed:8,sss:.6,
   grid:3,inlaySet:3,orn:4,rackEnds:1,rackOrn:3,
   frameMat:12,f1:'#a5ceb7',f2:'#e3ece6',m:'#b9995a',frameSurf:[.2,0,0,.3],
-  rack:{mat:12,f1:'#a5ceb7',f2:'#dfe9e2'},
+  rack:{mat:12,f1:'#a5ceb7',f2:'#d2e4d9'},
   // Image-assisted stone: used when this file exists, otherwise the procedural jadeite above. photoMM is the width one repeat covers.
   photo:'./textures/jade-surface.jpg',photoMM:220,
   dl:'#3aa39b',tl:'#17181c',dw:'#ead3bd',tw:'#b4472c',inlayMetal:[0,0,0,0],
@@ -483,9 +483,10 @@ const MaterialPaint=(()=>{
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
   const jobs={board:Materials.bake(['b2',pk,name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
-  // The rack is lower than the tiles, so their tops stand clear of the backrest (the CSS insets ::before by the same 14%).
-  const rw=R.clientWidth,rh=Math.round(R.clientHeight*.86),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.23)
-  if(rw&&rh)jobs.rack=Materials.bake(['r2',pk,name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[0,0,Math.max(2,rh*.07),0],rack:[lip,rh*.12,Math.max(5,rpad*.85),t.rackOrn],seed:5},'image/png',wanted)
+  // The rack body starts just below the tile tops (the CSS insets ::before by the same 3%); the backrest crest sits 30% down it,
+  // so tile tops stand clear of the backrest while the carved end blocks rise to the tile tops.
+  const rw=R.clientWidth,rh=Math.round(R.clientHeight*.97),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.235)
+  if(rw&&rh)jobs.rack=Materials.bake(['r3',name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[Math.round(rh*.3),0,Math.max(2,rh*.06),0],rack:[lip,Math.max(1.5,rh*.05),Math.max(8,rpad*.92),t.rackOrn],seed:5},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
   const faces=cx=>{
    for(let i=0;i<53;i++){
