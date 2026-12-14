@@ -752,6 +752,23 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 #challengeDismiss{padding:0;min-height:24px;width:24px;height:24px;background:none;color:var(--sub);font-size:20px;line-height:1;pointer-events:auto}
 #challengePenalty{color:var(--sub)}
 #challengeWords:empty{display:none}
+/* Stable seat identity; active turn is a separate visual treatment. */
+[data-seat="0"]{--seat-ink:#386e57;--seat-tint:#e4efe8}
+[data-seat="1"]{--seat-ink:#416e9b;--seat-tint:#e4edf6}
+[data-seat="2"]{--seat-ink:#89631e;--seat-tint:#f4ebd8}
+[data-seat="3"]{--seat-ink:#785595;--seat-tint:#eee6f4}
+:root[data-resolved-appearance=dark] [data-seat="0"]{--seat-ink:#8bc5a6;--seat-tint:#293e34}
+:root[data-resolved-appearance=dark] [data-seat="1"]{--seat-ink:#96bde6;--seat-tint:#2a3b4c}
+:root[data-resolved-appearance=dark] [data-seat="2"]{--seat-ink:#e1bb76;--seat-tint:#433a2a}
+:root[data-resolved-appearance=dark] [data-seat="3"]{--seat-ink:#c6a5e4;--seat-tint:#403249}
+#game #scores .row[data-seat]{background:var(--panel);border:1px solid transparent;border-inline-start:3px solid var(--seat-ink);box-shadow:none}
+#game #scores .row[data-seat].active{background:var(--seat-tint);border-color:var(--seat-ink);border-inline-start-width:3px;box-shadow:none}
+#game #scores .row[data-seat] b{color:var(--seat-ink)}
+#game #scores .row[data-seat].active .playerName{font-weight:800}
+#game #scores .row[data-seat].active .playerName::before{content:"▸";color:var(--seat-ink);margin-inline-end:3px}
+#game .historyRow[data-seat]{border-inline-start-color:var(--seat-ink)}
+#game .historyRow[data-seat] .historyActor{color:var(--seat-ink)}
+#game .historyRow[data-seat] .historyScore{color:var(--seat-ink)}
 </style>
 <main>
 <header><h1 aria-label="Tile &amp; Error">Tile <span class="brandAmp">&amp;</span> Error</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your profile"></button><span id="profileBadge" hidden aria-label="New requests"></span></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="players" aria-label="Player directory" title="Player directory" aria-haspopup="dialog" aria-controls="playerDirectory" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></button><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
@@ -2044,7 +2061,7 @@ function renderHistory(log){
  const rows=historyRows(log)
  if(!rows.length){const empty=document.createElement('p');empty.className='historyEmpty';empty.textContent='Moves appear here.';list.append(empty);return}
  for(const item of rows){
-  const row=document.createElement('div');row.className='historyRow '+item.kind
+  const row=document.createElement('div');row.className='historyRow '+item.kind;const seat=state.players.findIndex(([name])=>name===item.actor);if(seat>=0)row.setAttribute('data-seat',String(seat))
   for(const [cls,value] of [['historyActor',item.actor],['historyWords',item.words],['historyScore',item.score],['historyStatus',item.status]]){
    if(!value)continue
    const node=document.createElement('span');node.className=cls;node.textContent=value;row.append(node)
@@ -2082,7 +2099,7 @@ function render(){
  el('bag').textContent=available(s)+(available(s)===1?' letter left · ':' letters left · ')+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
  for(const id of ['board','rack','scores'])el(id).replaceChildren()
  s.players.forEach(([name,score],i)=>{
- const d=document.createElement('div');const active=i===s.turn&&!s.over&&!waiting;d.className='row'+(active?' active':'')+(s.timed?' timed':'')+(active&&thinking?' thinking':'');if(active)d.setAttribute('aria-current','true');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
+ const d=document.createElement('div');d.setAttribute('data-seat',String(i));const active=i===s.turn&&!s.over&&!waiting;d.className='row'+(active?' active':'')+(s.timed?' timed':'')+(active&&thinking?' thinking':'');if(active)d.setAttribute('aria-current','true');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
  if(s.timed){const t=document.createElement('time');t.id='clock'+i;d.append(t)}
  const b=document.createElement('b');b.title='Score in points'
  if(s.over&&s.adjustments){
