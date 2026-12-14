@@ -84,16 +84,23 @@ jobs:
           set -euo pipefail
           git init -q --object-format=sha256 repo && cd repo
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git"
-          git -c protocol.version=2 fetch -q --no-tags --depth=1 origin claude/board-redesign
-          git checkout -q -B claude/board-redesign FETCH_HEAD
-          rm -rf review/jade && mkdir -p review/jade
-          for side in current current-b current-c current-lab jade-1 redesign-1 production; do
-            [ -d ../caps/jade-$side ] || continue
-            mkdir -p review/jade/$side
-            # Pillow instead of ImageMagick: the runner image has no convert.
-            python3 -c 'import sys,pathlib;from PIL import Image;[Image.open(f).convert("RGB").save(pathlib.Path(sys.argv[2])/(f.stem+".jpg"),quality=88) for f in sorted(pathlib.Path(sys.argv[1]).glob("*.png"))]' "../caps/jade-$side" "review/jade/$side"
+          # The branch moves while this job runs. Rebuild the commit on the
+          # newest head each time rather than rebasing, which conflicts when
+          # another push has already replaced the same images.
+          for attempt in 1 2 3 4; do
+            git -c protocol.version=2 fetch -q --no-tags --depth=1 origin claude/board-redesign
+            git checkout -q -f -B claude/board-redesign FETCH_HEAD
+            rm -rf review/jade && mkdir -p review/jade
+            for side in current current-b current-c current-lab jade-1 redesign-1 production; do
+              [ -d ../caps/jade-$side ] || continue
+              mkdir -p review/jade/$side
+              # Pillow instead of ImageMagick: the runner image has no convert.
+              python3 -c 'import sys,pathlib;from PIL import Image;[Image.open(f).convert("RGB").save(pathlib.Path(sys.argv[2])/(f.stem+".jpg"),quality=88) for f in sorted(pathlib.Path(sys.argv[1]).glob("*.png"))]' "../caps/jade-$side" "review/jade/$side"
+            done
+            echo "Captured from $GITHUB_SHA by .github/workflows/jade-review.yml" > review/jade/SOURCE.md
+            git add review/jade
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Jade review captures for ${GITHUB_SHA:0:7} [skip ci]" || exit 0
+            if git push -q origin claude/board-redesign; then exit 0; fi
+            sleep $((attempt * 5))
           done
-          echo "Captured from $GITHUB_SHA by .github/workflows/jade-review.yml" > review/jade/SOURCE.md
-          git add review/jade
-          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Jade review captures for ${GITHUB_SHA:0:7} [skip ci]" || exit 0
-          git push -q origin claude/board-redesign || { git fetch -q --depth=1 origin claude/board-redesign; git rebase -q FETCH_HEAD; git push -q origin claude/board-redesign; }
+          echo "::notice::Captures for ${GITHUB_SHA:0:7} were not committed: the branch kept moving. A later run publishes newer captures."
