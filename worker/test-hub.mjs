@@ -28,6 +28,18 @@ try{
  s=await call({action:'state',code:a.code},token);for(let i=0;i<5;i++)s=await call({action:'pass',code:a.code,rev:s.rev},users[s.turn].session);assert(s.over);const ranks=(await call({action:'standings'},token)).rows;assert.equal(ranks.length,4);assert(ranks.every(r=>r[2]===1));
  // Verify persisted leaderboard is idempotent and excludes unranked games.
  service.close();service=makeHub(path);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);let c=await call({action:'create',size:2,speed:'casual'},users[0].session);await call({action:'join',code:c.code},users[1].session);c=await call({action:'state',code:c.code},users[0].session);for(let i=0;i<4;i++)c=await call({action:'pass',code:c.code,rev:c.rev},users[c.turn].session);assert(c.over);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);
+ // Solo leaderboards are independent, authenticated, bounded and idempotent personal bests.
+ await call({action:'solo_submit',difficulty:'hard',score:420,opponent:300,speed:'standard'},'',401);
+ await call({action:'solo_standings',difficulty:'medium'},'',401);
+ for(const data of [{difficulty:'easy',score:100},{difficulty:'medium',score:1.5},{difficulty:'medium',score:9000},{difficulty:'hard',score:'200'}])await call({action:'solo_submit',opponent:250,speed:'casual',...data},users[0].session,400);
+ const submit=(uid,difficulty,score,opponent=200)=>call({action:'solo_submit',difficulty,score,opponent,speed:'standard'},users[uid].session);
+ const soloRanks=difficulty=>call({action:'solo_standings',difficulty},users[0].session);
+ assert.equal((await submit(0,'medium',300)).best,300);assert.equal((await submit(0,'medium',250)).best,300);assert.equal((await submit(0,'medium',300)).best,300);
+ assert.equal((await submit(0,'medium',350)).best,350);await submit(1,'medium',400);await submit(0,'hard',275);
+ assert.deepEqual((await soloRanks('medium')).rows,[[1,'PlayerB',400,200,'standard'],[2,'PlayerA',350,200,'standard']]);assert.deepEqual((await soloRanks('hard')).rows,[[1,'PlayerA',275,200,'standard']]);
+ assert.equal(service.db.prepare('SELECT COUNT(*) n FROM solo_bests').get().n,3);
+ service.close();service=makeHub(path);assert.equal((await soloRanks('hard')).rows[0][2],275);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);
+ console.log('Separate solo personal bests: authentication, validation, idempotency, sorting, isolation and persistence passed.');
  // Alarm must advance review with no polling; inject time only into the persisted test fixture.
  let p=await call({action:'create',size:2,speed:'tournament'},users[0].session);await call({action:'join',code:p.code},users[1].session);p=await call({action:'state',code:p.code},users[0].session);const active=await call({action:'state',code:p.code},users[p.turn].session);const rack=active.rack.map(c=>c==='?'?'a':c);const proposed=await call({action:'play',code:p.code,rev:p.rev,move:[[112,rack[0]],[113,rack[1]]]},users[p.turn].session);const g=service.hub.load(p.code);g.start-=61;g.review.deadline-=61;service.hub.save(p.code,g);await service.hub.alarm();const closed=await call({action:'state',code:p.code},users[0].session);assert(!closed.review);assert.equal(closed.rev,proposed.rev+1);
  const db=service.db;assert(!db.prepare('SELECT * FROM users').all().some(x=>x.verifier===pw||x.salt===pw));assert(!db.prepare('SELECT * FROM sessions').all().some(x=>users.some(u=>u.session===x.key)));db.prepare('UPDATE sessions SET expires=0 WHERE key=(SELECT key FROM sessions LIMIT 1)').run();
