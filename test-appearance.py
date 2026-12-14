@@ -47,6 +47,9 @@ with sync_playwright() as p:
             }""")
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         initial_geometry=geometry()
+        assert page.title().startswith("Tile & Error")
+        assert "₿" not in page.locator("#scores").inner_text()
+        assert page.locator("header h1").inner_text()=="Tile & Error"
         def board_style(theme):
             page.locator("#appearance").click()
             page.locator("#theme-"+theme).click()
