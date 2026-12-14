@@ -428,7 +428,7 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
    vec2 uv=clamp(lc/(uGrid.w/uUnit)+.5,0.,1.)*.6+.2+(vec2(h12(id),h12(id+7.3))-.5)*.3;
    vec2 q=b<1.5?vec2(0.):b<2.5?vec2(.5,0.):vec2(0.,.5);
    vec3 ic=pow(texture2D(uInlayPhoto,q+uv*.5).rgb,vec3(2.2));
-   c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,ic,.8);}}
+   c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,min(ic*1.22,vec3(1.)),.85);}}
  if(s==4&&im<.5){
   if(b<2.5){ // mother-of-pearl (DL) and abalone (TL): layered interference colour
    float ab=b<1.5?0.:1.;
