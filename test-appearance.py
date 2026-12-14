@@ -289,7 +289,11 @@ with sync_playwright() as p:
             page.evaluate("window.scrollTo(0,0)")
         page.set_viewport_size({"width":1024,"height":1366})
         original_board=page.locator("#board").bounding_box()["width"]
+        page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
         page.locator("#focusToggle").click()
+        def check_visible_focus(p):
+            p.wait_for_function("""() => { const v=visualViewport, left=v?.offsetLeft||0,top=v?.offsetTop||0,width=v?.width||innerWidth,height=v?.height||innerHeight;return ['board','scores','rack','focusToggle'].every(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect();return e.hidden||!r.width||!r.height||(r.left>=left-1&&r.top>=top-1&&r.right<=left+width+1&&r.bottom<=top+height+1)}) }""")
+        check_visible_focus(page)
         assert page.evaluate("document.documentElement.dataset.focusPlay")=="true"
         assert not page.locator("header").is_visible()
         assert not page.locator("#log").is_visible()
@@ -311,12 +315,16 @@ with sync_playwright() as p:
         assert abs(page.locator("#board").bounding_box()["width"]-page.locator("#rack").bounding_box()["width"])<1
         page.screenshot(path=str(out/(engine.name+"-focus-tablet.png")))
         page.set_viewport_size({"width":390,"height":844})
+        check_visible_focus(page)
         check_actions()
         page.screenshot(path=str(out/(engine.name+"-focus-phone.png")))
         snapshot=page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")
-        for w,h in [(844,390),(1366,1024)]:
+        for w,h in [(844,390),(1180,820),(1366,1024)]:
             page.set_viewport_size({"width":w,"height":h})
+            check_visible_focus(page)
             board=page.locator("#board").bounding_box()
+            assert board["width"]>=min(h-24,w-max(188,min(320,w*.22))-40)-3, (w,h,board)
+            assert board["y"]>=0,board
             scores=page.locator("#scores").bounding_box()
             rack=page.locator("#rack").bounding_box()
             close=page.locator("#focusToggle").bounding_box()
