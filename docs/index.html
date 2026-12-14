@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>₿ Block Letters · v4.1</title>
+<title>₿ Block Letters · v4.2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#272526;font:16px system-ui,sans-serif}
 main{max-width:970px;margin:auto;padding:15px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -188,7 +188,7 @@ tr:first-child td:first-child{font-weight:800;color:#a33e00}
 @media(max-width:510px){.frame{--space:1px;--pad:4px}#board{border-radius:8px}#board .tile,#board .tile.ten{border-width:0;box-shadow:inset 0 -1px #a8865466}#board .tile.recent,#board .tile.draft{box-shadow:inset 0 0 0 1px #b77325}#rack{padding:7px 9px 10px;gap:5px}#activeTime{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#rack button{transition:none}}
 
-/* v4.1 — walnut frame, deep slate field and tactile ivory tiles. */
+/* v4.2 — walnut frame, deep slate field and tactile ivory tiles. */
 .frame{--space:3px;--pad:9px}
 #board{background:linear-gradient(135deg,#795537,#382a21 50%,#68472f);border:1px solid #92724d;border-radius:13px;box-shadow:0 5px 0 #32251d,0 13px 23px #33271935,inset 0 0 0 2px #b1956a50}
 #board button{background:#394d48;color:#eef0e8;border-radius:6%;box-shadow:inset 0 1px #ffffff15,inset 0 -1px #0003}
@@ -263,7 +263,7 @@ footer .releaseMark{display:block;color:#725b42;font-weight:800;margin-bottom:5p
 <label for="policy">If a challenge fails</label><select id="policy"><option value="lose">Challenger loses a turn</option><option value="free">No penalty</option><option value="five">Player gains ₿5 per word</option></select>
 <p>House rules check challenged words automatically. Ranked Tournament mode uses the independent house list.</p>
 <div id="import"><label for="wordFile">Private NWL2023 file · optional</label><input type="file" id="wordFile" accept=".txt,.json,text/plain,application/json"><p id="fileStatus"></p></div></details>
-<div id="soloOptions" hidden><label for="difficulty">Computer difficulty</label><select id="difficulty" style="width:100%;margin:6px 0 10px"><option value="easy">Easy · everyday words</option><option value="medium" selected>Medium · casual player</option><option value="hard">Hard · skilled player</option><option value="computer">Computer · full dictionary</option></select><p id="difficultyNote" style="margin:0 0 10px;color:#655849"></p><button class="primary" type="button" id="soloStart" style="width:100%">Play computer</button><button type="button" id="guestExit" hidden style="width:100%;margin-top:8px">Back to sign in</button></div><div id="localNames"><input id="p1" placeholder="Player 2" maxlength="18"><input id="p2" placeholder="Player 3" maxlength="18"><input id="p3" placeholder="Player 4" maxlength="18"><button class="primary" type="button" id="localStart">Draw for first turn</button></div>
+<div id="soloOptions" hidden><label for="difficulty">Computer difficulty</label><select id="difficulty" style="width:100%;margin:6px 0 10px"><option value="easy">Easy · everyday words</option><option value="medium" selected>Medium · casual player</option><option value="hard">Hard · skilled player</option><option value="computer">Computer · full dictionary</option></select><p id="difficultyNote" style="margin:0 0 10px;color:#655849"></p><button class="primary" type="button" id="soloStart" style="width:100%">Play computer</button><div id="soloResumeBox" hidden style="margin-top:9px"><button id="soloResume" type="button" style="width:100%">Resume saved game</button><p id="soloResumeNote" style="font-size:12px;margin:5px 0 0"></p></div><button type="button" id="guestExit" hidden style="width:100%;margin-top:8px">Back to sign in</button></div><div id="localNames"><input id="p1" placeholder="Player 2" maxlength="18"><input id="p2" placeholder="Player 3" maxlength="18"><input id="p3" placeholder="Player 4" maxlength="18"><button class="primary" type="button" id="localStart">Draw for first turn</button></div>
 <div id="internet"><p id="availability"></p><p id="missing" hidden>Online rooms need a connected server. Pass &amp; play is ready on this device.</p><div id="connected"><button style="width:100%" class="primary" value="create">Create a room</button><hr>
 <label for="code">Have an invite?</label><div class="row"><input id="code" placeholder="Room code" maxlength="8" style="text-transform:uppercase"><button value="join">Join</button></div>
 <button id="resume" type="button" hidden>Resume game</button></div></div></form></section>
@@ -273,17 +273,17 @@ footer .releaseMark{display:block;color:#725b42;font-weight:800;margin-bottom:5p
 <output id="preview" aria-live="polite"></output><div class="rack" id="rack"></div>
 <div id="actions" class="row"><button id="shuffle" aria-label="Shuffle rack">⇄</button><button id="undo">Recall</button><button id="swap">Swap</button><button id="pass">Pass</button><button class="primary" id="play">Play</button></div></div>
 <aside><div class="row"><small id="room"></small><button id="copy">Copy code</button></div>
-<div id="status" aria-live="polite"></div><div id="scores"></div><p id="hint"></p><small id="bag"></small><p id="gameRules"></p><div id="soloScoreBox" hidden><p id="soloScoreNote" role="status"></p><button id="soloPost" type="button">Post solo score</button><button id="soloView" type="button">Solo leaderboard</button></div><hr><div class="historyHeading"><h3>Move history</h3><small>Latest first</small></div><div id="log" aria-label="Move history"></div><hr><button id="back">Lobby</button></aside></section>
+<div id="status" aria-live="polite"></div><div id="scores"></div><p id="hint"></p><small id="bag"></small><p id="gameRules"></p><p id="soloSaveStatus" role="status" style="font-size:12px;color:#786e5f"></p><div id="soloScoreBox" hidden><p id="soloScoreNote" role="status"></p><button id="soloPost" type="button">Post solo score</button><button id="soloView" type="button">Solo leaderboard</button></div><hr><div class="historyHeading"><h3>Move history</h3><small>Latest first</small></div><div id="log" aria-label="Move history"></div><hr><button id="back">Lobby</button></aside></section>
 <section id="cover" hidden><small>Pass the device</small><h2 id="handoff"></h2><p id="draw"></p><b id="coverTime"></b><button id="coverReview" hidden>Review play</button><button id="reveal">Reveal my tiles</button></section><dialog id="wild"><h2>Choose a letter</h2><div id="letters"></div><button onclick="el('wild').close()">Cancel</button></dialog>
 <dialog id="exchange"><h2>Swap tiles</h2><p>Choose the tiles to return. Swapping ends your turn.</p><div class="rack" id="choices"></div><div class="row"><button onclick="el('exchange').close()">Cancel</button><button class="primary" id="trade">Swap</button></div></dialog>
 <dialog id="leaders"><div class="row"><h2>Top 10</h2><button onclick="el('leaders').close()" aria-label="Close leaderboard">✕</button></div>
 <label for="rankCategory">Category</label><select id="rankCategory"><option value="tournament">Multiplayer Tournament</option><option value="medium">Solo · Medium</option><option value="hard">Solo · Hard</option></select><p id="rankNote"></p><div class="rankWrap" id="multiRanks"><table><thead><tr><th>Rank</th><th>Player</th><th>Games</th><th>Wins</th><th>Ties</th><th>Total</th><th>Best</th></tr></thead><tbody id="rankRows"></tbody></table></div><div class="rankWrap" id="soloRanks" hidden><table><thead><tr><th>Rank</th><th>Player</th><th>Best</th><th>Computer</th><th>Speed</th></tr></thead><tbody id="soloRankRows"></tbody></table></div>
 <p id="rankDescription">Only completed online house-list Tournament games count. Tied winners earn a tie each. Shared-device games are unranked.</p><button id="rankRefresh">Refresh</button></dialog>
-<dialog id="rules"><h2>How to play</h2><p>₿ marks game points. Scores have no cash value.</p><details><summary>Tile counts &amp; points</summary><div id="tileList"></div></details><p>Choose 2, 3 or 4 seats and invite friends with your room code. Play begins when all seats fill. Draw from the bag. A blank beats A, then alphabetical order decides. Only players tied for first draw again. Return and mix the tiles before dealing. Tap a tile, then a square. Tap a pending letter to lift it.</p>
+<dialog id="rules"><h2>How to play</h2><p>₿ marks game points. Scores have no cash value.</p><details><summary>Tile counts &amp; points</summary><div id="tileList"></div></details><p>Play solo against four opponent levels, share a device or choose 2, 3 or 4 seats online and invite friends with your room code. Solo automatically saves one unfinished game on this browser; returning to the lobby or refreshing preserves submitted moves, not drafts. Closed-app time is paused at the last save. Play begins when all seats fill. Draw from the bag. A blank beats A, then alphabetical order decides. Only players tied for first draw again. Return and mix the tiles before dealing. Tap a tile, then a square. Tap a pending letter to lift it.</p>
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Challenge the entire play once, or waive your own right with Accept. All words formed by that move are checked together. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker ₿5 per word formed in the challenged play, as selected by the host. Unranked games default to the independent ₿lock Letters list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap ⇄ to shuffle your rack. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores ₿0. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra ₿50.</p>
 <p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player has a total game clock, not a per-turn limit. Only the active player's clock runs. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium and Hard solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
-<div id="notice" role="alert"></div><footer><small class="releaseMark">v4.1 · Block Letters</small><small>Independent word list · <a href="./SCOWL-LICENSE">SCOWL © 2000–2026 Kevin Atkinson · UKACD © 1993–1999 J Ross Beresford</a> · <a href="./WORDNET-LICENSE">WordNet © 2006 Princeton University</a> · ENABLE public domain. <a href="./BOT-VOCABULARY-LICENSE.txt">SUBTLEX-US opponent vocabulary &amp; attribution</a>. Not affiliated with NASPA.</small></footer></main>
+<div id="notice" role="alert"></div><footer><small class="releaseMark">v4.2 · Block Letters</small><small>Independent word list · <a href="./SCOWL-LICENSE">SCOWL © 2000–2026 Kevin Atkinson · UKACD © 1993–1999 J Ross Beresford</a> · <a href="./WORDNET-LICENSE">WordNet © 2006 Princeton University</a> · ENABLE public domain. <a href="./BOT-VOCABULARY-LICENSE.txt">SUBTLEX-US opponent vocabulary &amp; attribution</a>. Not affiliated with NASPA.</small></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
 <script>
@@ -389,8 +389,66 @@ function parseHouse(raw){
  if(!entries.length||entries.some(w=>!/^[A-Z]{2,15}$/.test(w)))throw Error('Invalid house list.')
  return new Set(entries)
 }
+// One local-only solo save per browser. No password, bearer token or dictionary is stored.
+const SOLO_SAVE_KEY='block-letters:solo:v1'
+function soloOwner(){return session&&account?'account:'+account.toLowerCase():'guest'}
+function readSoloSave(anyOwner=false){
+ try{
+  const x=JSON.parse(localStorage.getItem(SOLO_SAVE_KEY)||'null')
+  if(!x||x.v!==1||(!anyOwner&&x.owner!==soloOwner())||!validSoloSave(x))return null
+  return x
+ }catch{return null}
+}
+function validSoloSave(x){
+ const s=x.state,t=x.table
+ const tiles=a=>Array.isArray(a)&&a.every(c=>typeof c==='string'&&/^[A-Z?]$/.test(c))
+ const board=a=>Array.isArray(a)&&a.length===225&&a.every(c=>typeof c==='string'&&/^(?:[A-Za-z])?$/.test(c))
+ if(!s?.solo||!s.local||s.over||s.size!==2||!Object.hasOwn(botProfiles,s.difficulty)||!['casual','blitz','rapid','standard','tournament','custom'].includes(s.speed)||s.dictionary!=='BL'||![0,1].includes(s.turn)||!Number.isFinite(s.limit)||s.limit<0||s.limit>10800||!board(s.board)||!Array.isArray(s.players)||s.players.length!==2||!s.players.every(p=>Array.isArray(p)&&typeof p[0]==='string'&&p[0].length<=18&&Number.isSafeInteger(p[1]))||!Array.isArray(s.elapsed)||s.elapsed.length!==2||!s.elapsed.every(n=>Number.isFinite(n)&&n>=0)||!Array.isArray(s.log)||s.log.length>200||!s.log.every(x=>typeof x==='string')||!Array.isArray(s.last)||!s.last.every(i=>Number.isInteger(i)&&i>=0&&i<225)||!t||!tiles(t.bag)||!Array.isArray(t.racks)||t.racks.length!==2||!t.racks.every(a=>tiles(a)&&a.length<=7)||!Array.isArray(t.lost)||t.lost.length!==2||!t.lost.every(n=>Number.isInteger(n)&&n>=0))return false
+ const r=s.review
+ if(r&&(![0,1].includes(r.actor)||!board(r.oldBoard)||!tiles(r.oldRack)||r.oldRack.length>7||!Array.isArray(r.oldLast)||!Array.isArray(r.words)||!r.words.length||!r.words.every(w=>/^[A-Z]{2,15}$/.test(w))||!Number.isFinite(r.remainingMs)||r.remainingMs<0||r.remainingMs>60000||!Array.isArray(r.eligible)||!r.eligible.every(i=>i===1-r.actor)))return false
+ const all=t.bag.concat(...t.racks,s.board.filter(Boolean).map(face)).sort().join('')
+ return all===tileBag.slice().sort().join('')
+}
+function refreshSoloResume(){
+ const x=soloMode?readSoloSave():null
+ el('soloResumeBox').hidden=!x
+ if(x)el('soloResumeNote').textContent=x.state.difficulty[0].toUpperCase()+x.state.difficulty.slice(1)+' · '+x.state.players[0][1]+' to '+x.state.players[1][1]+' · saved on this device'
+}
+let saveFailed=false
+function saveSolo(s=state){
+ if(!s?.solo||!table)return
+ try{
+  if(s.over){if(readSoloSave())localStorage.removeItem(SOLO_SAVE_KEY);return}
+  const snapshot={...s,rack:undefined,bonus:undefined,values:undefined,stamp:undefined,elapsed:elapsed(s),log:s.log.slice(0,200),review:s.review?{...s.review,deadline:undefined,remainingMs:Math.max(0,Math.min(60000,s.review.deadline-Date.now()))}:null}
+  // Preserve only submitted plays; unsent drafts deliberately return to the rack.
+  const x={v:1,owner:soloOwner(),state:snapshot,table:{bag:table.bag,racks:table.racks,lost:table.lost}}
+  localStorage.setItem(SOLO_SAVE_KEY,JSON.stringify(x))
+  saveFailed=false
+ }catch{if(!saveFailed){saveFailed=true;el('soloSaveStatus').textContent='Device storage unavailable. This game may not survive a refresh.'}}
+}
+async function loadSoloAssets(difficulty){
+ if(!houseWords){const r=await fetch('./Block-Letters-Words.txt',{cache:'no-cache'});if(!r.ok)throw Error('House list unavailable.');houseWords=parseHouse(await r.text())}
+ if(difficulty!=='computer'&&!botRank){const r=await fetch('./bot-vocabulary.txt',{cache:'no-cache'});if(!r.ok)throw Error('Human opponent vocabulary unavailable. Retry or choose Computer.');botRank=parseBotVocabulary(await r.text())}
+}
+async function resumeSolo(){
+ if(busy||!soloMode)return
+ const x=readSoloSave()
+ if(!x){refreshSoloResume();return notify('No usable saved solo game on this device.')}
+ busy=true
+ try{
+  await loadSoloAssets(x.state.difficulty)
+  if(!soloMode||x.owner!==soloOwner())return
+  table={...x.table,lex:houseWords}
+  const s=state={...x.state,me:0,rack:table.racks[x.state.turn],bonus:premiums,values:tileValues,stamp:Date.now(),privateReview:false}
+  if(s.review){s.review.deadline=s.stamp+s.review.remainingMs;delete s.review.remainingMs}
+  el('difficulty').value=s.difficulty;el('format').value=s.speed
+  if(s.speed==='custom')el('minutes').value=s.limit/60
+  el('cover').hidden=true;clearDraft();render()
+ }catch(e){notify(e.message)}finally{busy=false}
+}
 async function checkHost(){
  if((!session&&!(guestMode&&soloMode))||busy)return
+ if(soloMode&&readSoloSave(true)&&!confirm('Replace the unfinished solo game saved on this browser?'))return
  busy=true
  try{
   if(!soloMode)await api('profile')
@@ -399,11 +457,7 @@ async function checkHost(){
    if(!res.ok)throw Error('House list unavailable. Check the published docs folder.')
    houseWords=parseHouse(await res.text())
   }
-  if(soloMode&&el('difficulty').value!=='computer'&&!botRank){
-   const res=await fetch('./bot-vocabulary.txt',{cache:'force-cache'})
-   if(!res.ok)throw Error('Human opponent vocabulary unavailable. Retry or choose Computer.')
-   botRank=parseBotVocabulary(await res.text())
-  }
+  if(soloMode)await loadSoloAssets(el('difficulty').value||'medium')
   startLocal()
  }catch(e){notify(e.message)}finally{busy=false}
 }
@@ -446,6 +500,24 @@ function botVocabulary(lex,difficulty){
  }
  return botLists.get(difficulty)
 }
+function rackLeaveValue(rack){
+ const counts={};let vowels=0,consonants=0,value=0
+ for(const c of rack){counts[c]=(counts[c]||0)+1;if(c==='?')value+=9;else if('AEIOU'.includes(c))vowels++;else consonants++;if('QJVXZ'.includes(c))value-=1.6}
+ for(const n of Object.values(counts))if(n>1)value-=(n-1)*1.4
+ if(vowels+consonants>=2)value-=Math.abs(vowels-consonants)*.75
+ return value
+}
+function botExchange(rack){
+ let best=[],bestRank=-Infinity
+ for(let mask=1;mask<(1<<rack.length);mask++){
+  const take=[],keep=[]
+  rack.forEach((c,i)=>(mask&(1<<i)?take:keep).push(c))
+  if(take.includes('?')||take.length>4)continue
+  const rank=rackLeaveValue(keep)-take.length*.35
+  if(rank>bestRank){bestRank=rank;best=take}
+ }
+ return best
+}
 function botMoveRank(score,words,difficulty){
  if(difficulty==='computer')return score
  const profile=botProfiles[difficulty]||botProfiles.medium
@@ -467,7 +539,8 @@ function findBotMove(s,rack,lex,difficulty='medium'){
  function lower(key,lo,hi){while(lo<hi){const m=(lo+hi)>>>1;if(botWords[m]<key)lo=m+1;else hi=m}return lo}
  function consider(move){const result=preview(s,move);if(!result)return
   const formed=result.words.split(' + ');if(!formed.every(w=>known.has(w)))return
-  const rank=botMoveRank(result.score,formed,difficulty)
+  const leave=rack.slice();for(const [,c] of move)leave.splice(leave.indexOf(face(c)),1)
+  const rank=botMoveRank(result.score,formed,difficulty)+(difficulty==='hard'||difficulty==='computer'?rackLeaveValue(leave):difficulty==='medium'?rackLeaveValue(leave)*.45:0)
   if(rank>bestRank){bestRank=rank;best={move:move.map(pair=>pair.slice()),score:result.score,words:result.words}}
  }
  for(const d of [1,15]){
@@ -510,13 +583,13 @@ function botAct(s){
  if(s.review?.eligible.includes(1)){const invalid=s.review.words.some(w=>!table.lex.has(w));localMove(invalid?'challenge':'accept',{who:1});return}
  const choice=findBotMove(s,table.racks[1],table.lex,s.difficulty)
  if(choice){s.botSwaps=0;localMove('play',{move:choice.move});return}
- if(available(s)>=7&&s.botSwaps<2&&s.rack.length){s.botSwaps++;localMove('swap',{tiles:s.rack.slice(0,Math.min(3,s.rack.length))});return}
+ if(available(s)>=7&&s.botSwaps<2&&s.rack.length){const tiles=botExchange(s.rack);if(tiles.length){s.botSwaps++;localMove('swap',{tiles});return}}
  localMove('pass',{})
 }
 
-function elapsed(s){
+function elapsed(s,at=Date.now()){
  const times=s.elapsed.slice()
- if(s.timed&&!s.over&&!s.ruling&&!s.review?.closing&&s.players.length===s.size)times[s.turn]+=Math.max(0,Date.now()-s.stamp)/1000
+ if(s.timed&&!s.over&&!s.ruling&&!s.review?.closing&&s.players.length===s.size)times[s.turn]+=Math.max(0,at-s.stamp)/1000
  return times
 }
 function fee(t,limit){return 10*Math.ceil(Math.max(0,Math.floor(t)-limit)/60)}
@@ -584,7 +657,9 @@ function localMove(action,extra){
   if(!Array.isArray(used)||!used.length||used.length>rack.length||available(s)<7)return notify('Check the tiles available to swap.')
   for(const c of used){const k=remaining.indexOf(c);if(k<0)return notify('Check your rack letters.');remaining.splice(k,1)}
  }
- s.elapsed=elapsed(s);s.stamp=Date.now()
+ const now=Date.now(),expiredReview=s.review&&!s.ruling&&now>=s.review.deadline
+ const at=expiredReview?Math.max(s.stamp,s.review.deadline):now
+ s.elapsed=elapsed(s,at);s.stamp=at
  if(expireLocal(s,s.elapsed))return
  if(s.ruling){
   if(action!=='rule')return
@@ -697,6 +772,7 @@ function expireLocal(s,times){
 function updateClocks(){
  const s=state
  if(!s?.timed)return
+ if(s.local&&s.review&&!s.ruling&&Date.now()>=s.review.deadline){localMove('timeout',{});return}
  const times=elapsed(s)
  if(expireLocal(s,times))return
  times.forEach((t,i)=>{
@@ -756,7 +832,7 @@ function showReview(s){
  el('coverReview').hidden=!r
  el('returnRack').hidden=!s.privateReview||!!s.ruling||!!r?.closing
  if(!r)return
- const acting=s.local&&!s.solo||r.eligible.includes(s.me)
+ const acting=s.local&&!s.solo&&r.eligible.length>0||r.eligible.includes(s.me)
  el('playLabel').textContent=s.players[r.actor][0]+' · '+r.words.join(' + ')+' · +'+pts(r.score)
  el('decision').hidden=!acting||!!s.ruling
  el('ruling').hidden=!s.ruling
@@ -773,7 +849,7 @@ function showReview(s){
  const who=()=>s.local&&!s.solo?Number(seat.value):s.me
  el('lookup').href='https://scrabbleplayers.org/cgi-bin/wj.pl'
  el('lookup').textContent='Open NASPA Word Judge ↗'
- el('challenge').disabled=!acting||!!s.ruling
+ el('challenge').disabled=el('accept').disabled=!acting||!!s.ruling
  el('accept').onclick=()=>send('accept',{who:who()})
  // Include all indices for compatibility with an older server. New servers check the entire play regardless of this field.
  el('challenge').onclick=()=>send('challenge',{words:r.words.map((_,i)=>i),who:who()})
@@ -819,7 +895,7 @@ async function api(action,extra={}){
  return data
 }
 function signOutView(){
- guestMode=false;soloMode=false;clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null
+ saveSolo();guestMode=false;soloMode=false;clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null
  closeGameSocket();serverTransport=null;session='';account='';state=null;table=null
  for(const id of ['wild','exchange','leaders'])el(id).close()
  for(const id of ['game','menu','cover','entry'])el(id).hidden=true
@@ -863,7 +939,8 @@ el('auth').onsubmit=async e=>{
 }
 el('logout').onclick=async()=>{
  if(busy)return
- if(state?.local&&!state.over&&!confirm('Logging out will end this shared-device game. Continue?'))return
+ if(state?.local&&!state.solo&&!state.over&&!confirm('Logging out will end this shared-device game. Continue?'))return
+ if(state?.solo)saveSolo()
  try{await api('logout')}catch(e){notify(e.message);return}
  signOutView()
 }
@@ -961,6 +1038,7 @@ function mode(local){
  el('switch').hidden=guestMode
  el('guestExit').hidden=!guestMode
  el('soloOptions').hidden=!soloMode
+ refreshSoloResume()
  el('size').hidden=soloMode;el('sizeLabel').hidden=soloMode
  el('import').hidden=!local||soloMode
  el('localNames').hidden=local!==true
@@ -976,6 +1054,7 @@ function mode(local){
 }
 el('soloTab').onclick=()=>mode('solo')
 el('soloStart').onclick=checkHost
+el('soloResume').onclick=resumeSolo
 el('guestSolo').onclick=()=>{if(el('authButton').disabled||busy)return;guestMode=true;el('auth').hidden=true;el('entry').hidden=false;el('name').readOnly=false;el('name').value='You';mode('solo')}
 el('guestExit').onclick=()=>{if(!busy)signOutView()}
 el('localTab').onclick=()=>mode(true)
@@ -1021,7 +1100,7 @@ async function send(action,extra={}){
 }
 el('entry').onsubmit=e=>{e.preventDefault();if(soloMode||!el('localNames').hidden)return checkHost();if(!e.submitter||el('connected').hidden)return;send(e.submitter.value,{...options(),size:+el('size').value,name:el('name').value.trim(),code:el('code').value.trim().toUpperCase()})}
 el('resume').onclick=()=>send('state',saved)
-el('back').onclick=()=>{if(!busy&&(!state.local||state.over||confirm('Leave this game? Local progress will be lost.'))){closeGameSocket();clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null;table=null;state=null;el('game').hidden=true;el('lobby').hidden=false}}
+el('back').onclick=()=>{if(!busy&&state&&(!state.local||state.solo||state.over||confirm('Leave this game? Local progress will be lost.'))){saveSolo();closeGameSocket();clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null;table=null;state=null;el('game').hidden=true;el('lobby').hidden=false;el('soloSaveStatus').textContent='';refreshSoloResume()}}
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);notify('Code copied')}catch{prompt('Room code',state.code)}}
 el('undo').onclick=()=>{clearDraft();render()}
 function draft(){return Object.entries(pending).map(([i,k])=>[+i,assigned[i]||state.rack[k]])}
@@ -1141,6 +1220,7 @@ function renderHistory(log){
 }
 
 function render(){
+ if(state?.local&&state.review&&!state.ruling&&Date.now()>=state.review.deadline)return localMove('timeout',{})
  const s=state,waiting=s.players.length<s.size,blocked=s.ruling||s.review?.closing||s.privateReview,mine=!waiting&&!s.over&&!blocked&&s.me===s.turn
  const gameKey=s.local?s:s.code,prior=paintedGame===gameKey?paintedBoard:null
  if(paintedGame!==gameKey){historyKey=null;el('log').scrollTop=0}
@@ -1201,9 +1281,11 @@ function render(){
  if(s.review&&remainingReview(s)>0)updateReview()
  el('pass').disabled=!mine;el('swap').disabled=!mine||available(s)<RACK_SIZE
  showSoloPost(s)
- if(s.solo)scheduleBot(s)
+ if(s.local&&s.log.length>200)s.log.length=200
+ if(s.solo){saveSolo(s);scheduleBot(s)}
 }
 if(!PREVIEW&&hosted&&!API)el('authStatus').textContent='Sign-in needs the game server. Configure SERVER_URL before publishing.'
 setInterval(syncGame,1000)
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden)closeGameSocket();else{lastSync=0;syncGame()}})
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden){saveSolo();closeGameSocket()}else{lastSync=0;syncGame()}})
+if(typeof addEventListener==='function')addEventListener('pagehide',()=>saveSolo())
 </script></html>
