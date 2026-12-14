@@ -181,6 +181,8 @@ with sync_playwright() as p:
             page.locator("#preferences button[aria-label='Close settings']").click()
             page.wait_for_timeout(400)
             assert page.evaluate("document.documentElement.dataset.board")==theme
+            # Materials are baked asynchronously; the legacy styles are the fallback without WebGL.
+            page.wait_for_function("t => document.documentElement.dataset.materials===t || document.documentElement.dataset.materialEngine==='off'",arg=theme,timeout=60000)
             assert "letters left" in page.locator("#bag").text_content().lower()
             rack_tile=page.locator("#rack button").first
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
@@ -193,6 +195,8 @@ with sync_playwright() as p:
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
+        def materials_on():
+            return page.evaluate("document.documentElement.dataset.materialEngine!=='off'")
         selection_colors=set()
         page_palettes=set()
         for theme in ("classic","walnut","dark","minimal","ocean","terracotta","glass","bamboo"):
@@ -203,8 +207,14 @@ with sync_playwright() as p:
         assert len(selection_colors)>=6, selection_colors
         assert len(page_palettes)>=7, page_palettes
         white=board_style("marble")
-        assert page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily").startswith("Georgia")
-        assert "linear-gradient" in page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        if materials_on():
+            # Bonus squares are inlays in the baked plate, labelled in the material serif.
+            assert "Charter" in page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily")
+            assert page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+            assert "blob:" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        else:
+            assert page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily").startswith("Georgia")
+            assert "linear-gradient" in page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
         page.locator("#appearance").click()
@@ -371,10 +381,17 @@ with sync_playwright() as p:
         page.locator("#appearance").click()
         page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
-        assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
-        assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
-        assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
-        assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        page.wait_for_function("document.documentElement.dataset.materials==='dark' || document.documentElement.dataset.materialEngine==='off'",timeout=60000)
+        if materials_on():
+            # Midnight is baked like every theme: aluminium frame, ceramic field, porcelain tiles.
+            assert "blob:" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert "blob:" in page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert "blob:" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        else:
+            assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+            assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
         resize(page,{"width":844,"height":390})
         page.locator("#scoreHistory #scores").wait_for(state="visible")

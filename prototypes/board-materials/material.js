@@ -14,6 +14,7 @@ uniform int uMat;       // surface material id
 uniform int uFrameMat;  // frame material id
 uniform vec3 uA,uB,uC;  // surface palette
 uniform vec3 uF1,uF2;   // frame palette
+uniform vec3 uM;        // metal accent: fillets, grid, star
 uniform vec3 uDL,uTL,uDW,uTW; // inlay albedo
 uniform vec4 uInlay;    // metal flags DL TL DW TW
 uniform vec4 uSurf;     // roughness, clearcoat, scale, seed
@@ -67,16 +68,19 @@ float vedge(vec2 p){ // distance to Voronoi cell borders: fracture network
  md=8.;
  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),o=h22(n+g),r=g+o-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}
  return md;}
+float mfield(vec2 q,float seed){vec2 w=vec2(fbm(q*.9+seed),fbm(q*.9+seed+7.3))-.5;vec2 q2=q+1.1*w;return dot(q2,normalize(vec2(.62,.78)))*.6+fbm(q2*.8+seed*.3)*.7;}
 vec3 marble(vec2 q,float seed,out float vein){
  vec2 w=vec2(fbm(q*.9+seed),fbm(q*.9+seed+7.3))-.5;
  vec2 q2=q+1.1*w;
- // primary veins: a few long diagonal seams that wander and pinch
- float field=dot(q2,normalize(vec2(.62,.78)))*.6+fbm(q2*.8+seed*.3)*.7;
- float band=abs(fract(field*1.1)-.5);
+ // primary veins: level sets of a slanted, warped field; width is measured in
+ // board space by dividing by the field gradient so seams never balloon.
+ float field=mfield(q,seed);
+ float e=.002;vec2 g=vec2(mfield(q+vec2(e,0),seed)-field,mfield(q+vec2(0,e),seed)-field)/e;
+ float band=abs(fract(field*1.1)-.5)/max(length(g)*1.1,.35);
  float mask=smoothstep(.32,.55,fbm3(q*.5+seed*1.7));
- float width=(.003+.007*fbm3(q*2.1+3.1))*(.3+.7*mask);
- float v1=(1.-smoothstep(width*.5,width,band+.0015*vnoise(q*80.)))*mask*(.55+.45*fbm3(q*3.+1.));
- float halo=(1.-smoothstep(0.,width*4.,band))*mask;
+ float width=(.0012+.0035*fbm3(q*2.1+3.1))*(.3+.7*mask);
+ float v1=(1.-smoothstep(width*.4,width,band+.0006*vnoise(q*80.)))*mask*(.55+.45*fbm3(q*3.+1.));
+ float halo=(1.-smoothstep(0.,width*6.,band))*mask;
  // fracture network: Voronoi borders of a warped, stretched domain
  vec2 qv=(q2+w*.6)*vec2(3.2,4.4);
  float ve=vedge(qv+fbm3(q*6.)*.35);
@@ -85,32 +89,38 @@ vec3 marble(vec2 q,float seed,out float vein){
  float net2=(1.-smoothstep(.0,.014,ve2))*smoothstep(.5,.75,fbm3(q*2.+21.))*.45;
  float cloud=fbm(q*.6+seed*2.)-.5;
  vein=clamp(v1+net*.6+net2*.6,0.,1.);
- vec3 base=uA*(1.+cloud*1.)+uC*(halo*.08+smoothstep(.55,.85,fbm3(q*1.6))*.04);
+ float lum=dot(uA,vec3(.3,.6,.1));vec3 base=uA*(1.+cloud*mix(1.,.12,lum))+uC*(halo*.08+smoothstep(.55,.85,fbm3(q*1.6))*.04);
  return mix(base,uB,vein);}
-vec3 wood(vec2 p,float seed,bool vertical){
+vec3 wood(vec2 p,float seed,bool vertical,vec3 A,vec3 B){
  vec2 q=vertical?p.yx:p;
  float wv=fbm(vec2(q.x*.004,q.y*.06)+seed);
  float rings=q.y*.11+wv*7.+fbm(q*vec2(.002,.02))*4.;
  float r=fract(rings);float late=smoothstep(.55,.95,r)*(1.-smoothstep(.95,1.,r));
  float fleck=smoothstep(.72,.8,vnoise(q*vec2(.05,.9)+seed))*.35;
  float pore=smoothstep(.6,.9,vnoise(q*vec2(.18,3.2)))*.25;
- vec3 c=mix(uA,uB,late*.85+wv*.4);
- c=mix(c,uC,fleck);c*=1.-pore*.35;
+ vec3 c=mix(A,B,late*.85+wv*.4);
+ c=mix(c,A*1.18,fleck);c*=1.-pore*.35;
  return c;}
+vec2 q2j(vec2 q){return q+vec2(fbm3(q*1.3),fbm3(q*1.3+3.))*1.2;}
 vec3 surface(int m,vec2 p,out float rough,out float bump){
  float s=uSurf.z,seed=uSurf.w;vec2 q=p/uRes.x*s;bump=0.;rough=uSurf.x;
  if(m==0){float v;vec3 c=marble(q,seed,v);rough=mix(uSurf.x,uSurf.x*1.6,v);bump=v*.08;return c;}
- if(m==1){return wood(p,seed,false);}
+ if(m==1){return wood(p,seed,false,uA,uB);}
  if(m==2){ // wool felt: fibrous micro noise
-  float n=vnoise(p*1.9)*.5+vnoise(p*3.7+4.)*.3+vnoise(p*.35)*.2;
-  float fib=smoothstep(.62,.98,vnoise(p*vec2(5.,.9)+seed))*.25;
-  bump=(n-.5)*.9;return mix(uA,uB,n)+uC*fib;}
+  vec2 r1=mat2(.8,.6,-.6,.8)*p,r2=mat2(.6,-.8,.8,.6)*p;
+  float n=vnoise(p*2.2)*.45+vnoise(p*4.4+4.)*.3+fbm3(p*.06)*.25;
+  float fib=smoothstep(.7,.95,vnoise(r1*vec2(3.,.35)+seed))+smoothstep(.72,.95,vnoise(r2*vec2(3.,.35)+seed*2.));
+  float nap=fbm3(q*6.)-.5;
+  bump=(n-.5)*1.4;return mix(uA,uB,n+nap*.6)*(1.+nap*.25)+uC*fib*.18;}
  if(m==3){ // honed slate
   float n=fbm(q*3.)+.15*fbm(vec2(q.x*40.,q.y*2.));float cl=smoothstep(.45,.75,fbm(q*7.+3.));
   bump=(vnoise(p*.9)-.5)*.25;return mix(uA,uB,n)+uC*cl*.15;}
  if(m==4){ // nephrite jade: clouded depth
-  float d1=fbm(q*1.3+seed),d2=fbm(q*4.+d1*2.);float fl=smoothstep(.62,.8,fbm(q*9.+d2));
-  return mix(mix(uA,uB,d1*1.2-.1),uC,d2*.35)+fl*.06;}
+  float d1=fbm(q*1.1+seed),d2=fbm(q*3.5+d1*2.5);float fl=smoothstep(.6,.85,fbm(q*10.+d2*2.));
+  float dark=smoothstep(.5,.75,fbm(q*2.2+vec2(d2,d1)*1.5+4.));
+  float streak=1.-smoothstep(0.,.025,abs(fbm(q2j(q)*1.8)-.5));
+  vec3 c=mix(uA,uB,smoothstep(.25,.75,d1));c=mix(c,uC,d2*d2*.45);c*=1.-dark*.35;c+=uC*fl*.08;c*=1.-streak*.18;
+  return c;}
  if(m==5){ // fired glaze ceramic
   float n=fbm(q*2.+seed);float craz=1.-smoothstep(0.,.01,abs(fbm(q*14.)-.5));
   bump=(vnoise(p*.25)-.5)*.3;return mix(uA,uB,n)*(1.-craz*.12)+uC*smoothstep(.6,.8,fbm(q*5.))*.1;}
@@ -134,17 +144,17 @@ vec3 frameMat(int m,vec2 p,vec2 dir,out float rough,out float metal){
   float b=vnoise(vec2(a.x*.02,a.y*4.))*.6+vnoise(vec2(a.x*.05,a.y*9.))*.4;
   rough=uFrameSurf.x*(.7+.6*b);return mix(uF1,uF2,b);}
  if(m==11){ // wood rail, grain runs along the rail
-  vec2 a=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));return wood(a.yx*vec2(1.,1.)+(abs(dir.x)>.5?0.:57.),uSurf.w+3.,true);}
- float r;float b;vec3 c=surface(uMat,p*1.03+31.,r,b);rough=r;metal=0.;return mix(c,uF1,.0)*uF2;}
+  vec2 a=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));rough=uFrameSurf.x;return wood(a.yx+(abs(dir.x)>.5?0.:57.),uSurf.w+3.,true,uF1,uF2);}
+ float r;float b;vec3 c=surface(uMat,p*1.03+31.,r,b);rough=r;metal=0.;return c*uF2;}
 
 vec3 env(vec3 r,float rough){ // studio: large softbox upper-left, dim room
  vec3 sb=normalize(vec3(uLight,1.1));
  float a=dot(r,sb);
  float w=mix(.004,.5,rough);
  float box=smoothstep(1.-w*2.-.02,1.-w*.3,a);
- float fill=smoothstep(-.2,1.,r.z)*(.12+.55*rough);
+ float fill=smoothstep(-.2,1.,r.z)*(.12+.3*rough);
  float rim=smoothstep(.6,1.,dot(r,normalize(vec3(.7,.8,.5))))*.15;
- return vec3(1.,.98,.95)*box*2.2+vec3(.85,.9,1.)*fill+rim;}
+ return vec3(1.,.98,.95)*box*mix(2.2,.3,sqrt(rough))+vec3(.85,.9,1.)*fill*.6+rim*(1.-rough);}
 
 void main(){
  vec2 p=vec2(vUv.x,1.-vUv.y)*uRes;
@@ -190,10 +200,10 @@ void main(){
      float tex=fbm(p*.35+b*9.);
      vec3 c=ia*(1.+(tex-.5)*(im>.5?.12:.22));
      if(im>.5){float br=vnoise(vec2(p.x*.06,p.y*5.))*.5+.5;c*=.88+.18*br;}
-     albedo=mix(c,uF1,fil*.9);metal=max(im,fil);rough=mix(uFrameSurf.w,.25,fil);coat=im>.5?0.:.8;region=2;bump=0.;
+     albedo=mix(c,uM,fil*.9);metal=max(im,fil);rough=mix(uFrameSurf.w,.25,fil);coat=im>.5?0.:.8;region=2;bump=0.;
      if(b>4.5){ // centre star, inlaid metal
       vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5;float sd=star((p-c0)*vec2(1,-1),uGrid.w*.3);
-      float st=1.-smoothstep(-.4,.4,sd);albedo=mix(albedo,uF1*1.05,st);metal=mix(metal,1.,st);rough=mix(rough,.22,st);
+      float st=1.-smoothstep(-.4,.4,sd);albedo=mix(albedo,uM*1.05,st);metal=mix(metal,1.,st);rough=mix(rough,.22,st);
      }
     }
     if(uPocket.w>.5&&region!=2){ // flush slab: inlaid metal grid lines between squares
@@ -203,7 +213,7 @@ void main(){
      float dl=min(m.x+max(out_.y,0.),m.y+max(out_.x,0.));
      float g=smoothstep(lw+.6/uK,lw-.6/uK,dl)*step(max(out_.x,out_.y),lw);
      float br=vnoise(vec2(p.x+p.y,0.)*.08)*.4+.6;
-     albedo=mix(albedo,uF1*br,g);metal=max(metal,g);rough=mix(rough,.3,g);coat*=1.-g;
+     albedo=mix(albedo,uM*br,g);metal=max(metal,g*uFrameSurf.z);rough=mix(rough,.3,g);coat*=1.-g;
     }
     float wall=clamp(-dc/uPocket.y,0.,1.);wall=wall*(1.-wall)*4.*step(dc,0.);
     if(region!=2){rough=mix(rough,.24,wall);coat*=1.-max(wall*.85,inPocket*.35);}
@@ -218,7 +228,7 @@ void main(){
  float ndv=max(dot(n,V),0.);
  vec3 F0=mix(vec3(.04),albedo,metal);
  vec3 F=F0+(1.-F0)*pow(1.-ndv,5.);
- vec3 spec=env(R,rough)*F*(.35+.65*sh)*ao;
+ vec3 spec=env(R,rough)*F*(.35+.65*sh)*ao*mix(1.,.85,metal);
  vec3 Hh=normalize(L+V);float a2=rough*rough*rough*rough+.0004;float d=dot(n,Hh);d=d*d*(a2-1.)+1.;
  spec+=F*ndl*sh*a2/(3.14*d*d)*.35;
  // clear coat on polished stone and lacquer
@@ -246,7 +256,7 @@ function init(){
   gl.useProgram(prog)
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)
   const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=null;bonusTex=null;baked.clear()})
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=null;bonusTex=null;baked.clear();queue=Promise.resolve()})
   return true
  }catch(err){failed=true;gl=null;console.warn?.('Materials: WebGL unavailable',err);return false}
 }
@@ -266,7 +276,7 @@ function draw(mode,w,h,k,t,geo){
  gl.uniform2f(u('uRes'),w,h);gl.uniform1f(u('uK'),k);gl.uniform1i(u('uMode'),mode)
  gl.uniform4fv(u('uGrid'),geo.grid||[0,0,1,1]);gl.uniform4fv(u('uFrame'),geo.frame);gl.uniform4fv(u('uPocket'),geo.pocket)
  gl.uniform1i(u('uMat'),t.mat);gl.uniform1i(u('uFrameMat'),t.frameMat)
- v3('uA',t.a);v3('uB',t.b);v3('uC',t.c);v3('uF1',t.f1);v3('uF2',t.f2)
+ v3('uA',t.a);v3('uB',t.b);v3('uC',t.c);v3('uF1',t.f1);v3('uM',t.m||t.f1);v3('uF2',t.f2)
  v3('uDL',t.dl);v3('uTL',t.tl);v3('uDW',t.dw);v3('uTW',t.tw);v3('uTile',geo.tileColor||t.tile)
  gl.uniform4fv(u('uInlay'),t.inlayMetal);gl.uniform4fv(u('uSurf'),[t.rough,t.coat,t.scale,t.seed+(geo.seed||0)])
  gl.uniform4fv(u('uFrameSurf'),t.frameSurf);gl.uniform4fv(u('uTileSurf'),t.tileSurf)
@@ -276,15 +286,23 @@ function draw(mode,w,h,k,t,geo){
 }
 const baked=new Map()
 function toURL(type,q){return new Promise(r=>canvas.toBlob(b=>r(b?URL.createObjectURL(b):''),type,q))}
-async function bake(key,mode,w,h,k,t,geo,type){
+let queue=Promise.resolve()
+// Bakes share one canvas, so they run strictly one after another; requests for
+// the same key while it is baking share the result.
+function bake(key,mode,w,h,k,t,geo,type){
  if(baked.has(key))return baked.get(key)
- if(!init())return null
- const t0=performance.now()
- draw(mode,w,h,k,t,geo)
- const px=canvas.width*canvas.height,blob=await new Promise(r=>canvas.toBlob(r,type||'image/png',.9)),url=blob?URL.createObjectURL(blob):''
- Materials.stats.push({key,ms:Math.round(performance.now()-t0),px,bytes:blob?.size})
- if(baked.size>24){const [old,val]=baked.entries().next().value;URL.revokeObjectURL(val);baked.delete(old)}
- baked.set(key,url);return url
+ const job=queue.then(async()=>{
+  if(!init())return null
+  const t0=performance.now()
+  draw(mode,w,h,k,t,geo)
+  const px=canvas.width*canvas.height,blob=await new Promise(r=>canvas.toBlob(r,type||'image/png',.9))
+  Materials.stats.push({key,ms:Math.round(performance.now()-t0),px,bytes:blob?.size})
+  return blob?URL.createObjectURL(blob):null
+ })
+ queue=job.catch(()=>null)
+ baked.set(key,job)
+ if(baked.size>40){const [old,val]=baked.entries().next().value;baked.delete(old);val.then(u=>u&&URL.revokeObjectURL(u))}
+ return job
 }
 return {bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],get ok(){return init()}}
 })()

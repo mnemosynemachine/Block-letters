@@ -31,7 +31,7 @@ pending={};assigned={};selected=-1;pending[11*15+7]=0;pending[11*15+8]=1;render(
    await page.evaluate(t=>{el('boardTheme').value=t;previewBoardTheme(t);el('boardTheme').dispatchEvent(new Event('change'))},t);
    await page.evaluate(setup);
    await page.waitForTimeout(250);
-   if(process.env.INJECT){await page.evaluate(async()=>{if(window.MaterialPaint)await MaterialPaint.paint()});await page.waitForTimeout(150);}
+   {await page.evaluate(async()=>{if(typeof MaterialPaint!=='undefined')await MaterialPaint.paint()});await page.waitForFunction(t=>typeof MaterialPaint==='undefined'||document.documentElement.dataset.materials===t,t,{timeout:60000});await page.waitForTimeout(150);}
    await page.screenshot({path:`${out}/${v}-${t}.png`});
    if(v==='desktop'){
      const board=page.locator('#board');
