@@ -43,25 +43,28 @@ with sync_playwright() as p:
         page.reload()
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'light'")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
-        assert page.locator(".landingBrand img").is_visible()
+        assert page.locator(".landingBrand svg[data-brand=editorial]").is_visible()
         assert page.locator(".hero").count()==0
         assert page.locator(".landingWordmark").inner_text()=="Tile & Error"
-        assert page.locator(".landingBrand img").get_attribute("src")=="./brand-symbol.svg"
-        assert page.locator(".landingBrand img").evaluate("(e)=>e.complete&&e.naturalWidth>0")
+        assert page.locator(".landingBrand img").count()==0
+        assert page.locator(".landingWordmark svg").get_attribute("viewBox")=="0 0 581 120"
         assert page.locator(".landingWordmark .brandWordmark").is_visible()
         assert page.locator("#authButton").is_visible() and page.locator("#guestSolo").is_visible()
         page.screenshot(path=str(out/(engine.name+"-landing-tablet.png")))
         page.set_viewport_size({"width":390,"height":844})
-        assert page.locator(".landingBrand img").is_visible()
+        assert page.locator(".landingBrand svg[data-brand=editorial]").is_visible()
         assert page.locator(".hero").count()==0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-landing-phone.png")))
         page.set_viewport_size({"width":1024,"height":1366})
         page.locator("#guestSolo").click()
+        assert page.locator(".entryBrand svg.brandSecondary[data-brand=editorial]").is_visible()
+        assert page.locator(".entryBrand img").count()==0
         page.locator("#difficulty").select_option("easy")
         page.locator("#format").select_option("casual")
         page.locator("#soloStart").click()
         page.locator("#board button").first.wait_for(timeout=30000)
+        assert page.locator("header .brandWordmark[data-brand=editorial]").is_visible()
         page.locator("#back").click()
         page.locator("#soloStart").click()
         page.locator("#confirmDialog").wait_for()
