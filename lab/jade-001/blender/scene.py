@@ -30,6 +30,7 @@ TEX = opt('--tex', '')              # folder of image textures (Grok swatches); 
 PANELS = opt('--panels', 2)          # relief panels per frame side
 RACK2 = '--rack2' in args
 ONLY = list(args[args.index('--only') + 1]) if '--only' in args else None   # subset of tiles to render, e.g. QWM_
+EXP4 = '--exp4' in args            # experiment 004: textless glyph inlays, low rack under the board, one camera
 POST = args[args.index('--post') + 1] if '--post' in args else None   # Grok rack-post depth map (front elevation)            # experiment 003: pierced backrest and tall end posts
 RELIEF = opt('--relief', '')
 RTILE = '--relief-tile' in args      # height map is one seamless period: repeat it along each side
@@ -46,6 +47,10 @@ LIP = 0.16                   # flat step between grid and frame
 FRAME = float(sys.argv[sys.argv.index('--frame') + 1]) if '--frame' in sys.argv else 2.3   # carved frame width
 OUTER = HALF + LIP + FRAME   # 9.96 outer half extent
 CORNER = 2.7 * FRAME / 2.3    # architectural corner block scales with the frame
+if '--exp4' in sys.argv:
+    # 001-003 bug found 2026-12-14: CORNER > FRAME pushed each corner block (OUTER-CORNER) past the
+    # lip and into the corner squares. From 004 the block is exactly the frame width, so it ends at the lip.
+    CORNER = FRAME
 KC = CORNER / 2.7
 FRAME_TOP = 0.34
 SLAB_BOTTOM = -1.25
@@ -444,6 +449,8 @@ def build_board(coll=None, skip=()):
     for r in range(N):
         for c in range(N):
             x0 = -HALF + c + g; y0 = HALF - r - 1 + g
+            if (c, r) in skip and EXP4:   # 004: the whole square is a different stone, set flush
+                continue
             if (c, r) in skip:   # pocketed cell: a stone rim around a recess for a gemstone inlay
                 w = (CELL - 0.78) / 2
                 for b in ((x0, y0, x0 + CELL, y0 + w), (x0, y0 + CELL - w, x0 + CELL, y0 + CELL),
@@ -533,7 +540,69 @@ def cell_center(c, r):
 
 INLAY = {'DL': 'turquoise', 'TL': 'obsidian', 'DW': 'conch', 'TW': 'spondylus'}
 INLAY_TOP = -0.045 if POCKETS else 0.004
-def inlay_obj(kind, c, r):
+def glyph_pixels(kind):
+    """9x9 pixel motifs, so each bonus type reads by shape as well as stone."""
+    n = 9
+    if kind == 'TW':   # stepped cross outline
+        rows = ["...XXX...", "...X.X...", ".XXX.XXX.", ".X.....X.", "XX..X..XX", ".X.....X.", ".XXX.XXX.", "...X.X...", "...XXX..."]
+    elif kind == 'TL': # square spiral
+        rows = ["XXXXXXXXX", "X........", "X.XXXXXX.", "X.X....X.", "X.X.XX.X.", "X.X..X.X.", "X.XXXX.X.", "X......X.", "XXXXXXXX."]
+    else:
+        return set()
+    return {(i, n - 1 - j) for j, row in enumerate(rows) for i, ch in enumerate(row) if ch == 'X'}
+
+def carve(block, cutter):
+    """Boolean-cut cutter out of block and return a plain mesh object (cutter removed)."""
+    b = block.modifiers.new('carve', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = cutter; b.solver = 'EXACT'
+    cutter.hide_render = True
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(block.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    mats = list(block.data.materials)
+    name = block.name
+    bpy.data.objects.remove(block); bpy.data.objects.remove(cutter)
+    ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob)
+    me.materials.clear()
+    for m in mats: me.materials.append(m)
+    for f in me.polygons: f.use_smooth = False
+    return ob
+
+def glyph_inlay(kind, c, r):
+    """Experiment 004: every bonus square is a full square of a different natural stone, set flush
+    with the jade and with its motif carved in (no text): TW red jasper + stepped cross, DW
+    mother-of-pearl + diamond, TL obsidian + square spiral, DL turquoise tesserae."""
+    x, y = cell_center(c, r)
+    s = CELL
+    if kind == 'DL':
+        bm = bmesh.new(); n = 4; p = s / n
+        for i in range(n):
+            for j in range(n):
+                x0 = x - s / 2 + i * p + 0.008; y0 = y - s / 2 + j * p + 0.008
+                add_box(bm, x0, y0, -0.2, x0 + p - 0.016, y0 + p - 0.016, -0.002 + 0.003 * ((i + 2 * j) % 3) / 2)
+        return [new_obj('inlay', bm, 'turquoise', 0.006, 2)]
+    mat = {'TW': 'spondylus', 'TL': 'obsidian', 'DW': 'shell'}[kind]
+    bm = bmesh.new(); add_box(bm, x - s / 2, y - s / 2, -0.2, x + s / 2, y + s / 2, 0.0)
+    block = new_obj('inlay_' + kind, bm, mat, 0.018, 2)
+    if kind in ('TW', 'TL'):
+        px = 0.072; o = 9 * px / 2
+        cut = mask_relief('cut', glyph_pixels(kind), lambda a, b: (x - o + a, y - o + b), px, -0.035, 0.1, 'jade', 0.0)
+    else:   # DW: carved diamond outline
+        bm = bmesh.new()
+        for rad in (0.36, 0.27):
+            pass
+        outer = [(x + 0.36 * math.cos(a), y + 0.36 * math.sin(a)) for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)]
+        inner = [(x + 0.27 * math.cos(a), y + 0.27 * math.sin(a)) for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2)]
+        vo = [bm.verts.new((px_, py_, -0.035)) for px_, py_ in outer]
+        vi = [bm.verts.new((px_, py_, -0.035)) for px_, py_ in inner]
+        for k in range(4):
+            bm.faces.new((vo[k], vo[(k + 1) % 4], vi[(k + 1) % 4], vi[k]))
+        g = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
+        bmesh.ops.translate(bm, verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, 0.1))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new('cut'); bm.to_mesh(me); bm.free()
+        cut = bpy.data.objects.new('cut', me); scene.collection.objects.link(cut)
+    return [carve(block, cut)]
+
+def inlay_obj(kind, c, r, plain=False):
     x, y = cell_center(c, r)
     s = 0.78 if POCKETS else 0.80
     bm = bmesh.new()
@@ -553,8 +622,8 @@ def inlay_obj(kind, c, r):
 def star_obj(c, r):
     x, y = cell_center(c, r)
     bm = bmesh.new()
-    q = 0.39 if POCKETS else 0.40
-    add_box(bm, x - q, y - q, -0.15, x + q, y + q, INLAY_TOP)
+    q = (CELL / 2 if EXP4 else 0.39) if POCKETS else 0.40
+    add_box(bm, x - q, y - q, -0.15, x + q, y + q, 0.0 if EXP4 else INLAY_TOP)
     a = new_obj('inlay', bm, 'conch', 0.02, 3)
     star_mat = 'turquoise'
     bm = bmesh.new()
@@ -562,7 +631,7 @@ def star_obj(c, r):
     for k in range(16):
         rad = 0.32 if k % 2 == 0 else 0.12
         ang = math.pi / 2 + k * math.pi / 8
-        pts.append(bm.verts.new((x + rad * math.cos(ang), y + rad * math.sin(ang), INLAY_TOP - 0.004)))
+        pts.append(bm.verts.new((x + rad * math.cos(ang), y + rad * math.sin(ang), (0.0 if EXP4 else INLAY_TOP) - 0.004)))
     f = bm.faces.new(pts)
     g = bmesh.ops.extrude_face_region(bm, geom=[f])
     bmesh.ops.translate(bm, verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, 0.03))
@@ -575,9 +644,9 @@ RACK_PITCH = 1.08
 RACK_LEN = 7 * RACK_PITCH + 0.5
 END_W = 1.05
 BASE_H = 0.30
-LEAN = math.radians(14)
+LEAN = math.radians(60 if EXP4 else 14)   # 004: tiles lie back in a low trough so their faces meet the overhead camera
 def rack_slot_pos(i):
-    return (-3 * RACK_PITCH + i * RACK_PITCH, 0.05)
+    return (-3 * RACK_PITCH + i * RACK_PITCH, -0.17 if EXP4 else 0.05)
 
 def build_rack():
     parts = {}
@@ -669,6 +738,54 @@ def post_from_map(cx, width, y_front=-0.62, y_back=0.86, depth=0.55, cell=5):
     for f in ob.data.polygons:
         f.use_smooth = False
     return ob
+
+def build_rack4():
+    """Experiment 004: a low carved trough attached below the board (after reference 1):
+    low back wall and front ledge with fret relief and turquoise mosaic panels, square end
+    blocks with a carved spiral, tiles lying back at 60 degrees."""
+    parts = {}
+    hl = RACK_LEN / 2
+    end = 0.62
+    X0, X1 = -hl - end, hl + end
+    parts['base'] = box_obj('rack_base', (X0, -0.95, 0, X1, 0.95, BASE_H), 'jade', 0.05, 3)
+    back = [box_obj('rack_backwall', (-hl, 0.50, BASE_H - 0.02, hl, 0.95, 0.72), 'jade', 0.04, 3)]
+    px = 0.034
+    u = int((RACK_LEN - 0.3) / px // 14)
+    pix, L = meander_pixels(u)
+    sp = L * px
+    back.append(mask_relief('back_meander', pix, lambda a, b: (-sp / 2 + a, 0.575 + b), px, 0.72, 0.025, 'jade', 0.006))
+    parts['back'] = back
+    ends = []
+    for sgn in (-1, 1):
+        x0, x1 = sorted((sgn * hl, sgn * (hl + end)))
+        cx = (x0 + x1) / 2
+        ends.append(box_obj('rack_end', (x0, -0.95, BASE_H - 0.02, x1, 0.95, 0.80), 'jade', 0.05, 3))
+        gp = 0.05; o = 9 * gp / 2
+        ends.append(mask_relief('end_spiral', glyph_pixels('TL'), lambda a, b, cx=cx: (cx - o + a, 0.20 - o + b), gp, 0.80, 0.028, 'jade', 0.006))
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=0.12, radius2=0.11, depth=0.05,
+                              matrix=Matrix.Translation((cx, -0.55, 0.81)))
+        ends.append(new_obj('end_turq', bm, 'turquoise', 0.01, 2))
+    parts['ends'] = ends
+    ledge = [box_obj('rack_ledge', (-hl, -0.95, BASE_H - 0.02, hl, -0.62, 0.46), 'jade', 0.04, 3)]
+    # ledge top (what the overhead camera sees): fret band in the middle, turquoise mosaic panels either side (ref. 1)
+    px2 = 0.028
+    u2 = max(1, int(2.8 / px2 // 14))
+    pix2, L2 = meander_pixels(u2)
+    sp2 = L2 * px2
+    ledge.append(mask_relief('ledge_meander', pix2, lambda a, b: (-sp2 / 2 + a, -0.91 + b), px2, 0.46, 0.022, 'jade', 0.005))
+    for sgn in (-1, 1):
+        bm = bmesh.new()
+        n = 10; tp = 0.085
+        cx0 = sgn * (sp2 / 2 + 0.35 + n * tp / 2)
+        for i in range(n):
+            for j in range(3):
+                xa = cx0 - n * tp / 2 + i * tp + 0.007
+                ya = -0.91 + j * tp + 0.007
+                add_box(bm, xa, ya, 0.43, xa + tp - 0.014, ya + tp - 0.014, 0.468 + 0.004 * ((i + 2 * j) % 3))
+        ledge.append(new_obj('ledge_mosaic', bm, 'turquoise', 0.004, 2))
+    parts['ledge'] = ledge
+    return parts
 
 def build_rack2():
     """Experiment 003 rack after Grok's IMG_0885/0887: pierced fret backrest
@@ -976,12 +1093,126 @@ def board_registration(cam):
     reg['board_outer_px'] = bbox_px(cam, [o for o in scene.objects if o.type == 'MESH' and o.name != 'floor'])
     reg['image_px'] = [scene.render.resolution_x, scene.render.resolution_y]
 
+# ------------------------------------------------------------- experiment 004: one perspective camera
+ELEV = opt('--elev', 45.0)          # camera elevation above the table, degrees (004)
+LAYOUT4 = {'TW': "A1 H1 O1 A8 O8 A15 H15 O15", 'DW': "B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11",
+           'TL': "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10",
+           'DL': "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}
+BONUS4 = {(ord(c[0]) - 65, int(c[1:]) - 1): k for k, cs in LAYOUT4.items() for c in cs.split()}
+RS4 = 1.25                          # the player's rack is a larger piece than the board tiles
+RACK_Y4 = -(OUTER + 0.95 * RS4 + 0.9)
+
+def build_scene4(rack=True):
+    """Board with every bonus square physically inlaid (no overlays, no text), plus the rack
+    in front of it, so one camera sees both exactly as a seated player would."""
+    skip = set(BONUS4) | {(7, 7)}
+    build_board(skip=skip)
+    for (c, r), k in BONUS4.items():
+        glyph_inlay(k, c, r)
+    star_obj(7, 7)
+    parts = None
+    if rack:
+        parts = build_rack4()
+        for grp in parts.values():
+            for o in (grp if isinstance(grp, list) else [grp]):
+                o.scale = (RS4, RS4, RS4)
+                o.location = Vector((o.location.x * RS4, o.location.y * RS4 + RACK_Y4, o.location.z * RS4))
+    return parts
+
+def rack_tile4(i, letter=None):
+    """A tile standing in rack slot i, in world space (rack scaled by RS4 and moved to RACK_Y4)."""
+    ob = rack_tile(i) if letter is None else None
+    if letter is not None:
+        out, fills = engraved_tile('' if letter == '_' else letter, VALUES.get(letter, 0))
+        h = TILE / 2
+        pre = Matrix.Translation((0, TILE_T, h)) @ Matrix.Rotation(math.radians(90), 4, 'X')
+        x, y = rack_slot_pos(i)
+        place_tile(out, fills, (x, y - 0.26, BASE_H), (-LEAN, 0, 0), pre)
+        ob = out
+    ob.scale = (RS4, RS4, RS4)
+    ob.location = Vector((ob.location.x * RS4, ob.location.y * RS4 + RACK_Y4, ob.location.z * RS4))
+    return ob
+
+def camera4(points, res_w, margin=0.04):
+    """Perspective camera at ELEV degrees, 50 mm, about 1.6 board widths away (a seated adult);
+    zoom and lens shift are solved so the given world points fill the frame."""
+    cd = bpy.data.cameras.new('cam4'); cam = bpy.data.objects.new('cam4', cd)
+    scene.collection.objects.link(cam); scene.camera = cam
+    e = math.radians(ELEV)
+    target = Vector((0, (RACK_Y4 - OUTER) * 0.18, 0))
+    dist = 1.6 * (2 * OUTER)
+    cam.location = target + Vector((0, -math.cos(e) * dist, math.sin(e) * dist))
+    cam.rotation_euler = (math.radians(90) - e, 0, 0)
+    cd.type = 'PERSP'; cd.sensor_fit = 'HORIZONTAL'; cd.sensor_width = 36; cd.lens = 50; cd.clip_end = 500
+    scene.render.resolution_x = res_w; scene.render.resolution_y = res_w
+    scene.render.resolution_percentage = 100
+    bpy.context.view_layer.update()
+    vs = [world_to_camera_view(scene, cam, Vector(p)) for p in points]
+    xs = [v.x - 0.5 for v in vs]; ys = [v.y - 0.5 for v in vs]
+    w = max(xs) - min(xs); h = max(ys) - min(ys)
+    k = w * (1 + 2 * margin)
+    cd.lens = 50 / k
+    aspect = h / w
+    scene.render.resolution_y = int(round(res_w * aspect))
+    bpy.context.view_layer.update()
+    vs = [world_to_camera_view(scene, cam, Vector(p)) for p in points]
+    xs = [v.x for v in vs]; ys = [v.y for v in vs]
+    cd.shift_x = ((min(xs) + max(xs)) / 2 - 0.5)
+    cd.shift_y = ((min(ys) + max(ys)) / 2 - 0.5) * scene.render.resolution_y / res_w
+    bpy.context.view_layer.update()
+    return cam
+
+def grid_clearance_report():
+    """Verify no geometry other than the cells, inlays and tiles rises over the 15x15 playing area."""
+    bad = []
+    lim = HALF - 1e-4
+    for o in scene.objects:
+        if o.type != 'MESH' or o.name.startswith(('cells', 'inlay', 'cut', 'star', 'etile', 'enamel', 'floor', 'tile', 'glyph', 'dia')):
+            continue
+        dg = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mw = o.matrix_world
+        n = 0
+        for v in dg.data.vertices:
+            w = mw @ v.co
+            if abs(w.x) < lim and abs(w.y) < lim and w.z > 0.001:
+                n += 1
+        if n:
+            bad.append((o.name, n))
+    return bad
+
+def scene4_points():
+    pts = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            pts += [(sx * OUTER, sy * OUTER, FRAME_TOP), (sx * OUTER, sy * OUTER, PLINTH_BOTTOM)]
+    rx = (RACK_LEN / 2 + 0.62) * RS4
+    for sx in (-1, 1):
+        for y in (-0.95, 0.95):
+            for z in (0, 0.9):
+                pts.append((sx * rx, RACK_Y4 + y * RS4, z * RS4))
+    return pts
+
 if PASS == 'board':
     build_board()
     studio(PLINTH_BOTTOM)
     cam = board_camera()
     board_registration(cam)
     render(os.path.join(OUT, f'board_{VIEW}.png'))
+
+elif PASS == 'scene4_demo':
+    build_scene4()
+    studio(PLINTH_BOTTOM)
+    cam = camera4(scene4_points(), WIDTH)
+    word = [('J', 5, 7), ('A', 6, 7), ('D', 7, 7), ('E', 8, 7), ('C', 7, 5), ('A', 7, 6), ('R', 7, 8), ('V', 7, 9), ('E', 7, 10)]
+    for ch, c, r in word:
+        x, y = cell_center(c, r)
+        out, fills = engraved_tile(ch, VALUES[ch]); place_tile(out, fills, (x, y, 0.0))
+    for i, ch in enumerate('QUETZAL'):
+        rack_tile4(i, ch)
+    reg['elev'] = ELEV
+    reg['grid_intrusions'] = grid_clearance_report()
+    print('GRID INTRUSIONS', reg['grid_intrusions'])
+    render(os.path.join(OUT, f'scene4_demo_{int(ELEV)}.png'))
 
 elif PASS == 'inlays':
     spots = {'DL': (6, 6), 'TL': (8, 6), 'DW': (6, 8), 'TW': (8, 8), 'STAR': (7, 7)}
@@ -992,7 +1223,7 @@ elif PASS == 'inlays':
     crops = {}
     hc = 0.475 if POCKETS else 0.41
     for k, (c, r) in spots.items():
-        obs = star_obj(c, r) if k == 'STAR' else [inlay_obj(k, c, r)]
+        obs = star_obj(c, r) if k == 'STAR' else (glyph_inlay(k, c, r) if EXP4 else [inlay_obj(k, c, r)])
         x, y = cell_center(c, r)
         q = [proj(cam, (x + dx * hc, y + dy * hc, 0.0 if POCKETS else 0.004)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         cell_tl = proj(cam, (x - 0.5, y + 0.5, 0))
@@ -1043,7 +1274,7 @@ elif PASS == 'tileset':
     PASS = 'tile'
 
 elif PASS.startswith('rack'):
-    parts = build_rack2() if RACK2 else build_rack()
+    parts = build_rack4() if EXP4 else (build_rack2() if RACK2 else build_rack())
     studio(0.0)
     # rack faces are vertical: add a soft frontal key so porcelain reads ivory, not grey
     d = bpy.data.lights.new('front', 'AREA'); d.size = 16; d.energy = 1000; d.color = (1.0, 0.98, 0.95)
@@ -1053,8 +1284,23 @@ elif PASS.startswith('rack'):
     tilt = 90 - 24.0   # camera 24 degrees above the horizon
     t = math.radians(tilt)
     ext_h = 2.3 * math.sin(t) + 1.95 * math.cos(t) + 0.55
-    cam = camera('ortho', (0, 0, 1.05), ext_w, ext_h, tilt, WIDTH)
-    reg['rack_camera_elevation_deg'] = 24.0
+    if EXP4:
+        ext_w = RACK_LEN + 2 * 0.62 + 0.5
+        t = math.radians(TILT)
+        ext_h = 1.9 * math.cos(t) + 0.9 * math.sin(t) + 0.5
+        RS = 1.45   # player's rack drawn 1.45x the board's scale (as in reference 1), same camera angle and light
+        res = int(round(RS * WIDTH * ext_w / (2 * OUTER + 1.6)))
+        cam = camera('ortho', (0, 0, 0.4), ext_w, ext_h, TILT, res)
+        reg['rack_camera_elevation_deg'] = 90 - TILT
+        RACK_Y = -(OUTER + 0.95 + 0.06)                           # rack sits just in front of the board
+        reg['rack_world_y'] = RACK_Y
+        reg['board_grid_tl_px'] = proj(cam, (-HALF, HALF - RACK_Y, 0))
+        reg['board_grid_br_px'] = proj(cam, (HALF, -HALF - RACK_Y, 0))
+        reg['rack_scale_vs_board'] = RS
+        reg['rack_back_top_px'] = proj(cam, (0, 0.95, 0.72))
+    else:
+        cam = camera('ortho', (0, 0, 1.05), ext_w, ext_h, tilt, WIDTH)
+        reg['rack_camera_elevation_deg'] = 24.0
     reg['image_px'] = [scene.render.resolution_x, scene.render.resolution_y]
     allr = parts['back'] + parts['ends'] + [parts['base']] + parts['ledge']
     reg['rack_outer_px'] = bbox_px(cam, allr)
@@ -1071,7 +1317,8 @@ elif PASS.startswith('rack'):
         elif PASS != 'rack_hero':
             bpy.data.objects.remove(ob)
     reg['slots'] = slots
-    reg['ledge_top_px'] = min(proj(cam, (0, -0.95, 0.50))[1], proj(cam, (0, -0.55, 0.50))[1])
+    reg['ledge_top_px'] = (min(proj(cam, (0, -0.95, 0.46))[1], proj(cam, (0, -0.62, 0.46))[1]) if EXP4 else
+                           min(proj(cam, (0, -0.95, 0.50))[1], proj(cam, (0, -0.55, 0.50))[1]))
     if PASS == 'rack_back':
         for o in parts['ledge']: o.hide_render = True
         render(os.path.join(OUT, 'rack_back.png'))
