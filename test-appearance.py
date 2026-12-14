@@ -8,6 +8,17 @@ import os
 base=os.environ.get("BLOCK_LETTERS_TEST_URL","http://127.0.0.1:8766/")
 out=Path("appearance-screenshots")
 out.mkdir(exist_ok=True)
+def resize(browser_page, size):
+    browser_page.set_viewport_size(size)
+    # The previous small board can fit the new window before visualViewport fires.
+    # Measure only after the app receives both dimensions of this rotation.
+    browser_page.wait_for_function("""({width,height}) => {
+        const style=document.documentElement.style
+        return innerWidth===width && innerHeight===height &&
+          Math.abs(parseFloat(style.getPropertyValue('--visible-width'))-width)<1 &&
+          Math.abs(parseFloat(style.getPropertyValue('--visible-height'))-height)<1
+    }""",arg=size,timeout=5000)
+
 with sync_playwright() as p:
     for engine in (p.chromium,p.webkit):
         browser=engine.launch()
@@ -28,7 +39,7 @@ with sync_playwright() as p:
         assert abs(install["width"]-actions["width"])<1
         page.evaluate("document.querySelector('#accountSettings').hidden=false;document.querySelector('#logout').hidden=false")
         for width in (390,1024):
-            page.set_viewport_size({"width":width,"height":844 if width==390 else 1366})
+            resize(page,{"width":width,"height":844 if width==390 else 1366})
             install=page.locator("#installApp").bounding_box()
             logout=page.locator("#logout").bounding_box()
             divider=page.locator("#preferences .settingsDivider").bounding_box()
@@ -53,12 +64,12 @@ with sync_playwright() as p:
         assert page.locator(".landingWordmark .brandWordmark").is_visible()
         assert page.locator("#authButton").is_visible() and page.locator("#guestSolo").is_visible()
         page.screenshot(path=str(out/(engine.name+"-landing-tablet.png")))
-        page.set_viewport_size({"width":390,"height":844})
+        resize(page,{"width":390,"height":844})
         assert page.locator(".landingBrand svg[data-brand=editorial]").is_visible()
         assert page.locator(".hero").count()==0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-landing-phone.png")))
-        page.set_viewport_size({"width":1024,"height":1366})
+        resize(page,{"width":1024,"height":1366})
         page.locator("#help").click()
         assert page.locator("#rules").is_visible()
         page.mouse.click(2,2)
@@ -73,7 +84,7 @@ with sync_playwright() as p:
         assert page.locator("#difficultyNote").count()==0
         # Shared controls stay in the same position as modes change.
         for width,height in [(1024,1366),(390,844)]:
-            page.set_viewport_size({"width":width,"height":height})
+            resize(page,{"width":width,"height":height})
             page.evaluate("guestMode=false;mode('solo')")
             positions=[page.locator(sel).bounding_box() for sel in ("#name","#difficulty","#format","#settings")]
             for mode in ("true","false"):
@@ -82,7 +93,7 @@ with sync_playwright() as p:
                 for a,b in zip(positions,others):
                     assert abs(a["x"]-b["x"])<1 and abs(a["y"]-b["y"])<1 and abs(a["width"]-b["width"])<1 and abs(a["height"]-b["height"])<1,(a,b)
             page.evaluate("guestMode=true;mode('solo')")
-        page.set_viewport_size({"width":1024,"height":1366})
+        resize(page,{"width":1024,"height":1366})
         assert page.locator(".entryBrand img").count()==0
         page.locator("#difficulty").select_option("easy")
         page.locator("#format").select_option("casual")
@@ -257,9 +268,9 @@ with sync_playwright() as p:
             page.locator("#exchange").screenshot(path=str(out/(engine.name+"-swap-"+str(page.viewport_size["width"])+".png")))
             page.locator("#exchange button").filter(has_text="Cancel").click()
         check_swap()
-        page.set_viewport_size({"width":390,"height":844})
+        resize(page,{"width":390,"height":844})
         check_swap()
-        page.set_viewport_size({"width":1024,"height":1366})
+        resize(page,{"width":1024,"height":1366})
         # Check the exact dimensions of the action row and rack, not a visual approximation.
         def check_actions():
             page.locator("#rack").wait_for(state="visible",timeout=30000)
@@ -286,23 +297,23 @@ with sync_playwright() as p:
         # The editorial wordmark is never full-bleed or clipped by a viewport edge.
         assert page.locator("#focusToggle .iconExpand path").get_attribute("d")=="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
         for w,h in [(320,740),(390,844),(844,390),(1024,1366),(1366,1024)]:
-            page.set_viewport_size({"width":w,"height":h})
+            resize(page,{"width":w,"height":h})
             page.evaluate("window.scrollTo(0,0)")
             page.wait_for_function("""() => {const e=document.querySelector('header .brandWordmark'),r=e.getBoundingClientRect(),header=e.closest('header').getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&r.left>=header.left-1&&r.right<=header.right+1&&r.left>=8&&r.right<=innerWidth-8&&s.marginLeft==='0px'&&s.marginRight==='0px'}""")
-        page.set_viewport_size({"width":1024,"height":1366})
+        resize(page,{"width":1024,"height":1366})
         # Header and game content occupy separate viewport regions.
         for w,h in [(390,844),(844,390),(1024,1366),(1366,1024)]:
-            page.set_viewport_size({"width":w,"height":h})
+            resize(page,{"width":w,"height":h})
             page.wait_for_function("""() => {const a=document.querySelector('header').getBoundingClientRect(),b=document.querySelector('#game').getBoundingClientRect();return b.top>=a.bottom+5&&a.top>=-1}""")
             page.evaluate("document.querySelector('#game').scrollTop=0")
             assert page.locator("#board").bounding_box()["y"]>=page.locator("header").bounding_box()["y"]+page.locator("header").bounding_box()["height"]-1
         # The normal header must remain in the visible viewport when the page is scrolled.
         for w,h in [(390,844),(844,390),(1024,1366)]:
-            page.set_viewport_size({"width":w,"height":h})
+            resize(page,{"width":w,"height":h})
             page.evaluate("window.scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight))")
             page.wait_for_function("""() => {const v=visualViewport;const top=v?.offsetTop||0;const bottom=top+(v?.height||innerHeight);return [...document.querySelectorAll('header button:not([hidden])')].filter(e=>e.getClientRects().length).every(e=>{const r=e.getBoundingClientRect();return r.top>=top-1&&r.bottom<=bottom+1&&r.left>=-1&&r.right<=innerWidth+1})}""")
             page.evaluate("window.scrollTo(0,0)")
-        page.set_viewport_size({"width":1024,"height":1366})
+        resize(page,{"width":1024,"height":1366})
         original_board=page.locator("#board").bounding_box()["width"]
         page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
         page.locator("#focusToggle").click()
@@ -329,13 +340,13 @@ with sync_playwright() as p:
         check_actions()
         assert abs(page.locator("#board").bounding_box()["width"]-page.locator("#rack").bounding_box()["width"])<1
         page.screenshot(path=str(out/(engine.name+"-focus-tablet.png")))
-        page.set_viewport_size({"width":390,"height":844})
+        resize(page,{"width":390,"height":844})
         check_visible_focus(page)
         check_actions()
         page.screenshot(path=str(out/(engine.name+"-focus-phone.png")))
         snapshot=page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")
         for w,h in [(844,390),(850,1100),(1180,820),(1366,1024)]:
-            page.set_viewport_size({"width":w,"height":h})
+            resize(page,{"width":w,"height":h})
             check_visible_focus(page)
             board=page.locator("#board").bounding_box()
             assert board["width"]>=min(w-20,max(160,(h-140)*.875))-3, (w,h,board)
@@ -354,7 +365,7 @@ with sync_playwright() as p:
             assert page.evaluate("JSON.stringify({board:state.board,rack:state.rack,players:state.players,turn:state.turn})")==snapshot
             check_actions()
             page.screenshot(path=str(out/(engine.name+"-focus-landscape-"+str(w)+".png")))
-        page.set_viewport_size({"width":390,"height":844})
+        resize(page,{"width":390,"height":844})
         page.locator("#focusToggle").click()
         assert page.locator("header").is_visible()
         page.locator("#appearance").click()
@@ -365,25 +376,29 @@ with sync_playwright() as p:
         assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
         assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
-        page.set_viewport_size({"width":844,"height":390})
+        resize(page,{"width":844,"height":390})
         page.locator("#scoreHistory #scores").wait_for(state="visible")
         board=page.locator("#board").bounding_box()
         sidebar=page.locator("#scoreHistory").bounding_box()
         assert board["x"]+board["width"]<=sidebar["x"]+1
         assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
-        assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
+        # In short landscape the rack completes the right column.
+        actions=page.locator("#actions").bounding_box()
+        assert sidebar["y"]+sidebar["height"] <= page.locator("#rack").bounding_box()["y"]
+        assert abs(board["y"]+board["height"]-actions["y"]-actions["height"])<=2, (board,actions)
+        assert actions["y"]+actions["height"]<=390
         for w,h in [(1024,1366),(1366,1024)]:
-            page.set_viewport_size({"width":w,"height":h})
+            resize(page,{"width":w,"height":h})
             board=page.locator("#board").bounding_box()
             sidebar=page.locator("#scoreHistory").bounding_box()
             expand=page.locator("#focusToggle").bounding_box()
             assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
             assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
             assert expand["y"]+expand["height"]<=board["y"]+1, (expand,board)
-        page.set_viewport_size({"width":844,"height":390})
+        resize(page,{"width":844,"height":390})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-normal-landscape-phone.png")))
-        page.set_viewport_size({"width":1024,"height":1366})
+        resize(page,{"width":1024,"height":1366})
         page.locator("#appearance").click()
         page.locator("#appearanceChoice").select_option("dark")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(21, 24, 27)"
@@ -400,7 +415,7 @@ with sync_playwright() as p:
         timed.locator("#scores .row.timed time").first.wait_for(timeout=30000)
         def check_score_layout():
             # matchMedia change is delivered asynchronously during a viewport rotation.
-            timed.wait_for_function("""() => { const s=document.querySelector('#scores'); const small=matchMedia('(max-width:639px), (max-width:759px) and (orientation:portrait)').matches; const focus=document.documentElement.dataset.focusPlay==='true'; return s?.parentElement?.id===(small&&!focus?'mobileScores':'scoreHistory') && s.getBoundingClientRect().height>0 }""")
+            timed.wait_for_function("""() => { const s=document.querySelector('#scores'); const small=matchMedia('(max-width:639px), (max-width:999px) and (orientation:portrait)').matches; const focus=document.documentElement.dataset.focusPlay==='true'; return s?.parentElement?.id===(small&&!focus?'mobileScores':'scoreHistory') && s.getBoundingClientRect().height>0 }""")
             rows=timed.locator("#scores .row.timed")
             assert rows.count()==2
             assert timed.locator("#scores .active").count()==1
@@ -424,12 +439,12 @@ with sync_playwright() as p:
                 assert position["label"].strip()
             assert timed.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
-            timed.set_viewport_size({"width":w,"height":h})
+            resize(timed,{"width":w,"height":h})
             check_score_layout()
-        timed.set_viewport_size({"width":1024,"height":1366})
+        resize(timed,{"width":1024,"height":1366})
         timed.locator("#focusToggle").click()
         for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
-            timed.set_viewport_size({"width":w,"height":h})
+            resize(timed,{"width":w,"height":h})
             check_score_layout()
             board=timed.locator("#board").bounding_box()
             assert board["y"]+board["height"]<=h+1, (board,h)
@@ -456,5 +471,101 @@ with sync_playwright() as p:
                     assert len(set(c[1] for i,c in enumerate(colors) if i!=seat))==1
                     assert colors[seat][1]!=colors[(seat+1)%4][1]
         timed.close()
+        page.locator("#preferences").evaluate("(dialog)=>dialog.close()")
+        # Controlled guest fixture, independent of the random opening draw.
+        page.evaluate("""() => {
+         clearTimeout(botTimer);botTimer=null;state.review=null;state.turn=state.me=0
+         state.board.fill('');state.last=[];state.rack=table.racks[0]=['?','T','L','R','S','O','E']
+         clearDraft();render()
+        }""")
+        page.locator('#rack button').first.click()
+        page.locator('[data-cell="112"]').click()
+        page.keyboard.press("a")
+        page.locator('#rack button').nth(1).press("Enter")
+        page.locator('[data-cell="112"]').focus()
+        page.keyboard.press("ArrowRight")
+        assert page.evaluate("document.activeElement.dataset.cell")=="113"
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.dataset.cell")=="113"
+        assert page.locator('#board button[tabindex="0"]').count()==1
+        for _ in range(3):
+            page.locator('#shuffle').click()
+            assert page.evaluate("draft()")==[[112,'a'],[113,'T']]
+            assert page.evaluate("state.rack.slice().sort().join('')")=="?ELORST"
+            assert page.locator('#play').is_enabled()
+        page.locator('#undo').click()
+        assert page.evaluate("draft()")==[]
+        page.evaluate("""() => {
+         fillRanks([[1,'Test',12,7,1,2400,280,1572,false]])
+         const box=el('ownRating');box.replaceChildren()
+         showCompetitive('ownRating',{ratedGames:0})
+        }""")
+        assert page.locator('#rankRows td').all_text_contents()==['1','Test','1572','12','7','1','2400','280']
+        assert 'Unrated' in page.locator('#ownRating').text_content()
+        page.evaluate("""() => {
+         el('ownRating').replaceChildren()
+         showCompetitive('ownRating',{rating:1572,ratedGames:12,rank:'Intermediate',peak:1572,ranked:{games:12,wins:7,ties:1,points:2400,best:280},history:[{rating:1571.6,delta:0.2}]})
+        }""")
+        assert '+1 · 1571 → 1572' in page.locator('#ownRating').text_content()
+        for w,h in [(820,1180),(1024,768),(844,390),(320,568)]:
+            resize(page,{"width":w,"height":h})
+            page.wait_for_function("""() => {
+              const board=el('board').getBoundingClientRect(),actions=el('actions').getBoundingClientRect()
+              return actions.bottom<=Math.min(innerHeight,el('game').getBoundingClientRect().bottom)+1 &&
+                actions.width>0 && (board.bottom<=actions.top || board.right<=actions.left)
+            }""",timeout=3000)
+            if w==820:
+                assert page.locator('#board').bounding_box()['width']>700
+        page.evaluate("""() => {
+         state.review={actor:1,eligible:[0],words:['AT'],score:2,deadline:Date.now()+60000}
+         render()
+        }""")
+        resize(page,{"width":844,"height":390})
+        for toggle in range(2):
+            page.locator('#reviewJump').click()
+            assert page.locator('#accept').evaluate("(b)=>b===document.activeElement && b.getBoundingClientRect().bottom<=innerHeight+1")
+            page.evaluate("el('focusToggle').click()")
+
+        daily=browser.new_page(viewport={"width":390,"height":844},has_touch=True)
+        daily.goto(base)
+        daily.locator("#guestSolo").click()
+        daily.locator("#dailyStart").click()
+        daily.locator("#board button").first.wait_for()
+        first=daily.evaluate("state.rack.join('')")
+        assert len(first)==7
+        assert not daily.locator("#pass").is_visible()
+        daily.locator("#zoomBoard").click()
+        assert daily.evaluate("lens.scale===2")
+        daily.locator("#zoomBoard").click()
+        assert daily.evaluate("""() => {
+          const grid=el('board')
+          const fire=(name,points)=>{
+            const ev=new Event(name,{bubbles:true,cancelable:true})
+            Object.defineProperty(ev,'touches',{value:points.map(clientX=>({clientX,clientY:290}))})
+            grid.dispatchEvent(ev)
+          }
+          fire('touchstart',[150,230]);fire('touchmove',[90,290]);fire('touchend',[])
+          return lens.scale===2.5 && !draft().length
+        }""")
+        daily.evaluate("""() => {
+          zoomBoard()
+          for(let i=0;i<7;i++)for(let j=0;j<7;j++){
+            if(i!==j&&houseWords.has(state.rack[i]+state.rack[j])){
+              pending={112:i,113:j};render();return
+            }
+          }
+        }""")
+        daily.locator("#play").click()
+        daily.locator("#openReplay").click()
+        assert daily.locator("#replayGrid .piece").count()==2
+        daily.locator("#analyzeTurn").click()
+        daily.wait_for_function("!el('analysisText').textContent.includes('Checking')")
+        assert "unavailable" not in daily.locator("#analysisText").inner_text()
+        daily.locator("#replay button[aria-label='Close replay']").click()
+        daily.locator("#dailyRetry").click()
+        daily.wait_for_function("state?.daily && !state.over")
+        assert daily.evaluate("state.rack.join('')")==first
+        assert daily.evaluate("!localStorage.getItem(SOLO_SAVE_KEY)")
+        daily.close()
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)

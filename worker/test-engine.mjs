@@ -37,3 +37,21 @@ for(const policy of ['lose','free','five']){
 }
 {let g=setup({dictionary:'NWL'});g=action(g,1,'play',{move:[[112,'H'],[113,'L']]});g=action(g,2,'challenge');g=action(g,2,'rule',{valid:false});assert.equal(challengeEvent(g).invalidWords,null)}
 console.log('Challenge results are identical for all seats, with exact automatic invalid words and all penalty modes.');
+{
+ let g=setup({speed:'correspondence'})
+ assert.equal(nextDeadline(g),t+86400)
+ assert.throws(()=>action(g,1,'play',{move:[[112,'L'],[113,'L']]}))
+ g=action(g,1,'play',{move:[[112,'A'],[113,'T']]},t+86399)
+ assert.equal(g.turn,1);assert.equal(g.review,null);assert.equal(g.players[0].score,4)
+ assert.equal(nextDeadline(g),t+86399+86400)
+ assert.deepEqual(g.elapsed,[0,0])
+ assert.equal(view(g,'room',2,t+86400,lex).turns,undefined)
+ assert(!expire(g,t+86399+86399));assert(expire(g,t+86399+86400))
+ assert(g.over);assert.equal(g.forfeit,1)
+ const own=view(g,'room',1,t+172800,lex),other=view(g,'room',2,t+172800,lex)
+ assert.deepEqual(own.turns[0].rack,[...'ATHELLO'])
+ assert.deepEqual(other.turns[0].tiles,[[112,'A'],[113,'T']])
+ assert(!Object.hasOwn(other.turns[0],'rack'))
+ assert.equal(own.ranked,false)
+}
+console.log('Correspondence validation, deadline, expiry and per-seat replay visibility passed.')

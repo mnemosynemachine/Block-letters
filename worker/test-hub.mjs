@@ -1,3 +1,5 @@
+import {dailyRack} from './engine.mjs';
+import {lexicon} from './test-store.mjs';
 import assert from 'node:assert/strict';
 import {glicko} from './hub.mjs';
 const baseRating={rating:1500,rd:350,vol:.06,games:0,updated:1,peak:1500};
@@ -78,6 +80,29 @@ try{
  console.log('Separate solo personal bests: authentication, validation, idempotency, sorting, isolation and persistence passed.');
  // Alarm must advance review with no polling; inject time only into the persisted test fixture.
  let p=await call({action:'create',size:2,speed:'tournament'},users[0].session);await call({action:'join',code:p.code},users[1].session);p=await call({action:'state',code:p.code},users[0].session);const active=await call({action:'state',code:p.code},users[p.turn].session);const rack=active.rack.map(c=>c==='?'?'a':c);const proposed=await call({action:'play',code:p.code,rev:p.rev,move:[[112,rack[0]],[113,rack[1]]]},users[p.turn].session);const g=service.hub.load(p.code);g.start-=61;g.review.deadline-=61;service.hub.save(p.code,g);await service.hub.alarm();const closed=await call({action:'state',code:p.code},users[0].session);assert(!closed.review);assert.equal(closed.rev,proposed.rev+1);
+ {
+  const day=new Date().toISOString().slice(0,10),rack=dailyRack(day)
+  const valid=lexicon('BL')
+  const pairs=rack.flatMap((a,i)=>rack.flatMap((b,j)=>i!==j&&valid(a+b)?[[[112,a],[113,b]]]:[]))
+  assert(pairs.length)
+  const data={action:'daily_post',day,move:pairs[0]}
+  await call(data,'',401)
+  await call({...data,day:'2000-01-01'},A,400)
+  await call({...data,move:[[12,'A']]},A,400)
+  const result=await call(data,A)
+  assert(result.rows[0].score>0);assert.equal(result.rows[0].name,'PlayerA')
+  assert.deepEqual(await call(data,A),result)
+  const room=await call({action:'create',speed:'correspondence',size:2},A)
+  await call({action:'join',code:room.code},B)
+  assert((await call({action:'my_rooms'},A)).rooms.some(r=>r.code===room.code))
+  assert(!(await call({action:'my_rooms'},users[4].session)).rooms.some(r=>r.code===room.code))
+  const game=service.hub.load(room.code)
+  game.start=game.seen=Date.now()/1000-86401
+  service.hub.save(room.code,game)
+  await service.hub.alarm()
+  const finished=await call({action:'state',code:room.code},A)
+  assert(finished.over);assert.equal(finished.forfeit,game.turn)
+ }
  const db=service.db;assert(!db.prepare('SELECT * FROM users').all().some(x=>x.verifier===pw||x.salt===pw));assert(!db.prepare('SELECT * FROM sessions').all().some(x=>users.some(u=>u.session===x.key)));db.prepare('UPDATE sessions SET expires=0 WHERE key=(SELECT key FROM sessions LIMIT 1)').run();
  // A large enough fixture proves the exact ten-row limit on each leaderboard.
  for(let i=0;i<12;i++){const id=100+i;db.prepare('INSERT INTO users(id,name,salt,verifier) VALUES(?,?,?,?)').run(id,'Fixture'+i,'fixture','fixture');

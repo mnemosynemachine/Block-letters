@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert')
 function client(storage=new Map(),href='http://localhost/'){
  const nodes={},location=new URL(href),history={state:null,replaceState(_state,_title,url){location.href=url}}
- function element(){return {children:[],value:'',style:{},attrs:{},get textContent(){return this._text||''},set textContent(x){this._text=x;this.children=[]},append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},closest(){return this},showModal(){this.open=true},close(){this.open=false}}}
+ function element(){return {children:[],value:'',style:{},attrs:{},get textContent(){return this._text||''},set textContent(x){this._text=x;this.children=[]},append(x){this.children.push(x)},prepend(x){this.children.unshift(x)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},closest(){return this},showModal(){this.open=true},close(){this.open=false}}}
  const get=id=>nodes[id]??=element()
  const html=fs.readFileSync('docs/index.html','utf8')
  get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
