@@ -185,6 +185,8 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.dataset.board")=="ocean"
         assert page.locator("footer .footerMeta .creditsLink").count()==1
         assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusToggle"]
+        assert page.locator("header #focusToggle").is_visible()
+        assert page.locator("#boardStage #focusBar").count()==0
         assert page.locator("header #focusLobby svg").count()==1
         assert page.locator("header #sound").count()==1
         assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
@@ -251,6 +253,8 @@ with sync_playwright() as p:
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Exit focus"
         assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
         assert page.locator("#focusToggle .iconCollapse").is_visible()
+        assert page.locator("#boardStage #focusToggle").is_visible()
+        assert page.locator("header #focusToggle").count()==0
         assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
         check_actions()
@@ -287,6 +291,7 @@ with sync_playwright() as p:
         assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
         page.set_viewport_size({"width":844,"height":390})
+        page.locator("#scoreHistory #scores").wait_for(state="visible")
         board=page.locator("#board").bounding_box()
         sidebar=page.locator("#scoreHistory").bounding_box()
         assert board["x"]+board["width"]<=sidebar["x"]+1
