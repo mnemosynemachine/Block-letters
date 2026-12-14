@@ -584,5 +584,8 @@ with sync_playwright() as p:
         assert daily.evaluate("state.rack.join('')")==first
         assert daily.evaluate("!localStorage.getItem(SOLO_SAVE_KEY)")
         daily.close()
+        # Report whether this engine baked materials or used the CSS fallback, and how long board bakes took.
+        bake_report=page.evaluate("JSON.stringify({engine:document.documentElement.dataset.materialEngine||'on',boardBakesMs:Materials.stats.filter(s=>s.key[0]==='b').map(s=>s.ms)})")
+        print("::notice title=Material engine "+engine.name+"::"+bake_report)
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)
