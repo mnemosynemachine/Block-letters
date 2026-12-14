@@ -114,8 +114,8 @@ with sync_playwright() as p:
             }""")
         page.evaluate("document.querySelector('#review').hidden=true")
         before=panel_geometry()
-        assert abs(before['boardStage'][1]-before['scoreHistory'][1])<1
-        assert abs(before['boardStage'][1]+before['boardStage'][3]-before['scoreHistory'][1]-before['scoreHistory'][3])<1, before
+        assert abs(before['board'][1]-before['scoreHistory'][1])<1, before
+        assert abs(before['board'][1]+before['board'][3]-before['scoreHistory'][1]-before['scoreHistory'][3])<1, before
         assert abs(before['board'][0]-before['rack'][0])<1, before
         assert abs(before['board'][2]-before['rack'][2])<1, before
         page.evaluate("document.querySelector('#review').hidden=false")
