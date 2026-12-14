@@ -204,16 +204,16 @@ tr:first-child td:first-child{font-weight:800;color:#a33e00}
 <output id="preview" aria-live="polite"></output><div class="rack" id="rack"></div>
 <div id="actions" class="row"><button id="shuffle" aria-label="Shuffle rack">⇄</button><button id="undo">Recall</button><button id="swap">Swap</button><button id="pass">Pass</button><button class="primary" id="play">Play</button></div></div>
 <aside><div class="row"><small id="room"></small><button id="copy">Copy code</button></div>
-<div id="status" aria-live="polite"></div><div id="scores"></div><p id="hint"></p><small id="bag"></small><p id="gameRules"></p><hr><small>Move history</small><div id="log"></div><hr><button id="back">Lobby</button></aside></section>
+<div id="status" aria-live="polite"></div><div id="scores"></div><p id="hint"></p><small id="bag"></small><p id="gameRules"></p><div id="soloScoreBox" hidden><p id="soloScoreNote" role="status"></p><button id="soloPost" type="button">Post solo score</button><button id="soloView" type="button">Solo leaderboard</button></div><hr><small>Move history</small><div id="log"></div><hr><button id="back">Lobby</button></aside></section>
 <section id="cover" hidden><small>Pass the device</small><h2 id="handoff"></h2><p id="draw"></p><b id="coverTime"></b><button id="coverReview" hidden>Review play</button><button id="reveal">Reveal my tiles</button></section><dialog id="wild"><h2>Choose a letter</h2><div id="letters"></div><button onclick="el('wild').close()">Cancel</button></dialog>
 <dialog id="exchange"><h2>Swap tiles</h2><p>Choose the tiles to return. Swapping ends your turn.</p><div class="rack" id="choices"></div><div class="row"><button onclick="el('exchange').close()">Cancel</button><button class="primary" id="trade">Swap</button></div></dialog>
-<dialog id="leaders"><div class="row"><h2>Tournament standings</h2><button onclick="el('leaders').close()" aria-label="Close leaderboard">✕</button></div>
-<p id="rankNote"></p><div class="rankWrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Games</th><th>Wins</th><th>Ties</th><th>Total</th><th>Best</th></tr></thead><tbody id="rankRows"></tbody></table></div>
-<p>Only completed online house-list Tournament games count. Tied winners earn a tie each. Shared-device games are unranked.</p><button id="rankRefresh">Refresh</button></dialog>
+<dialog id="leaders"><div class="row"><h2>Leaderboard</h2><button onclick="el('leaders').close()" aria-label="Close leaderboard">✕</button></div>
+<label for="rankCategory">Category</label><select id="rankCategory"><option value="tournament">Multiplayer Tournament</option><option value="medium">Solo · Medium</option><option value="hard">Solo · Hard</option></select><p id="rankNote"></p><div class="rankWrap" id="multiRanks"><table><thead><tr><th>Rank</th><th>Player</th><th>Games</th><th>Wins</th><th>Ties</th><th>Total</th><th>Best</th></tr></thead><tbody id="rankRows"></tbody></table></div><div class="rankWrap" id="soloRanks" hidden><table><thead><tr><th>Rank</th><th>Player</th><th>Best</th><th>Computer</th><th>Speed</th></tr></thead><tbody id="soloRankRows"></tbody></table></div>
+<p id="rankDescription">Only completed online house-list Tournament games count. Tied winners earn a tie each. Shared-device games are unranked.</p><button id="rankRefresh">Refresh</button></dialog>
 <dialog id="rules"><h2>How to play</h2><p>₿ marks game points. Scores have no cash value.</p><details><summary>Tile counts &amp; points</summary><div id="tileList"></div></details><p>Choose 2, 3 or 4 seats and invite friends with your room code. Play begins when all seats fill. Draw from the bag. A blank beats A, then alphabetical order decides. Only players tied for first draw again. Return and mix the tiles before dealing. Tap a tile, then a square. Tap a pending letter to lift it.</p>
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Select words and challenge once, or waive your own right with Accept. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid selected word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker ₿5 per challenged word, as selected by the host. Unranked games default to the independent ₿lock Letters list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap ⇄ to shuffle your rack. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores ₿0. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra ₿50.</p>
-<p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player gets a clock for the whole game. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games are ranked. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
+<p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player gets a clock for the whole game. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs ₿10, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium and Hard solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two blanks marked ? that can represent any letter. They always score ₿0. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
 <div id="notice" role="alert"></div><footer><small>Independent word list · <a href="./SCOWL-LICENSE">SCOWL © 2000–2026 Kevin Atkinson · UKACD © 1993–1999 J Ross Beresford</a> · <a href="./WORDNET-LICENSE">WordNet © 2006 Princeton University</a> · ENABLE public domain. Not affiliated with NASPA.</small></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
@@ -721,7 +721,7 @@ function signOutView(){
  for(const id of ['game','menu','cover','entry'])el(id).hidden=true
  el('lobby').hidden=false;el('auth').hidden=false;el('secret').value=''
  el('authStatus').textContent=''
- el('rankRows').replaceChildren()
+ el('rankRows').replaceChildren();el('soloRankRows').replaceChildren();el('rankCategory').value='tournament'
  clearDraft()
 }
 function signedIn(result){
@@ -778,14 +778,46 @@ function fillRanks(rows){
   body.append(tr)
  }
 }
+let rankRequest=0
+function soloEligible(s){return !!(s?.solo&&s.over&&!Number.isInteger(s.forfeit)&&['medium','hard'].includes(s.difficulty))}
+function showSoloPost(s){
+ const eligible=soloEligible(s)
+ el('soloScoreBox').hidden=!eligible
+ if(!eligible)return
+ const available=!!session&&(!!API||serverTransport==='ws')
+ el('soloPost').hidden=!available
+ el('soloView').hidden=!available
+ el('soloPost').disabled=!!s.soloPosting||s.soloPosted
+ el('soloScoreNote').textContent=s.soloMessage||(available?'Post your final score to the '+s.difficulty+' solo leaderboard. Self-reported, for friendly competition.':'Sign in before starting your next Medium or Hard game to post a score on the hosted version.')
+}
+async function postSolo(){
+ const s=state
+ if(!soloEligible(s)||!session||s.soloPosting||s.soloPosted)return
+ s.soloPosting=true;showSoloPost(s)
+ try{const r=await api('solo_submit',{difficulty:s.difficulty,score:s.players[0][1],opponent:s.players[1][1],speed:s.speed});s.soloPosted=true;s.soloMessage='Saved personal best: '+pts(r.best)}
+ catch(e){s.soloMessage=e.message+' You can retry.'}
+ finally{s.soloPosting=false;if(state===s)showSoloPost(s)}
+}
+function fillSoloRanks(rows){
+ const body=el('soloRankRows');body.replaceChildren()
+ el('rankNote').textContent=rows.length?'Highest final score per player.':'No solo scores yet.'
+ for(const row of rows){const tr=document.createElement('tr');if(row[1]===account)tr.className='mine'
+  row.forEach((value,i)=>{const cell=document.createElement('td');cell.textContent=i===2||i===3?pts(value):value;tr.append(cell)});body.append(tr)}
+}
 async function showLeaders(){
+ const id=++rankRequest,category=el('rankCategory').value||'tournament',solo=category==='medium'||category==='hard'
  if(!el('leaders').open)el('leaders').showModal()
  el('rankNote').textContent='Loading scores…'
- el('rankRows').replaceChildren()
- try{fillRanks((await api('standings')).rows)}
- catch(e){el('rankNote').textContent=e.message}
+ el('multiRanks').hidden=solo;el('soloRanks').hidden=!solo
+ el('rankDescription').textContent=solo?'Completed Medium or Hard solo games, any speed. Self-reported personal bests for friends; not verified tournament results.':'Only completed online house-list Tournament games count. Tied winners earn a tie each. Shared-device games are unranked.'
+ el('rankRows').replaceChildren();el('soloRankRows').replaceChildren()
+ try{const r=await api(solo?'solo_standings':'standings',solo?{difficulty:category}:{});if(id===rankRequest&&session){if(solo)fillSoloRanks(r.rows);else fillRanks(r.rows)}}
+ catch(e){if(id===rankRequest)el('rankNote').textContent=e.message}
 }
-el('ranking').onclick=showLeaders
+el('soloPost').onclick=postSolo
+el('soloView').onclick=()=>{if(state?.solo){el('rankCategory').value=state.difficulty;return showLeaders()}}
+el('ranking').onclick=()=>{el('rankCategory').value='tournament';return showLeaders()}
+el('rankCategory').onchange=showLeaders
 el('rankRefresh').onclick=showLeaders
 
 el('resume').hidden=!saved
@@ -813,9 +845,10 @@ function speedOptions(){
  const custom=el('format').value==='custom'
  el('customBox').hidden=!custom
  el('minutes').disabled=!custom
- el('rankMode').textContent=soloMode?'Unranked · Solo vs computer':!el('localNames').hidden?'Unranked · Shared device':el('format').value==='tournament'?'Ranked · House-list Tournament':'Unranked · Only online Tournament games count'
+ el('rankMode').textContent=soloMode?(el('difficulty').value==='easy'?'Practice · Easy':session?'Solo personal best · Medium or Hard':'Guest practice · Sign in to post scores'):!el('localNames').hidden?'Unranked · Shared device':el('format').value==='tournament'?'Ranked · House-list Tournament':'Unranked · Only online Tournament games count'
 }
 el('format').onchange=speedOptions
+el('difficulty').onchange=speedOptions
 function mode(local){
  soloMode=local==='solo'
  const offline=!!local
@@ -979,6 +1012,7 @@ function render(){
  el('play').disabled=!mine||!estimate
  if(s.review&&remainingReview(s)>0)updateReview()
  el('pass').disabled=!mine;el('swap').disabled=!mine||available(s)<RACK_SIZE
+ showSoloPost(s)
  if(s.solo)scheduleBot(s)
 }
 if(!PREVIEW&&hosted&&!API)el('authStatus').textContent='Sign-in needs the game server. Configure SERVER_URL before publishing.'
