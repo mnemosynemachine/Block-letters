@@ -327,15 +327,19 @@ with sync_playwright() as p:
             assert timed.locator("#scores [aria-current='true']").count()==1
             assert timed.locator("#timerBar,#activeTime,#turnCue").count()==0
             assert not timed.locator("#status").is_visible()
-            for row in rows.all():
-                name=row.locator(".playerName").bounding_box()
-                clock=row.locator("time").bounding_box()
-                score=row.locator("b").bounding_box()
-                assert name and clock and score
+            # Snapshot all rectangles in one browser task, avoiding bot-turn rerender races.
+            positions=timed.evaluate("""() => [...document.querySelectorAll('#scores .row.timed')].map(row => {
+                const box=selector=>{const e=row.querySelector(selector);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}};
+                return {name:box('.playerName'),clock:box('time'),score:box('b'),label:row.querySelector('time').textContent};
+            })""")
+            assert len(positions)==2
+            for position in positions:
+                name,clock,score=position["name"],position["clock"],position["score"]
+                assert name and clock and score and all(r["width"]>0 and r["height"]>0 for r in (name,clock,score))
                 assert clock["y"]>=name["y"]+name["height"]-1, (name,clock,score)
                 assert score["x"]>=max(name["x"]+name["width"],clock["x"]+clock["width"])+4, (name,clock,score)
                 assert score["y"]<clock["y"]+clock["height"] and score["y"]+score["height"]>name["y"], (name,clock,score)
-                assert row.locator("time").inner_text().strip()
+                assert position["label"].strip()
             assert timed.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
             timed.set_viewport_size({"width":w,"height":h})
