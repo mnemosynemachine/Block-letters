@@ -386,6 +386,7 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
  return job
 }
 // Jade experiment: ?jade=c switches the Jade theme to experiment C and ?jade=a back; the choice is kept on this device.
+const bonusLabels=()=>{try{const q=new URLSearchParams(location.search).get('labels');if(q!=null)localStorage.setItem('te-bonus-labels',q==='1'?'1':'0');return localStorage.getItem('te-bonus-labels')==='1'}catch{return false}}
 const variant=(()=>{try{const q=new URLSearchParams(location.search).get('jade');if(q!=null)localStorage.setItem('te-jade',q==='c'||q==='b'?q:'');const v=localStorage.getItem('te-jade')||'';return v==='b'||v==='c'?v:''}catch{return ''}})()
 // Rendered layers for Jade C can also come from a folder that holds the Rendering Lab's registration.json and renders:
 // ?jadelayers=<folder> on the page URL. The Lab's contract gives the grid corners and the rack slots in image pixels.
@@ -401,7 +402,7 @@ function layersFor(){
  if(!layerBase)return Promise.resolve(null)
  if(!layerJob)layerJob=fetch(layerBase+'registration.json').then(r=>r.ok?r.json():null).then(j=>j&&fromRegistration(j,layerBase)).catch(()=>null)
  return layerJob}
-return {photo,usePhoto:true,variant,layersFor,fromRegistration,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+return {photo,usePhoto:true,variant,bonusLabels,layersFor,fromRegistration,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
 const MaterialThemes={
@@ -525,6 +526,14 @@ const MaterialPaint=(()=>{
  // v2 themes: carved labels on the board, a rack drawn from the front, and one
  // atlas holding an engraved face for every letter.
  const LABEL={1:'DL',2:'TL',3:'DW',4:'TW'}
+ // The labels switch lives in the in-game Appearance panel and shows only while Jade C is on the board.
+ function labelToggle(){
+  const host=el('boardPreferences');if(!host||el('bonusLabels'))return
+  const lab=document.createElement('label');lab.id='bonusLabelsRow'
+  const box=document.createElement('input');box.type='checkbox';box.id='bonusLabels';box.checked=Materials.bonusLabels()
+  box.onchange=()=>{try{localStorage.setItem('te-bonus-labels',box.checked?'1':'0')}catch{}schedule()}
+  lab.append(box,' Show bonus labels on the squares');host.append(lab)
+ }
  async function paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted){
   const root=document.documentElement,unit=cell/19,bm=bonusMap(),jn=t.joint||1
   const key=name+(t.variant?'-'+t.variant:'')
@@ -533,11 +542,15 @@ const MaterialPaint=(()=>{
   if(!wanted())return
   const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
    pocket:[Math.max(.4,unit*.28)*jn,Math.max(.5,unit*.36)*jn,cell*.03,Math.max(.25,unit*.12)*jn],engrave:Math.max(.5,unit*.45)}
+  // C tells the bonus squares apart by stone and carving alone; printed labels are an option (Appearance settings, or ?labels=1).
+  const showLabels=t.variant!=='c'||Materials.bonusLabels()
+  labelToggle()
   const labels=cx=>{
+   if(!showLabels)return
    cx.font='700 '+(cell*(t.inlaySet===3?(cell<34?.42:.35):(cell<34?.5:.43)))+'px '+t.font;try{cx.letterSpacing=(cell*.02)+'px'}catch{}
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
-  const jobs={board:Materials.bake(['b2',pk,key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
+  const jobs={board:Materials.bake(['b2',pk+(showLabels?'L':''),key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
   // The rack body starts just below the tile tops (the CSS insets ::before by the same 3%); the backrest crest sits 30% down it,
   // so tile tops stand clear of the backrest while the carved end blocks rise to the tile tops.
   const rw=R.clientWidth,rh=Math.round(R.clientHeight*.97),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.235)
@@ -610,6 +623,20 @@ const MaterialPaint=(()=>{
   for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
   root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
   root.setAttribute('data-material-v2','');root.setAttribute('data-material-stone',ph?'image':'procedural');root.setAttribute('data-materials',name)
+  dock(t,B,R,ap)
+ }
+ // C seats the rack against the board's front edge, as one carved object: the gap between the bottom of the board's apron
+ // and the top of the rack's backrest is measured and taken up by the rack's top margin. Only the position moves;
+ // the rack, its tiles and every hit area keep their size.
+ function dock(t,B,R,ap){
+  if(t.variant!=='c'){R.style.removeProperty('--dock');return}
+  const old=parseFloat(R.style.getPropertyValue('--dock'))||0,b=B.getBoundingClientRect(),r=R.getBoundingClientRect()
+  const rise=parseFloat(R.style.getPropertyValue('--rack-rise'))||0
+  const under=r.left<b.right&&r.right>b.left&&r.top>b.top+b.height*.5
+  const gap=(r.top+r.height*.03-rise)-(b.bottom+(ap||0))
+  if(!under||Math.abs(gap)>120){R.style.removeProperty('--dock');return}
+  const want=Math.round(old-gap-1)
+  if(Math.abs(want-old)>=1)R.style.setProperty('--dock',want+'px')
  }
  // Coalesce hover previews and resize bursts into one bake.
  function schedule(){clearTimeout(queued);queued=setTimeout(paint,90)}

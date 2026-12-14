@@ -1273,6 +1273,15 @@ main:has(#game:not([hidden]))>footer{flex:none;margin:10px auto 0;padding:5px 0}
 /* Rendered rack: ::before is the whole rack image, ::after the same image cut off above the ledge, drawn over the tiles. */
 :root[data-jade-rack-layer][data-material-v2] #rack::before{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:none}
 :root[data-jade-rack-layer][data-material-v2] #rack::after{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);bottom:auto;width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-front,var(--rack-layer)) 0 0/100% 100% no-repeat;clip-path:inset(var(--rack-layer-ledge) 0 0 0)}
+/* Bonus label switch (added by the material engine): shown only while Jade C is on the board. */
+#bonusLabelsRow{display:none;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+:root[data-jade-c] #bonusLabelsRow{display:flex}
+/* C: the rack sits against the board's front edge. The move preview goes under the rack, and --dock (measured by the
+   engine) takes up what gap is left, so board and rack read as one object seen by one camera. */
+:root[data-jade-c][data-material-v2] #rackStage #rack{order:1}
+:root[data-jade-c][data-material-v2] #rackStage #preview{order:2}
+:root[data-jade-c][data-material-v2] #rackStage #actions{order:3}
+:root[data-jade-c][data-material-v2] #rack{margin-top:calc(var(--rack-rise,0px) + var(--dock,0px)) !important}
 /*</materials-css>*/
 </style>
 <main>
@@ -3335,6 +3344,19 @@ return mix(mix(h12(i),h12(i+vec2(1,0)),u.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)
 float fbm(vec2 p){float a=.5,s=0.;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){s+=a*vnoise(p);p=r*p*2.03+11.7;a*=.5;}return s;}
 float fbm3(vec2 p){float a=.5,s=0.;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<3;i++){s+=a*vnoise(p);p=r*p*2.03+5.3;a*=.5;}return s;}
 float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+float motifD(float b,vec2 q,float r){
+float s=r/7.8;q/=s;float d=99.;
+if(b<2.5){
+d=min(sdSeg(q,vec2(-5.6,-5.6),vec2(5.6,-5.6)),sdSeg(q,vec2(5.6,-5.6),vec2(5.6,5.6)));
+d=min(d,min(sdSeg(q,vec2(5.6,5.6),vec2(-5.6,5.6)),sdSeg(q,vec2(-5.6,5.6),vec2(-5.6,-2.8))));
+d=min(d,min(sdSeg(q,vec2(-5.6,-2.8),vec2(2.8,-2.8)),sdSeg(q,vec2(2.8,-2.8),vec2(2.8,2.8))));
+d=min(d,min(sdSeg(q,vec2(2.8,2.8),vec2(-2.8,2.8)),sdSeg(q,vec2(-2.8,2.8),vec2(-2.8,0.))));
+d=min(d,sdSeg(q,vec2(-2.8,0.),vec2(0.,0.)));}
+else if(b<3.5){vec2 t=mat2(.7071,-.7071,.7071,.7071)*q;d=min(abs(sdBox(t,vec2(4.4),0.)),abs(sdBox(t,vec2(1.9),0.)));}
+else{float c=min(min(sdBox(q,vec2(5.4,1.9),0.),sdBox(q,vec2(1.9,5.4),0.)),sdBox(q,vec2(3.6),0.));d=min(abs(c),abs(sdBox(q,vec2(1.),0.)));}
+return d*s;}
+float motifCut(float b,vec2 q,float r){return 1.-smoothstep(.22,.46,motifD(b,q,r));}
 float star(vec2 p,float r){
 const vec2 k1=vec2(.809016994,-.587785252);const vec2 k2=vec2(-.809016994,-.587785252);
 p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;
@@ -3514,7 +3536,12 @@ else if(g==1){float b=bonusAt(id);if(b>.5)h-=uPocket.x*.5*clamp(-dc/uPocket.y,0.
 else if(g==2){h-=uPocket.x*clamp(-dc/uPocket.y,0.,1.);}
 else{h-=uPocket.x*(1.-clamp(-dc/uPocket.y,0.,1.));}
 if(dc<0.&&bonusAt(id)>.5){float e=txtSoft(p,.8/uK+.3);h-=uInkSurf.z*.8*smoothstep(.5,.85,e);
-if(uStyle.y>2.5&&uStyle.y<3.5)h-=uUnit*.32*smoothstep(-.35,.35,-dc-inlayInset());}
+if(uStyle.y>2.5&&uStyle.y<3.5){float w=-dc-inlayInset();
+if(jadeC()){h-=uUnit*.75*smoothstep(-uUnit,uUnit*.12,w);
+float bb=bonusAt(id);vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5;
+if(bb>4.5)h-=uUnit*.4*(1.-smoothstep(-.6,.6,star((p-c0)*vec2(1,-1),uGrid.w*.3)));
+else if(bb>1.5&&w>0.)h-=uUnit*.35*motifCut(bb,(p-c0)*vec2(1,-1)/uUnit,uGrid.w*.5/uUnit-1.7);}
+else h-=uUnit*.32*smoothstep(-.35,.35,w);}}
 return h;}
 vec3 wood(vec2 mm,float seed,vec3 A,vec3 B,float oak,out float bump){
 float a=mm.x,c=mm.y;
@@ -3646,11 +3673,12 @@ c=ia*(.8+.45*cl);
 vec3 veinCol=b>3.5?vec3(.86,.8,.76):b>1.5?ia*.45:vec3(.42,.43,.45);
 c=mix(c,veinCol,clamp(v+patch*.5,0.,1.)*(b>3.5?.75:.55));rough=.09;coat=1.;}
 if(s==3&&im<.5){
+float jt=0.,pc=.5;
 vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5,lc=(p-c0)/uUnit;
 if(b<1.5){
 vec2 tq=lc*.46+id*11.3;vec2 e=vedge(tq+vec2(fbm3(tq*.7),fbm3(tq*.7+3.))*.35);
 float piece=h12(floor(tq+.5)+e.y*17.);
-float joint=1.-smoothstep(.02,.09,e.x);
+float joint=1.-smoothstep(.02,.09,e.x);jt=joint;pc=piece;
 vec3 tA=ia*vec3(.86,1.02,1.08),tB=ia*vec3(1.08,1.04,.84);
 c=mix(tA,tB,piece)*(.86+.24*h12(vec2(e.y,piece)))*(1.+(fbm3(mm*.6)-.5)*.18);
 float mtx=(1.-smoothstep(0.,.05,vedge(mm*.9).x))*step(.82,piece);c=mix(c,vec3(.32,.27,.2),mtx*.6);
@@ -3674,7 +3702,13 @@ if(uPhotoSurf.w>.5&&b<3.5){
 vec2 uv=clamp(lc/(uGrid.w/uUnit)+.5,0.,1.)*.6+.2+(vec2(h12(id),h12(id+7.3))-.5)*.3;
 vec2 q=b<1.5?vec2(0.):b<2.5?vec2(.5,0.):vec2(0.,.5);
 vec3 ic=pow(texture2D(uInlayPhoto,q+uv*.5).rgb,vec3(2.2));
-c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,min(ic*1.22,vec3(1.)),.85);}}
+c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,min(ic*1.22,vec3(1.)),.85);
+if(jadeC()&&b<1.5)c=mix(c*(.86+.28*pc),vec3(.07,.09,.07),jt*.9);}
+if(jadeC()&&b>1.5&&b<4.5){
+float mk=motifCut(b,lc*vec2(1,-1),uGrid.w*.5/uUnit-1.7);
+c=b<2.5?mix(c,vec3(.36,.42,.38),mk*.75):b<3.5?mix(c,c*.62,mk):mix(c,vec3(.86,.66,.55),mk*.6);
+rough=mix(rough,.55,mk);coat*=1.-mk*.8;}
+}
 if(s==4&&im<.5){
 if(b<2.5){
 float ab=b<1.5?0.:1.;
@@ -3887,7 +3921,7 @@ if(int(uStyle.y+.5)==1&&im<.5){
 float tl=smoothstep(.5,.2,abs(-dc-uGrid.w*.13)/max(.5,uUnit*.16));albedo=mix(albedo,uM,tl*.8);metal=max(metal,tl*.8);}
 if(b>4.5){
 vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5;float sd=star((p-c0)*vec2(1,-1),uGrid.w*.3);
-float st=1.-smoothstep(-.4,.4,sd);albedo=mix(albedo,fmet>.5?uM*1.05:uL3,st);metal=mix(metal,fmet,st);rough=mix(rough,.22,st);coat*=1.-st*fmet;}
+float st=(1.-smoothstep(-.4,.4,sd))*(jadeC()?.35:1.);albedo=mix(albedo,fmet>.5?uM*1.05:uL3,st);metal=mix(metal,fmet,st);rough=mix(rough,.22,st);coat*=1.-st*fmet;}
 else{
 float m=txtSoft(p,.6/uK+.2);float ia=smoothstep(.42,.62,m);
 vec3 lc=b<1.5?uL0:b<2.5?uL1:b<3.5?uL2:uL3;
@@ -4080,6 +4114,7 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
  return job
 }
 // Jade experiment: ?jade=c switches the Jade theme to experiment C and ?jade=a back; the choice is kept on this device.
+const bonusLabels=()=>{try{const q=new URLSearchParams(location.search).get('labels');if(q!=null)localStorage.setItem('te-bonus-labels',q==='1'?'1':'0');return localStorage.getItem('te-bonus-labels')==='1'}catch{return false}}
 const variant=(()=>{try{const q=new URLSearchParams(location.search).get('jade');if(q!=null)localStorage.setItem('te-jade',q==='c'||q==='b'?q:'');const v=localStorage.getItem('te-jade')||'';return v==='b'||v==='c'?v:''}catch{return ''}})()
 // Rendered layers for Jade C can also come from a folder that holds the Rendering Lab's registration.json and renders:
 // ?jadelayers=<folder> on the page URL. The Lab's contract gives the grid corners and the rack slots in image pixels.
@@ -4095,7 +4130,7 @@ function layersFor(){
  if(!layerBase)return Promise.resolve(null)
  if(!layerJob)layerJob=fetch(layerBase+'registration.json').then(r=>r.ok?r.json():null).then(j=>j&&fromRegistration(j,layerBase)).catch(()=>null)
  return layerJob}
-return {photo,usePhoto:true,variant,layersFor,fromRegistration,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+return {photo,usePhoto:true,variant,bonusLabels,layersFor,fromRegistration,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
 const MaterialThemes={
@@ -4219,6 +4254,14 @@ const MaterialPaint=(()=>{
  // v2 themes: carved labels on the board, a rack drawn from the front, and one
  // atlas holding an engraved face for every letter.
  const LABEL={1:'DL',2:'TL',3:'DW',4:'TW'}
+ // The labels switch lives in the in-game Appearance panel and shows only while Jade C is on the board.
+ function labelToggle(){
+  const host=el('boardPreferences');if(!host||el('bonusLabels'))return
+  const lab=document.createElement('label');lab.id='bonusLabelsRow'
+  const box=document.createElement('input');box.type='checkbox';box.id='bonusLabels';box.checked=Materials.bonusLabels()
+  box.onchange=()=>{try{localStorage.setItem('te-bonus-labels',box.checked?'1':'0')}catch{}schedule()}
+  lab.append(box,' Show bonus labels on the squares');host.append(lab)
+ }
  async function paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted){
   const root=document.documentElement,unit=cell/19,bm=bonusMap(),jn=t.joint||1
   const key=name+(t.variant?'-'+t.variant:'')
@@ -4227,11 +4270,15 @@ const MaterialPaint=(()=>{
   if(!wanted())return
   const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
    pocket:[Math.max(.4,unit*.28)*jn,Math.max(.5,unit*.36)*jn,cell*.03,Math.max(.25,unit*.12)*jn],engrave:Math.max(.5,unit*.45)}
+  // C tells the bonus squares apart by stone and carving alone; printed labels are an option (Appearance settings, or ?labels=1).
+  const showLabels=t.variant!=='c'||Materials.bonusLabels()
+  labelToggle()
   const labels=cx=>{
+   if(!showLabels)return
    cx.font='700 '+(cell*(t.inlaySet===3?(cell<34?.42:.35):(cell<34?.5:.43)))+'px '+t.font;try{cx.letterSpacing=(cell*.02)+'px'}catch{}
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
-  const jobs={board:Materials.bake(['b2',pk,key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
+  const jobs={board:Materials.bake(['b2',pk+(showLabels?'L':''),key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
   // The rack body starts just below the tile tops (the CSS insets ::before by the same 3%); the backrest crest sits 30% down it,
   // so tile tops stand clear of the backrest while the carved end blocks rise to the tile tops.
   const rw=R.clientWidth,rh=Math.round(R.clientHeight*.97),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.235)
@@ -4304,6 +4351,20 @@ const MaterialPaint=(()=>{
   for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
   root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
   root.setAttribute('data-material-v2','');root.setAttribute('data-material-stone',ph?'image':'procedural');root.setAttribute('data-materials',name)
+  dock(t,B,R,ap)
+ }
+ // C seats the rack against the board's front edge, as one carved object: the gap between the bottom of the board's apron
+ // and the top of the rack's backrest is measured and taken up by the rack's top margin. Only the position moves;
+ // the rack, its tiles and every hit area keep their size.
+ function dock(t,B,R,ap){
+  if(t.variant!=='c'){R.style.removeProperty('--dock');return}
+  const old=parseFloat(R.style.getPropertyValue('--dock'))||0,b=B.getBoundingClientRect(),r=R.getBoundingClientRect()
+  const rise=parseFloat(R.style.getPropertyValue('--rack-rise'))||0
+  const under=r.left<b.right&&r.right>b.left&&r.top>b.top+b.height*.5
+  const gap=(r.top+r.height*.03-rise)-(b.bottom+(ap||0))
+  if(!under||Math.abs(gap)>120){R.style.removeProperty('--dock');return}
+  const want=Math.round(old-gap-1)
+  if(Math.abs(want-old)>=1)R.style.setProperty('--dock',want+'px')
  }
  // Coalesce hover previews and resize bursts into one bake.
  function schedule(){clearTimeout(queued);queued=setTimeout(paint,90)}

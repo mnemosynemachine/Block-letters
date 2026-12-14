@@ -81,3 +81,12 @@
 /* Rendered rack: ::before is the whole rack image, ::after the same image cut off above the ledge, drawn over the tiles. */
 :root[data-jade-rack-layer][data-material-v2] #rack::before{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:none}
 :root[data-jade-rack-layer][data-material-v2] #rack::after{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);bottom:auto;width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-front,var(--rack-layer)) 0 0/100% 100% no-repeat;clip-path:inset(var(--rack-layer-ledge) 0 0 0)}
+/* Bonus label switch (added by the material engine): shown only while Jade C is on the board. */
+#bonusLabelsRow{display:none;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+:root[data-jade-c] #bonusLabelsRow{display:flex}
+/* C: the rack sits against the board's front edge. The move preview goes under the rack, and --dock (measured by the
+   engine) takes up what gap is left, so board and rack read as one object seen by one camera. */
+:root[data-jade-c][data-material-v2] #rackStage #rack{order:1}
+:root[data-jade-c][data-material-v2] #rackStage #preview{order:2}
+:root[data-jade-c][data-material-v2] #rackStage #actions{order:3}
+:root[data-jade-c][data-material-v2] #rack{margin-top:calc(var(--rack-rise,0px) + var(--dock,0px)) !important}

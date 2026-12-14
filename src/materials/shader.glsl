@@ -47,6 +47,21 @@ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*f*(f*(f*6.-15.)+10.);
 float fbm(vec2 p){float a=.5,s=0.;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<5;i++){s+=a*vnoise(p);p=r*p*2.03+11.7;a*=.5;}return s;}
 float fbm3(vec2 p){float a=.5,s=0.;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<3;i++){s+=a*vnoise(p);p=r*p*2.03+5.3;a*=.5;}return s;}
 float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+// Carved motifs for C's bonus stones, as distance to the cut line in millimetres; q is measured from the square's centre and
+// r is the stone's half width. TL: a square spiral; DW: a diamond in a diamond; TW: a stepped cross round a small square.
+float motifD(float b,vec2 q,float r){
+ float s=r/7.8;q/=s;float d=99.;
+ if(b<2.5){
+  d=min(sdSeg(q,vec2(-5.6,-5.6),vec2(5.6,-5.6)),sdSeg(q,vec2(5.6,-5.6),vec2(5.6,5.6)));
+  d=min(d,min(sdSeg(q,vec2(5.6,5.6),vec2(-5.6,5.6)),sdSeg(q,vec2(-5.6,5.6),vec2(-5.6,-2.8))));
+  d=min(d,min(sdSeg(q,vec2(-5.6,-2.8),vec2(2.8,-2.8)),sdSeg(q,vec2(2.8,-2.8),vec2(2.8,2.8))));
+  d=min(d,min(sdSeg(q,vec2(2.8,2.8),vec2(-2.8,2.8)),sdSeg(q,vec2(-2.8,2.8),vec2(-2.8,0.))));
+  d=min(d,sdSeg(q,vec2(-2.8,0.),vec2(0.,0.)));}
+ else if(b<3.5){vec2 t=mat2(.7071,-.7071,.7071,.7071)*q;d=min(abs(sdBox(t,vec2(4.4),0.)),abs(sdBox(t,vec2(1.9),0.)));}
+ else{float c=min(min(sdBox(q,vec2(5.4,1.9),0.),sdBox(q,vec2(1.9,5.4),0.)),sdBox(q,vec2(3.6),0.));d=min(abs(c),abs(sdBox(q,vec2(1.),0.)));}
+ return d*s;}
+float motifCut(float b,vec2 q,float r){return 1.-smoothstep(.22,.46,motifD(b,q,r));}
 float star(vec2 p,float r){
  const vec2 k1=vec2(.809016994,-.587785252);const vec2 k2=vec2(-.809016994,-.587785252);
  p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;
@@ -254,7 +269,13 @@ float H(vec2 p){
  else if(g==2){h-=uPocket.x*clamp(-dc/uPocket.y,0.,1.);}
  else{h-=uPocket.x*(1.-clamp(-dc/uPocket.y,0.,1.));}
  if(dc<0.&&bonusAt(id)>.5){float e=txtSoft(p,.8/uK+.3);h-=uInkSurf.z*.8*smoothstep(.5,.85,e);
-  if(uStyle.y>2.5&&uStyle.y<3.5)h-=uUnit*.32*smoothstep(-.35,.35,-dc-inlayInset());}
+  if(uStyle.y>2.5&&uStyle.y<3.5){float w=-dc-inlayInset();
+   // C: each stone sits in a pocket carved into the jade, with a sloped wall 1 mm wide down to a floor 0.75 mm deep.
+   if(jadeC()){h-=uUnit*.75*smoothstep(-uUnit,uUnit*.12,w);
+    float bb=bonusAt(id);vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5;
+    if(bb>4.5)h-=uUnit*.4*(1.-smoothstep(-.6,.6,star((p-c0)*vec2(1,-1),uGrid.w*.3)));
+    else if(bb>1.5&&w>0.)h-=uUnit*.35*motifCut(bb,(p-c0)*vec2(1,-1)/uUnit,uGrid.w*.5/uUnit-1.7);}
+   else h-=uUnit*.32*smoothstep(-.35,.35,w);}}
  return h;}
 
 // ---- materials --------------------------------------------------------------
@@ -400,11 +421,12 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
   vec3 veinCol=b>3.5?vec3(.86,.8,.76):b>1.5?ia*.45:vec3(.42,.43,.45);
   c=mix(c,veinCol,clamp(v+patch*.5,0.,1.)*(b>3.5?.75:.55));rough=.09;coat=1.;}
  if(s==3&&im<.5){
+  float jt=0.,pc=.5;
   vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5,lc=(p-c0)/uUnit; // millimetres from the centre of the square
   if(b<1.5){ // turquoise mosaic: small fitted tesserae, each its own tone, set in dark mastic
    vec2 tq=lc*.46+id*11.3;vec2 e=vedge(tq+vec2(fbm3(tq*.7),fbm3(tq*.7+3.))*.35);
    float piece=h12(floor(tq+.5)+e.y*17.);
-   float joint=1.-smoothstep(.02,.09,e.x);
+   float joint=1.-smoothstep(.02,.09,e.x);jt=joint;pc=piece;
    vec3 tA=ia*vec3(.86,1.02,1.08),tB=ia*vec3(1.08,1.04,.84);
    c=mix(tA,tB,piece)*(.86+.24*h12(vec2(e.y,piece)))*(1.+(fbm3(mm*.6)-.5)*.18);
    float mtx=(1.-smoothstep(0.,.05,vedge(mm*.9).x))*step(.82,piece);c=mix(c,vec3(.32,.27,.2),mtx*.6);
@@ -428,7 +450,13 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
    vec2 uv=clamp(lc/(uGrid.w/uUnit)+.5,0.,1.)*.6+.2+(vec2(h12(id),h12(id+7.3))-.5)*.3;
    vec2 q=b<1.5?vec2(0.):b<2.5?vec2(.5,0.):vec2(0.,.5);
    vec3 ic=pow(texture2D(uInlayPhoto,q+uv*.5).rgb,vec3(2.2));
-   c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,min(ic*1.22,vec3(1.)),.85);}}
+   c=b<1.5?mix(c,ic*1.05,.85):b<2.5?ic*.85:mix(c,min(ic*1.22,vec3(1.)),.85);
+   if(jadeC()&&b<1.5)c=mix(c*(.86+.28*pc),vec3(.07,.09,.07),jt*.9);} // C keeps the fitted tesserae over the photo
+  if(jadeC()&&b>1.5&&b<4.5){ // the carved motif: a matte cut that shows paler stone in obsidian and jasper, a grey shadow in shell
+   float mk=motifCut(b,lc*vec2(1,-1),uGrid.w*.5/uUnit-1.7);
+   c=b<2.5?mix(c,vec3(.36,.42,.38),mk*.75):b<3.5?mix(c,c*.62,mk):mix(c,vec3(.86,.66,.55),mk*.6);
+   rough=mix(rough,.55,mk);coat*=1.-mk*.8;}
+  }
  if(s==4&&im<.5){
   if(b<2.5){ // mother-of-pearl (DL) and abalone (TL): layered interference colour
    float ab=b<1.5?0.:1.;
@@ -650,7 +678,7 @@ void main(){
      float tl=smoothstep(.5,.2,abs(-dc-uGrid.w*.13)/max(.5,uUnit*.16));albedo=mix(albedo,uM,tl*.8);metal=max(metal,tl*.8);}
     if(b>4.5){
      vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5;float sd=star((p-c0)*vec2(1,-1),uGrid.w*.3);
-     float st=1.-smoothstep(-.4,.4,sd);albedo=mix(albedo,fmet>.5?uM*1.05:uL3,st);metal=mix(metal,fmet,st);rough=mix(rough,.22,st);coat*=1.-st*fmet;}
+     float st=(1.-smoothstep(-.4,.4,sd))*(jadeC()?.35:1.);albedo=mix(albedo,fmet>.5?uM*1.05:uL3,st);metal=mix(metal,fmet,st);rough=mix(rough,.22,st);coat*=1.-st*fmet;}
     else{
      float m=txtSoft(p,.6/uK+.2);float ia=smoothstep(.42,.62,m);
      vec3 lc=b<1.5?uL0:b<2.5?uL1:b<3.5?uL2:uL3;
