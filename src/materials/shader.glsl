@@ -37,6 +37,7 @@ uniform sampler2D uPhoto;
 uniform sampler2D uInlayPhoto; // optional 2x2 atlas of inlay stones: DL turquoise, TL black stone / DW mother-of-pearl, spare  // optional photographic or generated stone texture
 uniform vec4 uPhotoSurf;   // enabled, millimetres covered by one repeat, blend with the procedural stone, unused
 uniform vec2 uLight;
+uniform float uPersp;   // C: inset of the frame's far corners, CSS px (0 = flat)
 varying vec2 vUv;
 
 // ---- noise -----------------------------------------------------------------
@@ -474,6 +475,11 @@ vec3 inlay(float b,vec2 p,vec2 id,vec3 n,vec3 V,out float rough,out float metal,
 
 void main(){
  vec2 p=vec2(vUv.x,1.-vUv.y)*uRes;
+ if(uMode==0&&uPersp>0.){ // frame drawn in perspective; the field between the bands is untouched
+  float fb=uFrame.y,x0=uPersp*(1.-p.y/uRes.y),y0=uPersp*.35;
+  if(p.x<fb)p.x=(p.x-x0)/(fb-x0)*fb;
+  else if(p.x>uRes.x-fb)p.x=uRes.x-(uRes.x-p.x-x0)/(fb-x0)*fb;
+  if(p.y<fb)p.y=(p.y-y0)/(fb-y0)*fb;}
  vec2 hs=uRes*.5;
  float e=.5/uK+.25;
  float h0=H(p);

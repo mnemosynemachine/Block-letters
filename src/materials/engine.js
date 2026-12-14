@@ -321,7 +321,7 @@ function draw2(mode,w,h,k,t,geo,text){
  const rk=mode===1&&t.rack||{}
  gl.uniform2f(u('uRes'),w,h);gl.uniform1f(u('uK'),k);gl.uniform1f(u('uUnit'),geo.unit);gl.uniform1i(u('uMode'),mode)
  v4('uGrid',geo.grid||[0,0,1,1]);v4('uFrame',geo.frame);v4('uPocket',geo.pocket||[0,0,0,0])
- v4('uStyle',[t.grid,t.inlaySet,t.orn,t.rackEnds]);v4('uRack',geo.rack||[0,0,0,0]);v4('uAtlas',geo.atlas||[1,1,1,1])
+ v4('uStyle',[t.grid,t.inlaySet,t.orn,t.rackEnds]);gl.uniform1f(u('uPersp'),mode===0&&t.variant==='c'&&geo.frame?geo.frame[1]*.42:0);v4('uRack',geo.rack||[0,0,0,0]);v4('uAtlas',geo.atlas||[1,1,1,1])
  gl.uniform1i(u('uMat'),t.mat);gl.uniform1i(u('uFrameMat'),rk.mat??t.frameMat)
  v3('uA',t.a);v3('uB',t.b);v3('uC',t.c);v3('uF1',rk.f1||t.f1);v3('uF2',rk.f2||t.f2);v3('uM',t.m)
  v3('uDL',t.dl);v3('uTL',t.tl);v3('uDW',t.dw);v3('uTW',t.tw);v4('uInlay',t.inlayMetal)

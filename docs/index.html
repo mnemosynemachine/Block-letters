@@ -1254,7 +1254,7 @@ main:has(#game:not([hidden]))>footer{flex:none;margin:10px auto 0;padding:5px 0}
 :root[data-material-v2][data-materials] #rack>button:not(.selected){box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),3px 3px 3px -1px #0b2a1f80,6px 5px 8px -2px #0b2a1f55 !important}
 /* Jade experiment C: the board's front sidewall hangs below the playing surface in an orthographic oblique view, so the 15x15 grid
    and every hit area stay exactly where they were; the shadow moves down to the foot of the sidewall. */
-:root[data-jade-c][data-material-v2][data-materials] #board{overflow:visible !important;margin-bottom:var(--apron-h,0px);box-shadow:0 0 0 .5px #0003 !important}
+:root[data-jade-c][data-material-v2][data-materials] #board{overflow:visible !important;margin-bottom:var(--apron-h,0px);box-shadow:none !important}
 :root[data-jade-c][data-material-v2][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:100%;height:var(--apron-h,0px);background:var(--apron) 0 0/100% 100% no-repeat;border:0;border-radius:0 0 clamp(4px,1.2%,12px) clamp(4px,1.2%,12px);pointer-events:none;z-index:-1;box-shadow:0 2px 2px #0006,0 18px 30px -12px #000c}
 /* Experiment C: the carved backrest rises above the tiles; the rack keeps its own box, and the stage makes room above it. */
 :root[data-jade-c][data-material-v2] #rack::before{top:calc(3% - var(--rack-rise,0px))}
@@ -3338,6 +3338,7 @@ uniform sampler2D uPhoto;
 uniform sampler2D uInlayPhoto;
 uniform vec4 uPhotoSurf;
 uniform vec2 uLight;
+uniform float uPersp;
 varying vec2 vUv;
 float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 vec2 h22(vec2 p){return vec2(h12(p),h12(p+19.19));}
@@ -3727,6 +3728,11 @@ if(s==4&&im>.5){float ham=vedge(mm*.9+id).x;c=ia*(.86+.3*smoothstep(0.,.3,ham));
 return c;}
 void main(){
 vec2 p=vec2(vUv.x,1.-vUv.y)*uRes;
+if(uMode==0&&uPersp>0.){
+float fb=uFrame.y,x0=uPersp*(1.-p.y/uRes.y),y0=uPersp*.35;
+if(p.x<fb)p.x=(p.x-x0)/(fb-x0)*fb;
+else if(p.x>uRes.x-fb)p.x=uRes.x-(uRes.x-p.x-x0)/(fb-x0)*fb;
+if(p.y<fb)p.y=(p.y-y0)/(fb-y0)*fb;}
 vec2 hs=uRes*.5;
 float e=.5/uK+.25;
 float h0=H(p);
@@ -4051,7 +4057,7 @@ function draw2(mode,w,h,k,t,geo,text){
  const rk=mode===1&&t.rack||{}
  gl.uniform2f(u('uRes'),w,h);gl.uniform1f(u('uK'),k);gl.uniform1f(u('uUnit'),geo.unit);gl.uniform1i(u('uMode'),mode)
  v4('uGrid',geo.grid||[0,0,1,1]);v4('uFrame',geo.frame);v4('uPocket',geo.pocket||[0,0,0,0])
- v4('uStyle',[t.grid,t.inlaySet,t.orn,t.rackEnds]);v4('uRack',geo.rack||[0,0,0,0]);v4('uAtlas',geo.atlas||[1,1,1,1])
+ v4('uStyle',[t.grid,t.inlaySet,t.orn,t.rackEnds]);gl.uniform1f(u('uPersp'),mode===0&&t.variant==='c'&&geo.frame?geo.frame[1]*.42:0);v4('uRack',geo.rack||[0,0,0,0]);v4('uAtlas',geo.atlas||[1,1,1,1])
  gl.uniform1i(u('uMat'),t.mat);gl.uniform1i(u('uFrameMat'),rk.mat??t.frameMat)
  v3('uA',t.a);v3('uB',t.b);v3('uC',t.c);v3('uF1',rk.f1||t.f1);v3('uF2',rk.f2||t.f2);v3('uM',t.m)
  v3('uDL',t.dl);v3('uTL',t.tl);v3('uDW',t.dw);v3('uTW',t.tw);v4('uInlay',t.inlayMetal)
