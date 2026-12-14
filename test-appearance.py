@@ -192,6 +192,8 @@ with sync_playwright() as p:
         assert len(selection_colors)>=6, selection_colors
         assert len(page_palettes)>=7, page_palettes
         white=board_style("marble")
+        assert page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily").startswith("Georgia")
+        assert "linear-gradient" in page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
         page.locator("#appearance").click()
@@ -288,6 +290,12 @@ with sync_playwright() as p:
             page.evaluate("window.scrollTo(0,0)")
             page.wait_for_function("""() => {const e=document.querySelector('header .brandWordmark'),r=e.getBoundingClientRect(),header=e.closest('header').getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&r.left>=header.left-1&&r.right<=header.right+1&&r.left>=8&&r.right<=innerWidth-8&&s.marginLeft==='0px'&&s.marginRight==='0px'}""")
         page.set_viewport_size({"width":1024,"height":1366})
+        # Header and game content occupy separate viewport regions.
+        for w,h in [(390,844),(844,390),(1024,1366),(1366,1024)]:
+            page.set_viewport_size({"width":w,"height":h})
+            page.wait_for_function("""() => {const a=document.querySelector('header').getBoundingClientRect(),b=document.querySelector('#game').getBoundingClientRect();return b.top>=a.bottom+5&&a.top>=-1}""")
+            page.evaluate("document.querySelector('#game').scrollTop=0")
+            assert page.locator("#board").bounding_box()["y"]>=page.locator("header").bounding_box()["y"]+page.locator("header").bounding_box()["height"]-1
         # The normal header must remain in the visible viewport when the page is scrolled.
         for w,h in [(390,844),(844,390),(1024,1366)]:
             page.set_viewport_size({"width":w,"height":h})
