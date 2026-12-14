@@ -1,6 +1,6 @@
-# Cloudflare backend (v3.7 beta candidate)
+# Cloudflare backend (v4.2 friends beta)
 
-This alternative backend retains the v3.6 JSON `/game` protocol and Python self-hosting remains unchanged. It uses ES modules, not TypeScript: there is no transpilation or application npm runtime dependency. The `GameHub` Durable Object serializes mutations and uses private SQLite storage. The Worker accepts HTTP and WebSocket requests only on `/game`, `/healthz`, and `/ws`. GitHub Pages remains the frontend.
+This alternative backend retains the v3.6 JSON `/game` protocol and Python self-hosting remains unchanged. It uses ES modules, not TypeScript: there is no transpilation or application npm runtime dependency. The `GameHub` Durable Object serializes mutations and uses private SQLite storage. The Worker accepts HTTP and WebSocket requests only on `/game`, `/healthz`, and `/ws`. The Worker serves the frontend from docs as static assets, with GitHub Pages supported as a fallback.
 
 ## Release gate
 
@@ -17,7 +17,7 @@ This alternative backend retains the v3.6 JSON `/game` protocol and Python self-
 - The immutable 183,997-word independent house list is bundled with the Worker. Exact line matching avoids parsing a large Set on each invocation. No licensed NWL is bundled; online NWL games are unranked and use manual rulings. The existing Python server still supports a separately licensed list.
 - The Worker validates origins and bounded request bodies; each seat sees its own rack only. WebSocket clients authenticate in their first message (no session in URLs); notifications contain only room/revision and trigger authenticated state fetches. The client polls every 30 seconds when connected, every 5 seconds if disconnected, and suspends when hidden. Alarms schedule real review/forfeit/cleanup deadlines, not a fixed heartbeat. One hub is intentionally simple for an initial small beta; shard rooms before a large launch.
 - HTTPS/WSS only for the public frontend. No moderation, password recovery, deletion UI, anti-collusion guarantee, production load test or independent audit yet. Add abuse monitoring and backup strategy before unrestricted launch. Keep the Cloudflare account on Free: resource limits can interrupt service.
-- `SERVER_URL` deliberately remains blank pending the real deployment URL. No live endpoint, runtime resource consumption or real browser tests are claimed yet.
+- `SERVER_URL` is configured for the published Worker and GitHub Pages hostnames. Local CI exercises the real Worker runtime; live resource consumption, physical-device behavior and deployment are not established by CI. The static _headers file applies only to static assets; JSON API security headers are set by the Worker.
 
 ## Tests
 
