@@ -347,7 +347,8 @@ async function strips(W,Hh){
    y+=n;if(y>=Hh)break
    const dt=performance.now()-t0
    rows=Math.max(8,Math.min(Hh,Math.round(n*Math.min(4,24/Math.max(1,dt)))))
-   if(dt>12)await new Promise(r=>setTimeout(r,0))
+   // yield until the page has painted a frame (so input, layout and animations keep running), or 100 ms in a hidden tab
+   if(dt>8)await new Promise(r=>{let done=false;const go=()=>{if(!done){done=true;r()}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,100)})
    if(!gl)throw new Error('context lost')
   }
  }finally{gl&&gl.disable(gl.SCISSOR_TEST)}
