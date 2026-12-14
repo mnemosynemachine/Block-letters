@@ -106,7 +106,7 @@ class Accounts:
               SELECT ROW_NUMBER() OVER (ORDER BY wins DESC,points DESC,best DESC,name COLLATE NOCASE) place,*
               FROM totals)
             SELECT place,name,games,wins,ties,points,best FROM ranked
-            WHERE place<=50 OR uid=? ORDER BY place""",(uid,)).fetchall()
+            WHERE place<=10 ORDER BY place""").fetchall()
         return dict(rows=rows)
 
 def open_store():
