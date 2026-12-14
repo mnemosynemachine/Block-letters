@@ -567,7 +567,9 @@ const MaterialPaint=(()=>{
    ;[['x',pl-r[0]*iw],['y',pt-r[1]*ih],['w',iw],['h',ih]].forEach(([k2,v])=>node.style.setProperty(pre+'-'+k2,px(v)))
    return ih}
   const unplace=(node,pre)=>['','-x','-y','-w','-h','-ledge'].forEach(s2=>node.style.removeProperty(pre+s2))
-  if(lb)place(B,'--layer',L.board.src,null,L.board.field);else unplace(B,'--layer')
+  if(lb){place(B,'--layer',L.board.src,null,L.board.field) // room below for whatever of the render hangs under the board (its front thickness)
+   const st=B.style,below=parseFloat(st.getPropertyValue('--layer-y'))+parseFloat(st.getPropertyValue('--layer-h'))-B.offsetHeight;st.setProperty('--layer-below',px(Math.max(0,below)))}
+  else{unplace(B,'--layer');B.style.removeProperty('--layer-below')}
   if(lr){const ih=place(R,'--rack-layer',L.rack.src,null,L.rack.row);R.style.setProperty('--rack-layer-ledge',px((L.rack.ledge??1)*ih))}else unplace(R,'--rack-layer')
   root.toggleAttribute('data-jade-board-layer',!!lb);root.toggleAttribute('data-jade-rack-layer',!!lr)
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')

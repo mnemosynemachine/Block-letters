@@ -74,7 +74,7 @@
 /* Jade C with rendered layers (see paint2): the frame image sits behind (::after, z -2) and overhangs the board box; the baked
    field sits on top of it (::before, z -1), clipped to the playing field, so squares, inlays and labels stay live. The board box,
    the grid and every hit area are unchanged. Coordinates hide because the rendered frame covers their gutter. */
-:root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board{background:none !important;box-shadow:none !important;overflow:visible !important;margin-bottom:0}
+:root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board{background:none !important;box-shadow:none !important;overflow:visible !important;margin-bottom:var(--layer-below,0px)}
 :root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board::before{content:"" !important;display:block !important;position:absolute;inset:0;border:0;border-radius:0;opacity:1;box-shadow:none;background:var(--plate) 0 0/100% 100% no-repeat;clip-path:inset(var(--pad));z-index:-1;pointer-events:none}
 :root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;inset:auto;left:var(--layer-x);top:var(--layer-y);width:var(--layer-w);height:var(--layer-h);background:var(--layer) 0 0/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none;z-index:-2;pointer-events:none}
 :root[data-jade-board-layer] .frame :is(.cols,.rows){visibility:hidden}
