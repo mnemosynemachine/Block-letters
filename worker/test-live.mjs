@@ -2,9 +2,16 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {connect} from 'node:net';
+import {readFileSync} from 'node:fs';
 const base=process.env.WORKER_URL||'http://127.0.0.1:8766',origin='https://mnemosynemachine.github.io';
 async function call(data,token='',status=200,site=origin){const r=await fetch(base+'/game',{method:'POST',headers:{Origin:site,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});const result=await r.json();assert.equal(r.status,status,JSON.stringify(result));return result}
 assert.equal((await (await fetch(base+'/healthz')).json()).backend,'cloudflare-beta');await call({action:'lists'},'',403,'https://evil.test');await call({action:'profile'},'',401);assert.equal((await call({action:'lists'})).transport,'ws');
+// Verify production static asset routing and the exact deployed vocabulary/attribution bytes.
+for(const name of ['bot-vocabulary.txt','BOT-VOCABULARY-LICENSE.txt','Block-Letters-Words.txt']){
+ const asset=await fetch(base+'/'+name);assert.equal(asset.status,200,name);assert.equal(await asset.text(),readFileSync(new URL('../docs/'+name,import.meta.url),'utf8'),name);
+}
+const home=await fetch(base+'/');assert.equal(home.status,200);assert((await home.text()).includes('v4.1 · Block Letters'));
+console.log('Actual Worker: v4.1 frontend and complete vocabulary assets served.');
 const salt=randomBytes(4).toString('hex'),password='Runtime-test-'+randomBytes(14).toString('hex');
 const a=await call({action:'signup',name:'Alpha'+salt,password}),b=await call({action:'signup',name:'Beta'+salt,password});
 const login=await call({action:'login',name:a.name,password});await call({action:'logout'},login.session);await call({action:'profile'},login.session,401);
