@@ -1,13 +1,13 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert')
-function client(storage=new Map()){
- const nodes={}
+function client(storage=new Map(),href='http://localhost/'){
+ const nodes={},location=new URL(href),history={state:null,replaceState(_state,_title,url){location.href=url}}
  function element(){return {children:[],value:'',style:{},attrs:{},get textContent(){return this._text||''},set textContent(x){this._text=x;this.children=[]},append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},closest(){return this},showModal(){this.open=true},close(){this.open=false}}}
  const get=id=>nodes[id]??=element()
  const html=fs.readFileSync('docs/index.html','utf8')
  get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
  get('boardData').textContent=html.split('id="boardData" type="application/json">')[1].split('</script>')[0]
  get("dictionary").value="NWL"
- const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{documentElement:element(),createElement:element,getElementById:get,elementFromPoint:()=>nodes.dropTarget},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>{throw Error('Native confirmation is forbidden')}})
+ const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},URL,location,history,crypto:require('crypto').webcrypto,document:{documentElement:element(),createElement:element,getElementById:get,elementFromPoint:()=>nodes.dropTarget},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>{throw Error('Native confirmation is forbidden')}})
  vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
  ctx.testVocabulary=fs.readFileSync('docs/bot-vocabulary.txt','utf8');vm.runInContext('botRank=parseBotVocabulary(testVocabulary)',ctx)
  return {drop:i=>{nodes.dropTarget=get('board').children[i]},run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
@@ -31,6 +31,18 @@ async function play(c,n=3){
  assert.equal(c.state().players[k][1],predicted)
 }
 (async()=>{
+{
+ const c=client(new Map(),'https://tile-and-error.mnemosynemachine.workers.dev/?utm_source=chatgpt.com&room=ABCD12#rules')
+ assert.equal(c.run('location.href'),'https://tile-and-error.mnemosynemachine.workers.dev/?room=ABCD12#rules')
+ assert.equal(c.run('incomingRoom'),'ABCD12')
+ assert.equal(c.run("roomInviteURL('ABCD12')"),'https://tile-and-error.mnemosynemachine.workers.dev/?room=ABCD12')
+ assert.equal(c.run('socketURL()'),'wss://tile-and-error.mnemosynemachine.workers.dev/ws')
+ c.run("session='test';account='Test';restoreLobby()");assert.equal(c.get('code').value,'ABCD12');assert.equal(c.run('soloMode'),false)
+ assert.equal(c.run("cleanReferralURL('https://example.com/?utm_source=chatgpt.com&utm_medium=chat&gclid=123')"),'https://example.com/')
+ assert.equal(c.run("cleanReferralURL('https://example.com/?room=ABCDE&view=game')"),'https://example.com/?room=ABCDE&view=game')
+ assert.equal(client().run('socketURL()'),'ws://localhost/ws')
+ console.log('Clean URL, direct invite and same-origin WebSocket endpoint checks passed.')
+}
 {
  const c=client();c.run('botRank=null');c.get('guestSolo').onclick();c.get('difficulty').value='medium';c.get('format').value='casual'
  await c.get('soloStart').onclick()
