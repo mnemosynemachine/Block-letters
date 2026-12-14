@@ -1612,7 +1612,7 @@ function chooseBlank(i){
 function tile(parent,c,style,fn){
  const b=document.createElement('button')
  b.className=style;b.onclick=fn
- if(c){b.textContent=c.toUpperCase();if(face(c)!==c)b.className+=' blank';const sub=document.createElement('sub');sub.textContent=pts(state.values[face(c)]);if(state.values[face(c)]===10)b.className+=' ten';b.append(sub)}
+ if(c){b.textContent=c.toUpperCase();if(face(c)!==c)b.className+=' blank';const sub=document.createElement('sub');sub.textContent=String(state.values[face(c)]);if(state.values[face(c)]===10)b.className+=' ten';b.append(sub)}
  el(parent).append(b);return b
 }
 function available(s){return Math.max(0,s.bag-(s.review?s.last.length:0))}
@@ -1725,7 +1725,7 @@ function render(){
  if(v&&prior&&!prior[i])b.className+=' arrived'
  if(!c&&s.bonus[i])b.textContent=i===112?'★':s.bonus[i]
  b.setAttribute('data-cell',String(i))
- b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c?c.toUpperCase()+' '+pts(s.values[face(c)]):s.bonus[i]||'empty'))
+ b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c?c.toUpperCase()+' '+s.values[face(c)]+' points':s.bonus[i]||'empty'))
  })
  if(!s.solo||s.turn===0)s.rack.forEach((c,k)=>{const b=tile('rack',c,Object.values(pending).includes(k)?'used':selected===k?'selected':'',()=>{if(mine&&!Object.values(pending).includes(k)){selected=k===selected?-1:k;render()}});if(mine)bindDrag(b,s,k)})
  el('undo').disabled=el('play').disabled=!mine||!Object.keys(pending).length
