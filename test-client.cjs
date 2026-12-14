@@ -15,7 +15,7 @@ function client(storage=new Map()){
 async function play(c,n=3){
  assert.equal(c.get("rack").children.length,7)
  assert.equal(c.get('board').children.length,225)
- assert(c.get('rack').children.every(b=>/^₿\d+$/.test(b.children[0].textContent)))
+ assert(c.get('rack').children.every(b=>/^\d+$/.test(b.children[0].textContent)))
  for(let i=0;i<n;i++){
   c.get('rack').children[i].onclick()
   c.get('board').children[112-i].onclick()
