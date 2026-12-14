@@ -1243,7 +1243,7 @@ main:has(#game:not([hidden]))>footer{flex:none;margin:10px auto 0;padding:5px 0}
 :root[data-material-v2] #board>.tile sub,:root[data-material-v2] #rack>button sub,:root[data-material-v2] #dragGhost sub{-webkit-text-fill-color:transparent !important}
 :root[data-material-v2] :is(#board>.tile,#rack>button,#dragGhost).unassignedBlank::before{border-color:var(--tile-ink) !important;opacity:.45}
 :root[data-material-v2] #rack{padding-inline:max(13px,3.4%) !important;background:none !important;box-shadow:none !important;position:relative;isolation:isolate}
-:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 1px #0008) drop-shadow(0 10px 12px #0007);pointer-events:none}
+:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:14% 0 0 0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 1px #0008) drop-shadow(0 10px 12px #0007);pointer-events:none}
 :root[data-material-v2] #rack::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:auto;bottom:0;height:var(--ledge,20%);z-index:3;border:0;border-radius:0;background:var(--plate) 0 100%/100% auto no-repeat;pointer-events:none}
 /* Tile states differ in form as well as colour: a draft tile is lifted with a full ring, the last move carries a bar along its foot. */
 :root[data-material-v2] #board>.tile.draft{box-shadow:0 1px 0 var(--tile-edge-mat),0 6px 10px -1px #000c,0 0 0 2px var(--draft-ring,#fff6d8),0 0 0 3.5px #0009 !important}
@@ -3998,7 +3998,8 @@ const MaterialPaint=(()=>{
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
   const jobs={board:Materials.bake(['b2',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
-  const rw=R.clientWidth,rh=R.clientHeight,rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.2)
+  // The rack is lower than the tiles, so their tops stand clear of the backrest (the CSS insets ::before by the same 14%).
+  const rw=R.clientWidth,rh=Math.round(R.clientHeight*.86),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.23)
   if(rw&&rh)jobs.rack=Materials.bake(['r2',name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[0,0,Math.max(2,rh*.07),0],rack:[lip,rh*.12,Math.max(5,rpad*.85),t.rackOrn],seed:5},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
   const faces=cx=>{

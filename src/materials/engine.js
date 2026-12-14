@@ -465,7 +465,8 @@ const MaterialPaint=(()=>{
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
   const jobs={board:Materials.bake(['b2',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
-  const rw=R.clientWidth,rh=R.clientHeight,rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.2)
+  // The rack is lower than the tiles, so their tops stand clear of the backrest (the CSS insets ::before by the same 14%).
+  const rw=R.clientWidth,rh=Math.round(R.clientHeight*.86),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.23)
   if(rw&&rh)jobs.rack=Materials.bake(['r2',name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[0,0,Math.max(2,rh*.07),0],rack:[lip,rh*.12,Math.max(5,rpad*.85),t.rackOrn],seed:5},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
   const faces=cx=>{
