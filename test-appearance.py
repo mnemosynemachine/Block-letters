@@ -176,6 +176,8 @@ with sync_playwright() as p:
         assert "₿" not in page.locator("#scores").inner_text()
         assert page.locator("header h1").inner_text()=="Tile & Error"
         def board_style(theme):
+            # Names the step in the log, so an intermittent WebKit timeout says which theme it was on.
+            print(engine.name,"board style",theme,page.evaluate("JSON.stringify({baking:(window.Materials&&Materials.stats||[]).length,materials:document.documentElement.dataset.materials||''})"),flush=True)
             page.locator("#appearance").click()
             page.locator("#theme-"+theme).click()
             page.locator("#preferences button[aria-label='Close settings']").click()
