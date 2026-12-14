@@ -58,6 +58,37 @@ with sync_playwright() as p:
             }""")
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         initial_geometry=geometry()
+        # Drag a nonblank rack tile to an empty board square, then back.
+        def check_drag():
+            tile=page.locator("#rack button:not(.blank)").first
+            start=tile.bounding_box()
+            target=page.locator("#board button").nth(112).bounding_box()
+            rack=page.locator("#rack").bounding_box()
+            board=page.locator("#board").bounding_box()
+            # The initial game may contain a computer opening; use an empty cell.
+            target_cell=page.locator("#board button:not(.tile)").first
+            target=target_cell.bounding_box()
+            idx=int(target_cell.get_attribute("data-cell"))
+            sx,sy=start["x"]+start["width"]/2,start["y"]+start["height"]/2
+            tx,ty=target["x"]+target["width"]/2,target["y"]+target["height"]/2
+            page.mouse.move(sx,sy)
+            page.mouse.down()
+            page.mouse.move(tx,ty,steps=12)
+            ghost=page.locator("#dragGhost")
+            assert ghost.is_visible()
+            assert abs(ghost.bounding_box()["width"]-target["width"])<1
+            page.mouse.up()
+            placed=page.locator("#board button").nth(idx)
+            assert "draft" in placed.get_attribute("class")
+            page.mouse.move(tx,ty)
+            page.mouse.down()
+            page.mouse.move(sx,sy,steps=12)
+            assert abs(ghost.bounding_box()["width"]-start["width"])<1
+            page.mouse.up()
+            assert "draft" not in placed.get_attribute("class")
+            assert not ghost.is_visible()
+        check_drag()
+
         # Force only panel visibility (not game state) to verify the layout invariant.
         def panel_geometry():
             return page.evaluate("""() => {
@@ -116,6 +147,14 @@ with sync_playwright() as p:
         page.locator("#theme-bamboo").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
         assert page.locator("#boardTheme").input_value()=="black-marble"
+        bamboo=page.locator("#theme-bamboo").bounding_box()
+        glass=page.locator("#theme-glass").bounding_box()
+        # Move into the real gutter between the two bottom-row choices.
+        page.mouse.move((glass["x"]+glass["width"]+bamboo["x"])/2,bamboo["y"]+bamboo["height"]/2)
+        assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
+        assert page.locator("#boardTheme").input_value()=="black-marble"
+        page.locator("#theme-glass").hover()
+        assert page.evaluate("document.documentElement.dataset.board")=="glass"
         page.locator("#themePreview").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
         page.locator("#theme-ocean").click()
