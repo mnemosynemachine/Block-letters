@@ -22,11 +22,11 @@ async function play(c,n=3){
   c.get('board').children[112-i].onclick()
   if(c.get('wild').open)c.get('letters').children[0].onclick()
  }
- const predicted=+c.get('preview').textContent.split('₿').pop()
+ const predicted=+c.get('preview').textContent.split('+').pop()
  const k=c.state().turn
  await c.get('play').onclick()
- assert(c.get('playLabel').textContent.includes('+₿'))
- assert(c.state().log[0].includes('+₿'))
+ assert(c.get('playLabel').textContent.includes('+'))
+ assert(c.state().log[0].includes('+'))
  assert(predicted>0)
  assert.equal(c.state().players[k][1],predicted)
 }
@@ -81,7 +81,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'bamboo')
  c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');c.get('theme-ocean').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('theme-terracotta').onblur();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
- const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Block%20Letters%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
+ const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,3)
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()
  c.get('appearance').onclick();assert(c.get('boardPreferences').hidden);c.get('preferences').close()
@@ -207,7 +207,7 @@ for(let size of [2,3,4]){
  assert(!final.state().over)
  while(final.state().review){final.get('reveal').onclick();await final.get('accept').onclick()}
  assert(final.state().over)
- assert(final.get('scores').children.every(d=>d.children.at(-1).textContent.includes(' = ₿')||d.children.at(-1).textContent.includes(' = −₿')))
+ assert(final.get('scores').children.every(d=>d.children.at(-1).textContent.match(/ = −?\d+$/)))
  final.state().players.forEach((p,i)=>assert.equal(p[1],i===who?2+10*(size-1):-10))
  console.log(size,'local + online passed')
 }
@@ -272,7 +272,7 @@ for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casu
  const stamp=t=>{s.elapsed[s.turn]=t;s.stamp=Date.now();c.run('updateClocks()')}
  stamp(limit-299);assert.equal(c.get('activeTime').className,'soon')
  stamp(limit-59);assert.equal(c.get('activeTime').className,'late')
- stamp(limit+61);assert(c.get('activeTime').textContent.includes('−₿20'))
+ stamp(limit+61);assert(c.get('activeTime').textContent.includes('−20'))
  stamp(limit+600);assert.equal(!!s.over,speed==='tournament')
 }
 {
@@ -321,7 +321,7 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  const rows=c.run('historyRows(state.log)');assert.equal(rows.filter(r=>r.kind==='withdrawn').length,1);assert.equal(rows.filter(r=>r.kind==='pending').length,0)
  assert(rows.some(r=>r.status==='Challenge'))
  const h=c.run("historyRows(['Player · Confirmed AT · +₿4','Player · Proposed AT · +₿4','Opening draw · Player A'])")
- assert.equal(h.length,2);assert.equal(h[0].kind,'confirmed');assert.equal(h[0].score,'+₿4')
+ assert.equal(h.length,2);assert.equal(h[0].kind,'confirmed');assert.equal(h[0].score,'+4');assert(!JSON.stringify(h).includes('₿'));const modern=c.run("historyRows(['Player · Confirmed AT · +4','Player · Proposed AT · +4'])");assert.equal(modern.length,1);assert.equal(modern[0].score,'+4')
  c.run("render()");assert(c.get('log').children.some(r=>r.className.includes('withdrawn')))
  console.log('One-tap multiword challenge and consolidated move history passed')
 }
