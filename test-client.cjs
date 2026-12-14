@@ -225,4 +225,15 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
  console.log('Guest solo, difficulty search, hidden computer rack and automatic challenge passed')
 }
+{
+ const c=client();c.run("session='rank-test';account='Tester';serverTransport='ws';soloMode=true;houseWords=new Set(['AT']);startLocal();clearTimeout(botTimer);botTimer=null;state.over=true;state.difficulty='medium';state.players[0][1]=350;state.players[1][1]=200;render()")
+ assert(!c.get('soloPost').hidden);assert(!c.get('soloScoreBox').hidden)
+ c.run("var posted=0;api=async(action,data)=>{if(action==='solo_submit'){posted++;if(data.score!==350||data.difficulty!=='medium')throw Error('bad payload');return {best:350}}return {rows:[[1,'Tester',350,200,'standard']]}}")
+ await c.get('soloPost').onclick();assert(c.get('soloPost').disabled);assert.equal(c.run('posted'),1)
+ await c.get('soloPost').onclick();assert.equal(c.run('posted'),1)
+ await c.get('soloView').onclick();assert.equal(c.get('rankCategory').value,'medium');assert(!c.get('soloRanks').hidden);assert.equal(c.get('soloRankRows').children.length,1)
+ c.run("state.difficulty='easy';render()");assert(c.get('soloScoreBox').hidden)
+ c.run("state.difficulty='hard';state.forfeit=0;render()");assert(c.get('soloScoreBox').hidden)
+ console.log('Solo score UI: submission, duplicate prevention, category and eligibility passed')
+}
 })()
