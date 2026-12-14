@@ -311,6 +311,26 @@ with sync_playwright() as p:
             board=timed.locator("#board").bounding_box()
             assert board["y"]+board["height"]<=h+1, (board,h)
             timed.screenshot(path=str(out/(engine.name+"-timed-focus-"+str(w)+".png")))
+        # Isolate four-seat CSS from game logic using the actual rendered score rows.
+        timed.evaluate("""() => {
+            const scores=document.querySelector('#scores');
+            for(let i=2;i<4;i++){const r=scores.firstElementChild.cloneNode(true);r.dataset.seat=String(i);r.classList.remove('active','thinking');r.removeAttribute('aria-current');r.querySelector('time').removeAttribute('id');r.querySelector('.playerName').textContent='Player '+(i+1);scores.append(r);}
+        }""")
+        for scheme in ("light","dark"):
+            timed.emulate_media(color_scheme=scheme)
+            timed.wait_for_function("document.documentElement.dataset.resolvedAppearance === '"+scheme+"'")
+            for focus in (True,False):
+                timed.evaluate("(v)=>document.documentElement.dataset.focusPlay=String(v)",focus)
+                for seat in range(4):
+                    colors=timed.evaluate("""(seat) => {
+                        const rows=[...document.querySelectorAll('#scores .row')];
+                        rows.forEach((r,i)=>r.classList.toggle('active',i===seat));
+                        return rows.map(r=>{const s=getComputedStyle(r);return [s.borderInlineStartColor,s.backgroundColor,s.getPropertyValue('--seat-tint').trim(),getComputedStyle(r.querySelector('b')).color]})
+                    }""",seat)
+                    assert len(set(c[0] for c in colors))==4
+                    assert all(c[0]==c[3] for c in colors)
+                    assert len(set(c[1] for i,c in enumerate(colors) if i!=seat))==1
+                    assert colors[seat][1]!=colors[(seat+1)%4][1]
         timed.close()
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)
