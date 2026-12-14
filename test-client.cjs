@@ -65,7 +65,18 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='dark';c.get('boardTheme').value='classic';c.get('appearanceChoice').onchange()
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'dark')
  const reload=client(storage);assert.equal(reload.get('boardTheme').value,'classic');assert.equal(reload.get('appearanceChoice').value,'dark')
- c.get('guestSolo').onclick();c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
+ for(const theme of ['walnut','classic','dark','minimal','marble','black-marble','ocean','terracotta']){
+  c.get('boardTheme').value=theme;c.get('boardTheme').onchange()
+  assert.equal(c.run("document.documentElement.getAttribute('data-board')"),theme)
+ }
+ c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
+ assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'light')
+ assert.equal(client(storage).get('boardTheme').value,'terracotta')
+ const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'))
+ c.get('guestSolo').onclick();assert(!c.get('menu').hidden);assert(c.get('ranking').hidden);assert(c.get('logout').hidden)
+ c.get('name').value='Guest';c.get('name').oninput();assert.equal(c.get('identity').textContent,'Guest')
+ c.get('identity').onclick();assert(c.get('personalStats').open);c.get('personalStats').close()
+ c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
  c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
  const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
  c.drop(112);b.onpointerdown(ev);b.onpointermove({...ev,clientX:50});b.onpointerup({...ev,clientX:50})
@@ -75,6 +86,7 @@ async function play(c,n=3){
  assert.equal(c.state().stats[0].bestWord,'AT');assert.equal(c.state().stats[0].bestWordPoints,4)
  await c.get('resign').onclick();assert(c.state().over);assert.equal(c.state().forfeit,0);assert(!c.get('postGame').hidden)
  assert.equal(c.run("readStats().medium.losses"),1);c.run('render()');assert.equal(c.run("readStats().medium.losses"),1)
+ c.get('identity').onclick();assert(c.get('personalStats').open);assert(c.get('personalStatsRows').children[0].children[1].textContent.includes('1 losses'));c.get('personalStats').close()
  const id=c.state().localId;await c.get('rematch').onclick();assert(!c.state().over);assert.notEqual(c.state().localId,id);assert.equal(c.state().difficulty,'medium')
  c.run("clearTimeout(botTimer);botTimer=null");c.get('back').onclick();c.get('guestExit').onclick()
  console.log('Appearance persistence, pointer placement, confirmed word statistics, resignation, personal totals and rematch passed')
@@ -87,6 +99,7 @@ for(let size of [2,3,4]){
   c.get('authSwitch').onclick()
   await c.get('auth').onsubmit({preventDefault(){}})
   assert(c.get('auth').hidden,c.get('authStatus').textContent)
+  assert(!c.get('ranking').hidden&&!c.get('logout').hidden);c.get('identity').onclick();assert(c.get('personalStats').open);c.get('personalStats').close()
  }
  await a.send('create',{name:'Host',size,speed:'tournament'})
  for(const c of group.slice(1))await c.send('join',{name:'Guest',code:a.state().code})
