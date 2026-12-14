@@ -264,6 +264,13 @@ with sync_playwright() as p:
         # Freeze no state: wait for the computer to complete its initial turn if necessary.
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         check_actions()
+        # The editorial wordmark is never full-bleed or clipped by a viewport edge.
+        assert page.locator("#focusToggle .iconExpand path").get_attribute("d")=="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
+        for w,h in [(320,740),(390,844),(844,390),(1024,1366),(1366,1024)]:
+            page.set_viewport_size({"width":w,"height":h})
+            page.evaluate("window.scrollTo(0,0)")
+            page.wait_for_function("""() => {const e=document.querySelector('header .brandWordmark'),r=e.getBoundingClientRect(),header=e.closest('header').getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&r.left>=header.left-1&&r.right<=header.right+1&&r.left>=8&&r.right<=innerWidth-8&&s.marginLeft==='0px'&&s.marginRight==='0px'}""")
+        page.set_viewport_size({"width":1024,"height":1366})
         # The normal header must remain in the visible viewport when the page is scrolled.
         for w,h in [(390,844),(844,390),(1024,1366)]:
             page.set_viewport_size({"width":w,"height":h})
