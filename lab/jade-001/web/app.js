@@ -11,8 +11,10 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXP = (params.get('exp') === '001' || location.hash === '#exp-001') ? '001' : '002';   // experiment asset set (#exp-001 works inside the artifact viewer)
-const DIR = EXP === '001' ? 'assets' : 'assets-002';
+const EXPS = ['001', '002', '003'];
+const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '003';   // experiment asset set (#exp-001 works inside the artifact viewer)
+const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP;
+document.documentElement.dataset.exp = EXP;
 const t0 = performance.now();
 
 // ---------------------------------------------------------------- geometry
@@ -306,8 +308,9 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
 // ---------------------------------------------------------------- boot
 (async () => {
   R = await (await fetch(`${DIR}/registration.json`)).json();
-  const xb = $('#exp'); xb.textContent = EXP === '001' ? 'Show experiment 002' : 'Show experiment 001';
-  xb.onclick = () => { if (params.get('exp')) { const q = new URLSearchParams(location.search); q.set('exp', EXP === '001' ? '002' : '001'); location.search = q; } else { location.hash = EXP === '001' ? 'exp-002' : 'exp-001'; location.reload(); } };
+  const next = EXPS[(EXPS.indexOf(EXP) + 1) % EXPS.length];
+  const xb = $('#exp'); xb.textContent = 'Show experiment ' + next;
+  xb.onclick = () => { if (params.get('exp')) { const q = new URLSearchParams(location.search); q.set('exp', next); location.search = q; } else { location.hash = 'exp-' + next; location.reload(); } };
   $('.badge').textContent = 'Rendering lab ' + EXP;
   const g = R.board.grid; H = homography([g.tl, g.tr, g.br, g.bl]);
   const want = layout();

@@ -27,7 +27,12 @@ WIDTH = opt('--width', 2048)
 SAMPLES = opt('--samples', 96)
 TILT = opt('--tilt', 20.0)          # camera tilt from vertical, degrees
 TEX = opt('--tex', '')              # folder of image textures (Grok swatches); '' = procedural
-RELIEF = opt('--relief', '')        # experiment 002: greyscale height map for the carved frame panels
+PANELS = opt('--panels', 2)          # relief panels per frame side
+RACK2 = '--rack2' in args            # experiment 003: pierced backrest and tall end posts
+RELIEF = opt('--relief', '')
+RTILE = '--relief-tile' in args      # height map is one seamless period: repeat it along each side
+POCKETS = '--pockets' in args
+LOOK2 = '--look2' in args            # reviewer pass: more contrast, emerald inclusions, crisper ivory tiles        # recessed bonus inlays with visible pocket walls        # experiment 002: greyscale height map for the carved frame panels
 os.makedirs(OUT, exist_ok=True)
 
 # ------------------------------------------------------------- dimensions
@@ -36,9 +41,10 @@ N = 15
 HALF = N / 2                 # 7.5: playing surface half extent
 CELL = 0.96                  # cell stone size (0.04 incised joint)
 LIP = 0.16                   # flat step between grid and frame
-FRAME = 2.3                  # carved frame width
+FRAME = float(sys.argv[sys.argv.index('--frame') + 1]) if '--frame' in sys.argv else 2.3   # carved frame width
 OUTER = HALF + LIP + FRAME   # 9.96 outer half extent
-CORNER = 2.7                 # architectural corner block
+CORNER = 2.7 * FRAME / 2.3    # architectural corner block scales with the frame
+KC = CORNER / 2.7
 FRAME_TOP = 0.34
 SLAB_BOTTOM = -1.25
 PLINTH_BOTTOM = -1.45
@@ -132,6 +138,11 @@ def jade_material(name='jade', seed=0.0, tone=1.0):
             if os.path.exists(os.path.join(TEX, 'jade-macro.jpg')):
                 macro = image_color(nt, vec, 'jade-macro.jpg', 1 / 20.5, math.pi if seed else 0.0, 0.5)
                 col = mix(nt, 0.55, macro, detail, 'SOFT_LIGHT')
+            if LOOK2:  # richer emerald inclusions: sparse, sharp-edged, deep green
+                en = noise(nt, vec, 2.6, 10, 0.72, 2.5, seed + 21)
+                er = ramp(nt, [(0.66, (0, 0, 0)), (0.71, (1, 1, 1))])
+                nt.links.new(en.outputs['Fac'], er.inputs['Fac'])
+                col = mix(nt, er.outputs['Color'], col, (0.03, 0.36, 0.17))
         else:         # experiment 001: whole board (about 20.5 u) maps onto the 1408 px swatch exactly once
             col = image_color(nt, vec, 'jade.jpg', 1 / 20.5, math.pi if seed else 0.0, 0.5)
         hs = nt.nodes.new('ShaderNodeHueSaturation')
@@ -357,14 +368,36 @@ def relief_panels(side, fn, span, band):
         aspect = img.size[0] / img.size[1]
         _relief_tex['aspect'] = aspect
     aspect = _relief_tex['aspect']
+    if RTILE:
+        _relief_tex.extension = 'REPEAT'
+        Hh = band
+        reps = max(1, round(span / (Hh * aspect)))
+        bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+        nx = int(reps * 260); ny = 110
+        verts = [[bm.verts.new((*fn(span * i / nx, Hh * j / ny), FRAME_TOP - 0.005)) for i in range(nx + 1)] for j in range(ny + 1)]
+        for j in range(ny):
+            for i in range(nx):
+                f = bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
+                for loop, (du, dv) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                    loop[uv].uv = (reps * (i + du) / nx, (j + dv) / ny)
+        bm.normal_update(); bm.faces.ensure_lookup_table()
+        if bm.faces[0].normal.z < 0:
+            for f in bm.faces: f.normal_flip()
+        ob = new_obj(f'relief_{side}', bm, 'jade')
+        d = ob.modifiers.new('displace', 'DISPLACE')
+        d.texture = _relief_tex; d.texture_coords = 'UV'; d.direction = 'Z'; d.mid_level = 0.0; d.strength = 0.26
+        return [ob]
     gap = 0.14
-    L = (span - gap) / 2
+    L = (span - gap * (PANELS - 1)) / PANELS
     Hh = min(band, L / aspect)
+    L = Hh * aspect                      # never stretch the art: shrink the panel instead
+    lead = (span - (L * PANELS + gap * (PANELS - 1))) / 2
     b0 = (band - Hh) / 2
     out = []
-    nx, ny = 700, int(700 / aspect * 1.25)
-    for p in range(2):
-        a0 = p * (L + gap)
+    nx = 1100 if PANELS == 1 else 700
+    ny = int(nx / aspect * 1.25)
+    for p in range(PANELS):
+        a0 = lead + p * (L + gap)
         bm = bmesh.new()
         uv = bm.loops.layers.uv.new('UVMap')
         verts = [[bm.verts.new((*fn(a0 + L * i / nx, b0 + Hh * j / ny), FRAME_TOP - 0.005)) for i in range(nx + 1)] for j in range(ny + 1)]
@@ -386,7 +419,7 @@ def relief_panels(side, fn, span, band):
     return out
 
 # ------------------------------------------------------------- board
-def build_board(coll=None):
+def build_board(coll=None, skip=()):
     obs = []
     # plinth + slab
     obs.append(box_obj('plinth', (-OUTER - 0.12, -OUTER - 0.12, PLINTH_BOTTOM, OUTER + 0.12, OUTER + 0.12, SLAB_BOTTOM + 0.02), 'jade_deep', 0.05))
@@ -409,15 +442,21 @@ def build_board(coll=None):
     for r in range(N):
         for c in range(N):
             x0 = -HALF + c + g; y0 = HALF - r - 1 + g
+            if (c, r) in skip:   # pocketed cell: a stone rim around a recess for a gemstone inlay
+                w = (CELL - 0.78) / 2
+                for b in ((x0, y0, x0 + CELL, y0 + w), (x0, y0 + CELL - w, x0 + CELL, y0 + CELL),
+                          (x0, y0 + w, x0 + w, y0 + CELL - w), (x0 + CELL - w, y0 + w, x0 + CELL, y0 + CELL - w)):
+                    add_box(bm, b[0], b[1], -0.2, b[2], b[3], 0.0)
+                continue
             add_box(bm, x0, y0, -0.2, x0 + CELL, y0 + CELL, 0.0)
     obs.append(new_obj('cells', bm, 'jade', 0.018, 2))
     # meander relief on each frame side
-    band = FRAME - 0.5
+    band = FRAME - (0.3 if RTILE else 0.5)
     px = band / 9.0
     run = 2 * (OUTER - CORNER) - 0.3
     units = int((run / px - 1) // 14)
     pixels, L = meander_pixels(units)
-    span = L * px
+    span = run if RTILE else L * px
     mid = inner + FRAME / 2
     sides = {
         's': lambda a, b: (-span / 2 + a, -mid - band / 2 + b),
@@ -437,20 +476,20 @@ def build_board(coll=None):
             cx, cy = sx * (OUTER - CORNER / 2), sy * (OUTER - CORNER / 2)
             h = CORNER / 2
             obs.append(box_obj('corner', (cx - h, cy - h, -0.2, cx + h, cy + h, 0.62), 'jade', 0.06, 3))
-            t = h - 0.28
+            t = h - 0.28 * KC
             obs.append(box_obj('corner_t1', (cx - t, cy - t, 0.6, cx + t, cy + t, 0.74), 'jade', 0.04, 3))
             # carved concentric fret ring on tier one
-            rp = 0.12
+            rp = 0.12 * KC
             ring = ring_pixels(17, 1) | {(i, j) for i in range(2, 15) for j in range(2, 15) if (i in (2, 14) or j in (2, 14)) and not (i == 8 or j == 8)}
             org = (cx - 8.5 * rp, cy - 8.5 * rp)
             obs.append(mask_relief('corner_ring', ring, lambda a, b, o=org: (o[0] + a, o[1] + b), rp, 0.73, 0.10, 'jade', 0.022))
             if RELIEF:
                 bm = bmesh.new()
-                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=0.56, radius2=0.53, depth=0.10,
+                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=0.56 * KC, radius2=0.53 * KC, depth=0.10,
                                       matrix=Matrix.Translation((cx, cy, 0.78)))
                 obs.append(new_obj('turq_ring', bm, 'turquoise', 0.02, 3))
                 bm = bmesh.new()
-                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=0.42, radius2=0.40, depth=0.10,
+                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=0.42 * KC, radius2=0.40 * KC, depth=0.10,
                                       matrix=Matrix.Translation((cx, cy, 0.81)))
                 obs.append(new_obj('shell', bm, 'shell', 0.02, 3))
                 continue
@@ -481,7 +520,7 @@ def tile_obj(name, x, y, z=0.0, rot=None):
     bm = bmesh.new()
     h = TILE / 2
     add_box(bm, -h, -h, 0, h, h, TILE_T)
-    ob = new_obj(name, bm, 'porcelain', 0.045, 4)
+    ob = new_obj(name, bm, 'porcelain', 0.06 if LOOK2 else 0.045, 5)
     ob.location = (x, y, z)
     if rot:
         ob.rotation_euler = rot
@@ -491,27 +530,29 @@ def cell_center(c, r):
     return (-HALF + c + 0.5, HALF - r - 0.5)
 
 INLAY = {'DL': 'turquoise', 'TL': 'obsidian', 'DW': 'conch', 'TW': 'spondylus'}
+INLAY_TOP = -0.045 if POCKETS else 0.004
 def inlay_obj(kind, c, r):
     x, y = cell_center(c, r)
-    s = 0.80
+    s = 0.78 if POCKETS else 0.80
     bm = bmesh.new()
     if kind == 'DL':  # turquoise tesserae mosaic
         n = 4; p = s / n
         for i in range(n):
             for j in range(n):
                 x0 = x - s / 2 + i * p + 0.01; y0 = y - s / 2 + j * p + 0.01
-                add_box(bm, x0, y0, -0.06, x0 + p - 0.02, y0 + p - 0.02, 0.004 + 0.004 * ((i + 2 * j) % 3))
+                add_box(bm, x0, y0, -0.15, x0 + p - 0.02, y0 + p - 0.02, INLAY_TOP + 0.004 * ((i + 2 * j) % 3))
         return new_obj('inlay', bm, 'turquoise', 0.008, 2)
     if kind == 'TW':  # spondylus with stepped fret incised in raised border
-        add_box(bm, x - s / 2, y - s / 2, -0.06, x + s / 2, y + s / 2, 0.004)
+        add_box(bm, x - s / 2, y - s / 2, -0.15, x + s / 2, y + s / 2, INLAY_TOP)
         return new_obj('inlay', bm, 'spondylus', 0.02, 3)
-    add_box(bm, x - s / 2, y - s / 2, -0.06, x + s / 2, y + s / 2, 0.004)
+    add_box(bm, x - s / 2, y - s / 2, -0.15, x + s / 2, y + s / 2, INLAY_TOP)
     return new_obj('inlay', bm, INLAY[kind], 0.02, 3)
 
 def star_obj(c, r):
     x, y = cell_center(c, r)
     bm = bmesh.new()
-    add_box(bm, x - 0.40, y - 0.40, -0.06, x + 0.40, y + 0.40, 0.004)
+    q = 0.39 if POCKETS else 0.40
+    add_box(bm, x - q, y - q, -0.15, x + q, y + q, INLAY_TOP)
     a = new_obj('inlay', bm, 'conch', 0.02, 3)
     star_mat = 'turquoise'
     bm = bmesh.new()
@@ -519,7 +560,7 @@ def star_obj(c, r):
     for k in range(16):
         rad = 0.32 if k % 2 == 0 else 0.12
         ang = math.pi / 2 + k * math.pi / 8
-        pts.append(bm.verts.new((x + rad * math.cos(ang), y + rad * math.sin(ang), 0.0)))
+        pts.append(bm.verts.new((x + rad * math.cos(ang), y + rad * math.sin(ang), INLAY_TOP - 0.004)))
     f = bm.faces.new(pts)
     g = bmesh.ops.extrude_face_region(bm, geom=[f])
     bmesh.ops.translate(bm, verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, 0.03))
@@ -590,12 +631,75 @@ def build_rack():
     parts['ledge'] = ledge
     return parts
 
+def build_rack2():
+    """Experiment 003 rack after Grok's IMG_0885/0887: pierced fret backrest
+    between tall capped end posts. Same slots, tile lean and ledge as before."""
+    parts = {}
+    hl = RACK_LEN / 2
+    post = 0.62
+    parts['base'] = box_obj('rack_base', (-hl - post - 0.05, -0.95, 0, hl + post + 0.05, 0.95, BASE_H), 'jade', 0.05, 3)
+    back = [box_obj('rack_back_low', (-hl, 0.46, BASE_H - 0.02, hl, 0.80, 1.04), 'jade', 0.04, 3),
+            box_obj('rack_back_top', (-hl, 0.40, 1.60, hl, 0.86, 1.84), 'jade', 0.08, 4)]
+    # pierced lattice: the fret strokes are solid stone, the gaps are open
+    px = (1.60 - 1.04) / 9
+    units = int((2 * hl) / px // 14)
+    pixels, L = meander_pixels(units)
+    span = L * px
+    W = int(round(2 * hl / px))
+    off = (W - L) // 2
+    lattice = {(x + off, y) for x, y in pixels}
+    for y in range(9):
+        for x in list(range(0, off + 1)) + list(range(off + L - 1, W)):
+            lattice.add((x, y))
+    m = mask_relief('rack_lattice', lattice, lambda a, b: (-hl + a, b), px, 0, 0.18, 'jade', 0.012)
+    m.rotation_euler = (math.radians(90), 0, 0)
+    m.location = (0, 0.72, 1.04)
+    back.append(m)
+    parts['back'] = back
+    ends = []
+    for sgn in (-1, 1):
+        x0, x1 = sorted((sgn * hl, sgn * (hl + post)))
+        cx = (x0 + x1) / 2
+        ends.append(box_obj('post_foot', (x0 - 0.05, -0.95, 0, x1 + 0.05, 0.95, 0.42), 'jade', 0.05, 3))
+        ends.append(box_obj('post', (x0, -0.55, 0.40, x1, 0.86, 2.05), 'jade', 0.07, 4))
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=0.30, radius2=0.22, depth=0.16,
+                              matrix=Matrix.Translation((cx, 0.15, 2.13)))
+        ends.append(new_obj('post_cap', bm, 'jade', 0.04, 3))
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=0.19,
+                                  matrix=Matrix.Translation((cx, 0.15, 2.24)) @ Matrix.Scale(0.8, 4, (0, 0, 1)))
+        ends.append(new_obj('post_knob', bm, 'jade', 0.0, 2))
+        # scroll relief on the post front
+        ring = ring_pixels(7, 1) | {(3, j) for j in range(2, 6)} | {(i, 3) for i in range(3, 6)}
+        rp = 0.07
+        r = mask_relief('post_scroll', ring, lambda a, b, cx=cx: (cx - 3.5 * rp + a, b), rp, 0, 0.05, 'jade', 0.012)
+        r.rotation_euler = (math.radians(90), 0, 0)
+        r.location = (0, -0.55, 1.35)
+        ends.append(r)
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=0.15, radius2=0.14, depth=0.05,
+                              matrix=Matrix.Translation((cx, -0.575, 0.95)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+        ends.append(new_obj('post_turq', bm, 'turquoise', 0.01, 2))
+    parts['ends'] = ends
+    ledge = [box_obj('rack_ledge', (-hl, -0.95, 0, hl, -0.55, 0.50), 'jade', 0.05, 3)]
+    px2 = 0.045
+    u2 = int((RACK_LEN - 0.4) / px2 // 14)
+    pix2, L2 = meander_pixels(u2)
+    sp2 = L2 * px2
+    lm = mask_relief('ledge_meander', pix2, lambda a, b: (-sp2 / 2 + a, b), px2, 0, 0.04, 'jade', 0.01)
+    lm.rotation_euler = (math.radians(90), 0, 0)
+    lm.location = (0, -0.95, 0.07)
+    ledge.append(lm)
+    parts['ledge'] = ledge
+    return parts
+
 def rack_tile(i):
     x, y = rack_slot_pos(i)
     h = TILE / 2
     bm = bmesh.new()
     add_box(bm, -h, 0, 0, h, TILE_T, TILE)   # standing: face toward -Y
-    ob = new_obj('rtile', bm, 'porcelain', 0.045, 4)
+    ob = new_obj('rtile', bm, 'porcelain', 0.06 if LOOK2 else 0.045, 5)
     ob.location = (x, y - 0.26, BASE_H)
     ob.rotation_euler = (-LEAN, 0, 0)
     return ob
@@ -617,7 +721,7 @@ def studio(floor_z):
     r = ramp(w.node_tree, [(0.0, (0.25, 0.25, 0.24)), (1.0, (0.95, 0.96, 0.95))])
     w.node_tree.links.new(rmp.outputs['Result'], r.inputs['Fac'])
     w.node_tree.links.new(r.outputs['Color'], bg.inputs['Color'])
-    bg.inputs['Strength'].default_value = 0.30
+    bg.inputs['Strength'].default_value = 0.22 if LOOK2 else 0.30
     def area(name, loc, size, power, color=(1, 1, 1), shape='RECTANGLE', sy=None):
         d = bpy.data.lights.new(name, 'AREA')
         d.size = size; d.shape = shape
@@ -630,9 +734,9 @@ def studio(floor_z):
         o.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
         return o
     # key: large soft box upper left (north-west), slightly warm
-    area('key', (-16, 14, 26), 14, 5200, (1.0, 0.97, 0.92))
+    area('key', (-16, 14, 26), 14 if not LOOK2 else 9, 5200 * (1.25 if LOOK2 else 1), (1.0, 0.97, 0.92))
     # fill: low, broad, cool, from the camera side right
-    area('fill', (18, -16, 14), 18, 700, (0.92, 0.97, 1.0))
+    area('fill', (18, -16, 14), 18, 700 * (0.55 if LOOK2 else 1), (0.92, 0.97, 1.0))
     # overhead north softbox: broad polished sheen visible from the tilted camera
     area('sheen', (0, 30, 34), 26, 2600, (1, 1, 1), 'RECTANGLE', 10)
     # rim: thin strip behind to separate carved edges
@@ -748,16 +852,17 @@ if PASS == 'board':
     render(os.path.join(OUT, f'board_{VIEW}.png'))
 
 elif PASS == 'inlays':
-    build_board()
+    spots = {'DL': (6, 6), 'TL': (8, 6), 'DW': (6, 8), 'TW': (8, 8), 'STAR': (7, 7)}
+    build_board(skip=set(spots.values()) if POCKETS else ())
     studio(PLINTH_BOTTOM)
     cam = board_camera()
     board_registration(cam)
-    spots = {'DL': (6, 6), 'TL': (8, 6), 'DW': (6, 8), 'TW': (8, 8), 'STAR': (7, 7)}
     crops = {}
+    hc = 0.475 if POCKETS else 0.41
     for k, (c, r) in spots.items():
         obs = star_obj(c, r) if k == 'STAR' else [inlay_obj(k, c, r)]
         x, y = cell_center(c, r)
-        q = [proj(cam, (x + dx * 0.41, y + dy * 0.41, 0.004)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        q = [proj(cam, (x + dx * hc, y + dy * hc, 0.0 if POCKETS else 0.004)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         cell_tl = proj(cam, (x - 0.5, y + 0.5, 0))
         crops[k] = {'cell': [c, r], 'box_px': [min(p[0] for p in q) + 1, min(p[1] for p in q) + 1,
                                                max(p[0] for p in q) - 1, max(p[1] for p in q) - 1], 'cell_tl_px': cell_tl}
@@ -783,7 +888,7 @@ elif PASS == 'tile':
     render(os.path.join(OUT, f'tile_{VIEW}.png'))
 
 elif PASS.startswith('rack'):
-    parts = build_rack()
+    parts = build_rack2() if RACK2 else build_rack()
     studio(0.0)
     # rack faces are vertical: add a soft frontal key so porcelain reads ivory, not grey
     d = bpy.data.lights.new('front', 'AREA'); d.size = 16; d.energy = 1000; d.color = (1.0, 0.98, 0.95)
