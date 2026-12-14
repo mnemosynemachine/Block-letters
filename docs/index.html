@@ -1664,7 +1664,7 @@ async function loadDirectory(reset=false){
  try{const q=el('playerSearch').value.trim();const data=await api('directory',{q,after:directoryCursor});if(epoch!==directoryEpoch||who!==session)return;
   for(const p of data.rows){const row=personRow(el('playerList'),p.name);const open=actionButton(p.name,()=>openPlayer(p.name));open.className='playerLink';row.replaceChildren(open);relationAction(row,p,()=>loadDirectory(true))}
   directoryCursor=data.next;directoryDone=!data.next;el('directoryStatus').textContent=el('playerList').children.length?'':'No matching players.';
- }catch(e){if(epoch===directoryEpoch)el('directoryStatus').textContent=e.message}
+ }catch(e){if(epoch===directoryEpoch){directoryDone=true;el('directoryStatus').textContent=e.message}}
  finally{if(epoch===directoryEpoch){directoryBusy=false;const list=el('playerList');if(!directoryDone&&directoryCursor&&list.scrollHeight<=list.clientHeight+20)loadDirectory()}}
 }
 async function openPlayer(name){const who=session,p=await api('player_profile',{name});if(who!==session||!el('playerDirectory').open)return;el('directoryBrowse').hidden=true;el('directoryProfile').hidden=false;const box=el('directoryDetails');box.replaceChildren();const title=document.createElement('h3');title.textContent=p.name;box.append(title);
