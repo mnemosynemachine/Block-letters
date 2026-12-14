@@ -79,7 +79,12 @@ async function play(c,n=3){
  c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
  c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
  const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
- c.drop(112);b.onpointerdown(ev);b.onpointermove({...ev,clientX:50});b.onpointerup({...ev,clientX:50})
+ let prevented=0;const touch={...ev,preventDefault(){prevented++}}
+ b.onpointerdown(touch);assert.equal(c.run("document.documentElement.getAttribute('data-tile-drag')"),'true')
+ b.onpointercancel(touch);assert.equal(c.run("document.documentElement.getAttribute('data-tile-drag')"),'false');assert(c.get('dragGhost').hidden)
+ b.onpointerdown(touch);b.onpointerup(touch);assert.equal(c.run('selected'),0);assert.equal(c.run('draft().length'),0)
+ const again=c.get('rack').children[0];c.drop(112);again.onpointerdown(touch);again.onpointermove({...touch,clientX:50});again.onpointerup({...touch,clientX:50})
+ assert(prevented>=5);assert.equal(c.run("document.documentElement.getAttribute('data-tile-drag')"),'false');assert(c.get('dragGhost').hidden)
  assert.equal(c.run('draft().length'),1);assert.equal(c.run('draft()[0][0]'),112)
  c.get('rack').children[1].onclick();c.get('board').children[113].onclick()
  await c.get('play').onclick();c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
