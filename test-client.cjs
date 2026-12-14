@@ -71,6 +71,10 @@ async function play(c,n=3){
  }
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'light')
+ assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
+ c.get('appearanceChoice').value='dark';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'dark')
+ c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
+ c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'terracotta')
  const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,3)
