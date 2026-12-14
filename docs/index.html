@@ -764,6 +764,8 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 #game #scores .row[data-seat]{background:var(--panel);border:1px solid transparent;border-inline-start:3px solid var(--seat-ink);box-shadow:none}
 #game #scores .row[data-seat].active{background:var(--seat-tint);border-color:var(--seat-ink);border-inline-start-width:3px;box-shadow:none}
 #game #scores .row[data-seat] b{color:var(--seat-ink)}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row[data-seat]{background:var(--panel);border:1px solid transparent;border-inline-start:3px solid var(--seat-ink);box-shadow:none}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row[data-seat].active{background:var(--seat-tint);border-color:var(--seat-ink);border-inline-start-width:3px;box-shadow:none}
 #game #scores .row[data-seat].active .playerName{font-weight:800}
 #game #scores .row[data-seat].active .playerName::before{content:"▸";color:var(--seat-ink);margin-inline-end:3px}
 #game .historyRow[data-seat]{border-inline-start-color:var(--seat-ink)}
