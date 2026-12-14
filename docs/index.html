@@ -1690,7 +1690,7 @@ el('reveal').onclick=()=>{state.privateReview=false;el('cover').hidden=true;rend
 el('shuffle').onclick=()=>{clearDraft();mix(state.rack);render()}
 
 const deviceAppearance=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)'):null
-function syncThemeChrome(){const root=document.documentElement,resolved=root?.getAttribute('data-resolved-appearance');const page=typeof getComputedStyle==='function'?getComputedStyle(root).getPropertyValue('--page').trim():'';document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',page||(resolved==='dark'?'#15181b':'#ffffff'))}
+function syncThemeChrome(){const root=document.documentElement,resolved=root?.getAttribute('data-resolved-appearance');let page=typeof getComputedStyle==='function'?getComputedStyle(root).getPropertyValue('--page').trim():'';if(/^#[0-9a-f]{3}$/i.test(page))page='#'+[...page.slice(1)].map(c=>c+c).join('');document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',page||(resolved==='dark'?'#15181b':'#ffffff'))}
 function syncPageAppearance(appearance){
  const resolved=appearance==='auto'?(deviceAppearance?.matches?'dark':'light'):appearance
  document.documentElement?.setAttribute('data-resolved-appearance',resolved)
