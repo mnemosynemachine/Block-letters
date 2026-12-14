@@ -324,6 +324,10 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  await c.get('challenge').onclick();assert.equal(c.state().board[16],'');assert.equal(c.state().players.reduce((n,p)=>n+p[1],0),0)
  const rows=c.run('historyRows(state.log)');assert.equal(rows.filter(r=>r.kind==='withdrawn').length,1);assert.equal(rows.filter(r=>r.kind==='pending').length,0)
  assert(rows.some(r=>r.status==='Challenge'))
+ assert.equal(c.get('challengeToast').hidden,false);assert.equal(c.get('challengeToast').getAttribute('data-outcome'),'upheld');assert.equal(c.get('challengeSymbol').textContent,'✓');assert(c.get('challengeWords').textContent.includes('XT'));c.get('challengeDismiss').onclick();assert(c.get('challengeToast').hidden);c.run('render()');assert(c.get('challengeToast').hidden)
+ c.run("showNextChallenge()");assert(c.get('challengeToast').hidden)
+ c.run("challengeQueue.push({valid:true,challenger:'B',player:'A',invalidWords:[],penalty:'No penalty'});showNextChallenge()");assert.equal(c.get('challengeSymbol').textContent,'✕');assert.equal(c.get('challengeToast').getAttribute('data-outcome'),'failed');c.get('challengeDismiss').onclick()
+
  const h=c.run("historyRows(['Player · Confirmed AT · +₿4','Player · Proposed AT · +₿4','Opening draw · Player A'])")
  assert.equal(h.length,2);assert.equal(h[0].kind,'confirmed');assert.equal(h[0].score,'+4');assert(!JSON.stringify(h).includes('₿'));const modern=c.run("historyRows(['Player · Confirmed AT · +4','Player · Proposed AT · +4'])");assert.equal(modern.length,1);assert.equal(modern[0].score,'+4')
  c.run("render()");assert(c.get('log').children.some(r=>r.className.includes('withdrawn')))
