@@ -184,8 +184,10 @@ with sync_playwright() as p:
         page.locator("#preferences button[aria-label='Close settings']").click()
         assert page.evaluate("document.documentElement.dataset.board")=="ocean"
         assert page.locator("footer .footerMeta .creditsLink").count()==1
-        assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusLobby","sound","focusToggle","focusSettings"]
-        assert page.locator("#focusLobby svg").count()==1
+        assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusToggle"]
+        assert page.locator("header #focusLobby svg").count()==1
+        assert page.locator("header #sound").count()==1
+        assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Expand board"
         assert page.locator("#rack").evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').top)>0")
         # Exercise real swap tiles at tablet and phone widths, including Q/Z and blanks.
@@ -242,11 +244,12 @@ with sync_playwright() as p:
         assert page.locator("#scores").is_visible()
         assert not page.locator("#bag").is_visible()
         assert not page.locator("#focusLobby").is_visible()
-        assert not page.locator("#focusSettings").is_visible()
+        assert not page.locator("header #appearance").is_visible()
         assert not page.locator("#turnCue").is_visible()
         assert not page.locator("footer").is_visible()
         assert page.locator("#scores .active").count()==1
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Exit focus"
+        assert page.locator("#focusToggle").evaluate("(e)=>getComputedStyle(e).backgroundColor")=="rgba(0, 0, 0, 0)"
         assert page.locator("#focusToggle .iconCollapse").is_visible()
         assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
@@ -275,12 +278,13 @@ with sync_playwright() as p:
         page.set_viewport_size({"width":390,"height":844})
         page.locator("#focusToggle").click()
         assert page.locator("header").is_visible()
-        page.locator("#focusSettings").click()
+        page.locator("#appearance").click()
         page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
-        assert page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
-        assert page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+        assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
         page.set_viewport_size({"width":844,"height":390})
         board=page.locator("#board").bounding_box()
