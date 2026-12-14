@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tile &amp; Error · v4.5.0</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tile &amp; Error · v4.5.1</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f1e7;color:#272526;font:16px system-ui,sans-serif}
 main{max-width:970px;margin:auto;padding:15px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -702,6 +702,104 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 @media(max-width:480px){main:has(#lobby:not([hidden]) #auth:not([hidden])) #lobby{padding:16px 12px 26px}.landingBrand{margin-bottom:26px;gap:12px}.landingBrand img{width:56px;height:56px}main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{padding:16px}}
 @media(orientation:landscape) and (max-height:580px){main:has(#lobby:not([hidden]) #auth:not([hidden])) #lobby{padding-block:8px 14px}.landingBrand{flex-direction:row;justify-content:center;gap:12px;margin-bottom:20px}.landingBrand img{width:42px;height:42px}.landingWordmark{font-size:34px}}
 
+
+/* Moving tiles retain material and points as they resize. */
+#board .tile.draft{touch-action:none;cursor:grab}
+:root[data-tile-drag=true] #board .tile.draft{cursor:grabbing}
+:root[data-board] #dragGhost{display:grid;place-items:center;line-height:1;letter-spacing:-.035em;font-weight:800;padding:0;box-shadow:var(--tile-shadow),0 5px 12px #0004}
+#dragGhost:not(.blank){grid-template-rows:1fr .44em}
+#dragGhost sub{position:static;grid-row:2;align-self:start;font:800 .43em/1 system-ui,sans-serif;color:var(--pip);margin-top:-.06em;text-align:center}
+#dragGhost.blank{font-style:italic}
+/* Score and clock occupy independent visual columns; clock stays with its player. */
+#scores .row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;column-gap:14px;row-gap:2px;padding:8px 11px;min-width:0}
+#scores .row.timed{grid-template-rows:auto auto}
+#scores .playerName{grid-column:1;grid-row:1;min-width:0;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+#scores .row time{grid-column:1;grid-row:2;justify-self:start;align-self:center;margin:0;min-width:0;max-width:100%;font:600 11px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--sub);overflow-wrap:anywhere}
+#scores .row time::before{content:"◷";margin-inline-end:4px;font-weight:500}
+#scores .row time.soon,#scores .row time.late{padding:1px 3px}
+#scores .row time.soon{color:#ad4900}#scores .row time.late{color:#aa1826}
+#scores .row b{grid-column:2;grid-row:1;justify-self:end;align-self:center;text-align:right;font-size:20px;line-height:1.15;min-width:2ch}
+#scores .row.timed b{grid-row:1 / span 2}
+#scores .row b:not(.final)::after{content:" pts";display:block;font:600 9px/1.1 system-ui,sans-serif;letter-spacing:.03em;color:var(--sub)}
+#scores .row b.final{font-size:12px;max-width:13ch;overflow-wrap:anywhere}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;column-gap:8px;row-gap:1px;padding:3px 6px;min-height:24px}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row.timed{grid-template-rows:auto auto;min-height:30px}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row time{grid-column:1;grid-row:2;font-size:9px;line-height:1.1;justify-self:start}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row b{grid-column:2;grid-row:1;font-size:13px}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row.timed b{grid-row:1 / span 2}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row b::after{display:none}
+/* One live scoreboard; narrow screens move the same element above the board. */
+#focusBar{justify-content:flex-end}
+#status[hidden],#mobileScores:empty{display:none!important}
+#mobileScores{margin:0 0 7px 20px}
+#mobileScores #scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#mobileScores #scores .row{padding:4px 7px;min-height:36px;column-gap:8px}
+#mobileScores #scores .row b{font-size:17px}
+#mobileScores #scores .row b::after{display:none}
+#scores .row.thinking{position:relative;overflow:hidden}
+#scores .row.thinking::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,currentColor 50%,transparent 65%);opacity:.055;animation:turnSweep 1.35s ease-in-out infinite}
+@media(max-width:510px){#mobileScores{margin-left:15px}}
+@media(prefers-reduced-motion:reduce){#scores .row.thinking::after{animation:none}}
+/* Nonblocking, theme-aware challenge result, independent of board geometry. */
+#challengeToast{position:fixed;z-index:20;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:min(340px,calc(100vw - 24px));display:grid;grid-template-columns:24px minmax(0,1fr) 24px;gap:9px;padding:12px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:11px;box-shadow:0 5px 25px #0003;pointer-events:none}
+#challengeToast section{min-width:0;overflow-wrap:anywhere}
+#challengeToast p{font-size:12px;line-height:1.35;margin:4px 0 0}
+#challengeToast strong{font-size:14px}
+#challengeSymbol{display:grid;place-items:center;width:24px;height:24px;font:800 19px/1 system-ui,sans-serif;color:#167843}
+#challengeToast[data-outcome=failed] #challengeSymbol{color:#bd303b}
+:root[data-resolved-appearance=dark] #challengeSymbol{color:#72d59a}
+:root[data-resolved-appearance=dark] #challengeToast[data-outcome=failed] #challengeSymbol{color:#ff777f}
+#challengeDismiss{padding:0;min-height:24px;width:24px;height:24px;background:none;color:var(--sub);font-size:20px;line-height:1;pointer-events:auto}
+#challengePenalty{color:var(--sub)}
+#challengeWords:empty{display:none}
+/* Stable seat identity; active turn is a separate visual treatment. */
+[data-seat="0"]{--seat-ink:#386e57;--seat-tint:#e4efe8}
+[data-seat="1"]{--seat-ink:#416e9b;--seat-tint:#e4edf6}
+[data-seat="2"]{--seat-ink:#89631e;--seat-tint:#f4ebd8}
+[data-seat="3"]{--seat-ink:#785595;--seat-tint:#eee6f4}
+:root[data-resolved-appearance=dark] [data-seat="0"]{--seat-ink:#8bc5a6;--seat-tint:#293e34}
+:root[data-resolved-appearance=dark] [data-seat="1"]{--seat-ink:#96bde6;--seat-tint:#2a3b4c}
+:root[data-resolved-appearance=dark] [data-seat="2"]{--seat-ink:#e1bb76;--seat-tint:#433a2a}
+:root[data-resolved-appearance=dark] [data-seat="3"]{--seat-ink:#c6a5e4;--seat-tint:#403249}
+#game #scores .row[data-seat]{background:var(--panel);border:1px solid transparent;border-inline-start:3px solid var(--seat-ink);box-shadow:none}
+#game #scores .row[data-seat].active{background:var(--seat-tint);border-color:var(--seat-ink);border-inline-start-width:3px;box-shadow:none}
+#game #scores .row[data-seat] b{color:var(--seat-ink)}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row[data-seat]{background:var(--panel);border:1px solid transparent;border-inline-start:3px solid var(--seat-ink);box-shadow:none}
+:root[data-focus-play=true] #game[data-focus-eligible=true] #scores .row[data-seat].active{background:var(--seat-tint);border-color:var(--seat-ink);border-inline-start-width:3px;box-shadow:none}
+#game #scores .row[data-seat].active .playerName{font-weight:800}
+#game #scores .row[data-seat].active .playerName::before{content:"▸";color:var(--seat-ink);margin-inline-end:3px}
+#game .historyRow[data-seat]{border-inline-start-color:var(--seat-ink)}
+#game .historyRow[data-seat] .historyActor{color:var(--seat-ink)}
+#game .historyRow[data-seat] .historyScore{color:var(--seat-ink)}
+/* Board themes extend to the entire game interface; light/dark is independent. */
+:root[data-board="classic"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f5f5ee;--surface:#fdfdf8;--panel:#edf0e4;--control:#dfe6d5;--edge:#d2dac9;--accent:#355d42;--history:#edf0e4;--active:#dfe6d5;--cue:#edf0e4;--field:#fdfdf8;--table-head:#edf0e4;--table-head-ink:var(--ink);--cover-bg:#f5f5ee;--cover-ink:var(--ink);--brand-button:#355d42;--brand-button-ink:#fff}
+:root[data-board="classic"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#18271e;--surface:#202a23;--panel:#303b31;--control:#3a4a3b;--edge:#536354;--accent:#a9c9a3;--history:#303b31;--active:#3a4a3b;--cue:#303b31;--field:#202a23;--table-head:#303b31;--table-head-ink:var(--ink);--cover-bg:#18271e;--cover-ink:var(--ink);--brand-button:#a9c9a3;--brand-button-ink:#152027}
+:root[data-board="walnut"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f5f0e8;--surface:#fcf9f3;--panel:#eee7dc;--control:#e8ddcd;--edge:#d9cbb8;--accent:#795631;--history:#eee7dc;--active:#e8ddcd;--cue:#eee7dc;--field:#fcf9f3;--table-head:#eee7dc;--table-head-ink:var(--ink);--cover-bg:#f5f0e8;--cover-ink:var(--ink);--brand-button:#795631;--brand-button-ink:#fff}
+:root[data-board="walnut"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#201c19;--surface:#2c2520;--panel:#3a3027;--control:#493c30;--edge:#5e4c3b;--accent:#d4b28a;--history:#3a3027;--active:#493c30;--cue:#3a3027;--field:#2c2520;--table-head:#3a3027;--table-head-ink:var(--ink);--cover-bg:#201c19;--cover-ink:var(--ink);--brand-button:#d4b28a;--brand-button-ink:#152027}
+:root[data-board="marble"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f3f5f7;--surface:#fcfdfe;--panel:#e9edf1;--control:#e3e8ee;--edge:#d3dbe3;--accent:#465e77;--history:#e9edf1;--active:#e3e8ee;--cue:#e9edf1;--field:#fcfdfe;--table-head:#e9edf1;--table-head-ink:var(--ink);--cover-bg:#f3f5f7;--cover-ink:var(--ink);--brand-button:#465e77;--brand-button-ink:#fff}
+:root[data-board="marble"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#1b212a;--surface:#252e38;--panel:#303b47;--control:#3b4856;--edge:#566575;--accent:#b0c6df;--history:#303b47;--active:#3b4856;--cue:#303b47;--field:#252e38;--table-head:#303b47;--table-head-ink:var(--ink);--cover-bg:#1b212a;--cover-ink:var(--ink);--brand-button:#b0c6df;--brand-button-ink:#152027}
+:root[data-board="black-marble"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f2f2ef;--surface:#fcfcfa;--panel:#e7e8e4;--control:#dfe1db;--edge:#d2d6cc;--accent:#4b5b48;--history:#e7e8e4;--active:#dfe1db;--cue:#e7e8e4;--field:#fcfcfa;--table-head:#e7e8e4;--table-head-ink:var(--ink);--cover-bg:#f2f2ef;--cover-ink:var(--ink);--brand-button:#4b5b48;--brand-button-ink:#fff}
+:root[data-board="black-marble"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#191c1c;--surface:#242827;--panel:#303632;--control:#3c443e;--edge:#515c54;--accent:#b7c7af;--history:#303632;--active:#3c443e;--cue:#303632;--field:#242827;--table-head:#303632;--table-head-ink:var(--ink);--cover-bg:#191c1c;--cover-ink:var(--ink);--brand-button:#b7c7af;--brand-button-ink:#152027}
+:root[data-board="dark"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#eff3f7;--surface:#f8fafc;--panel:#e5ebf2;--control:#dce5ef;--edge:#cbd7e4;--accent:#365777;--history:#e5ebf2;--active:#dce5ef;--cue:#e5ebf2;--field:#f8fafc;--table-head:#e5ebf2;--table-head-ink:var(--ink);--cover-bg:#eff3f7;--cover-ink:var(--ink);--brand-button:#365777;--brand-button-ink:#fff}
+:root[data-board="dark"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#15181b;--surface:#202832;--panel:#2b3541;--control:#374554;--edge:#4c5c6c;--accent:#a8c8e8;--history:#2b3541;--active:#374554;--cue:#2b3541;--field:#202832;--table-head:#2b3541;--table-head-ink:var(--ink);--cover-bg:#15181b;--cover-ink:var(--ink);--brand-button:#a8c8e8;--brand-button-ink:#152027}
+:root[data-board="minimal"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f5f5f5;--surface:#ffffff;--panel:#ebedef;--control:#e2e5e8;--edge:#d5d9de;--accent:#3e505e;--history:#ebedef;--active:#e2e5e8;--cue:#ebedef;--field:#ffffff;--table-head:#ebedef;--table-head-ink:var(--ink);--cover-bg:#f5f5f5;--cover-ink:var(--ink);--brand-button:#3e505e;--brand-button-ink:#fff}
+:root[data-board="minimal"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#1b1d20;--surface:#25282c;--panel:#30343a;--control:#3a4047;--edge:#50575f;--accent:#b7c5d0;--history:#30343a;--active:#3a4047;--cue:#30343a;--field:#25282c;--table-head:#30343a;--table-head-ink:var(--ink);--cover-bg:#1b1d20;--cover-ink:var(--ink);--brand-button:#b7c5d0;--brand-button-ink:#152027}
+:root[data-board="ocean"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#eef6f7;--surface:#f9fdfd;--panel:#e0eff1;--control:#d4e8eb;--edge:#bed9df;--accent:#236571;--history:#e0eff1;--active:#d4e8eb;--cue:#e0eff1;--field:#f9fdfd;--table-head:#e0eff1;--table-head-ink:var(--ink);--cover-bg:#eef6f7;--cover-ink:var(--ink);--brand-button:#236571;--brand-button-ink:#fff}
+:root[data-board="ocean"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#12262d;--surface:#1a343c;--panel:#25444d;--control:#2f535d;--edge:#42646d;--accent:#8dd2df;--history:#25444d;--active:#2f535d;--cue:#25444d;--field:#1a343c;--table-head:#25444d;--table-head-ink:var(--ink);--cover-bg:#12262d;--cover-ink:var(--ink);--brand-button:#8dd2df;--brand-button-ink:#152027}
+:root[data-board="terracotta"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f8eee7;--surface:#fdf8f4;--panel:#f0e0d4;--control:#ead5c7;--edge:#dfc4b2;--accent:#944e36;--history:#f0e0d4;--active:#ead5c7;--cue:#f0e0d4;--field:#fdf8f4;--table-head:#f0e0d4;--table-head-ink:var(--ink);--cover-bg:#f8eee7;--cover-ink:var(--ink);--brand-button:#944e36;--brand-button-ink:#fff}
+:root[data-board="terracotta"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#2a1e1c;--surface:#392824;--panel:#49332d;--control:#584038;--edge:#73534a;--accent:#e8ab91;--history:#49332d;--active:#584038;--cue:#49332d;--field:#392824;--table-head:#49332d;--table-head-ink:var(--ink);--cover-bg:#2a1e1c;--cover-ink:var(--ink);--brand-button:#e8ab91;--brand-button-ink:#152027}
+:root[data-board="glass"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f0f8f8;--surface:#fbfefe;--panel:#e2f0f1;--control:#d5e8ea;--edge:#c0d9dc;--accent:#27676d;--history:#e2f0f1;--active:#d5e8ea;--cue:#e2f0f1;--field:#fbfefe;--table-head:#e2f0f1;--table-head-ink:var(--ink);--cover-bg:#f0f8f8;--cover-ink:var(--ink);--brand-button:#27676d;--brand-button-ink:#fff}
+:root[data-board="glass"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#17292c;--surface:#22373a;--panel:#2b4549;--control:#35555a;--edge:#4a6b70;--accent:#a0d8dc;--history:#2b4549;--active:#35555a;--cue:#2b4549;--field:#22373a;--table-head:#2b4549;--table-head-ink:var(--ink);--cover-bg:#17292c;--cover-ink:var(--ink);--brand-button:#a0d8dc;--brand-button-ink:#152027}
+:root[data-board="bamboo"][data-resolved-appearance="light"]:has(#game:not([hidden])){--page:#f7f4e8;--surface:#fdfbf4;--panel:#efead8;--control:#e8e1ca;--edge:#dcd2b6;--accent:#76612e;--history:#efead8;--active:#e8e1ca;--cue:#efead8;--field:#fdfbf4;--table-head:#efead8;--table-head-ink:var(--ink);--cover-bg:#f7f4e8;--cover-ink:var(--ink);--brand-button:#76612e;--brand-button-ink:#fff}
+:root[data-board="bamboo"][data-resolved-appearance="dark"]:has(#game:not([hidden])){--page:#25231b;--surface:#333024;--panel:#413c2d;--control:#504a35;--edge:#665d46;--accent:#d9c48c;--history:#413c2d;--active:#504a35;--cue:#413c2d;--field:#333024;--table-head:#413c2d;--table-head-ink:var(--ink);--cover-bg:#25231b;--cover-ink:var(--ink);--brand-button:#d9c48c;--brand-button-ink:#152027}
+#game #review{box-shadow:none}#game #scoreHistory{background:var(--surface)}
+/* Compact account/app actions, separated from appearance controls. */
+#preferences .settingsDivider{border:0;border-top:1px solid var(--edge);margin:14px 0 10px}
+#settingsActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}
+#settingsActions:has(#accountSettings[hidden]){grid-template-columns:minmax(0,1fr)}
+#settingsActions>button,#settingsActions>div{min-width:0;box-sizing:border-box}
+#settingsActions button{width:100%;height:100%;min-height:38px;margin:0;padding:8px 6px;border:1px solid var(--edge);border-radius:8px;background:var(--control);color:var(--ink);font-size:12px;line-height:1.2}
+#installNote{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--sub)}
 </style>
 <main>
 <header><h1 aria-label="Tile &amp; Error">Tile <span class="brandAmp">&amp;</span> Error</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your profile"></button><span id="profileBadge" hidden aria-label="New requests"></span></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="players" aria-label="Player directory" title="Player directory" aria-haspopup="dialog" aria-controls="playerDirectory" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg></button><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
@@ -731,7 +829,7 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 <div id="internet"><p id="availability"></p><p id="missing" hidden>Online rooms need a connected server. Pass &amp; play is ready on this device.</p><div id="connected"><button style="width:100%" class="primary" value="create">Create a room</button><hr>
 <label for="code">Have an invite?</label><div class="row"><input id="code" placeholder="Room code" maxlength="8" style="text-transform:uppercase"><button value="join">Join</button></div>
 <button id="resume" type="button" hidden>Resume game</button></div></div></form></section>
-<section id="game" hidden><div id="playArea"><div id="boardStage"><div id="focusBar"><div id="timerBar" hidden><span id="activeTime"></span></div><div id="playTools" role="group" aria-label="Game controls"><button id="focusLobby" type="button" aria-label="Lobby" title="Lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></button><button id="sound" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off"><svg class="iconBase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 9 6 6m0-6-6 6"/></svg><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button><button id="focusToggle" type="button" aria-pressed="false" aria-label="Expand board" title="Expand board"><svg class="iconExpand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg class="iconCollapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button id="focusSettings" type="button" aria-label="Settings" title="Settings"><svg class="iconSingle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 .7 2.8 2 .9 2.5-1.4 2 3.5-2 2v2.4l2 2-2 3.5-2.5-1.4-2 .9L14 21h-4l-.7-2.8-2-.9-2.5 1.4-2-3.5 2-2v-2.4l-2-2 2-3.5 2.5 1.4 2-.9Z"/></svg></button></div></div><div id="turnCue" role="status"><span id="turnCueText"></span><span id="turnSweep" aria-hidden="true"></span></div><div class="frame"><div class="cols" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span></div><div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div><div id="board"></div></div></div>
+<section id="game" hidden><div id="playArea"><div id="boardStage"><div id="focusBar"><div id="playTools" role="group" aria-label="Game controls"><button id="focusLobby" type="button" aria-label="Lobby" title="Lobby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></button><button id="sound" type="button" aria-pressed="false" aria-label="Sound off" title="Sound off"><svg class="iconBase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 9 6 6m0-6-6 6"/></svg><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button><button id="focusToggle" type="button" aria-pressed="false" aria-label="Expand board" title="Expand board"><svg class="iconExpand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg class="iconCollapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><button id="focusSettings" type="button" aria-label="Settings" title="Settings"><svg class="iconSingle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 .7 2.8 2 .9 2.5-1.4 2 3.5-2 2v2.4l2 2-2 3.5-2.5-1.4-2 .9L14 21h-4l-.7-2.8-2-.9-2.5 1.4-2-3.5 2-2v-2.4l-2-2 2-3.5 2.5 1.4 2-.9Z"/></svg></button></div></div><div id="mobileScores"></div><div class="frame"><div class="cols" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span></div><div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div><div id="board"></div></div></div>
 <div id="rackStage"><output id="preview" aria-live="polite"></output><div class="rack" id="rack"></div>
 <div id="actions" class="row"><button id="shuffle" aria-label="Mix letters" title="Shuffle rack letters">Mix</button><button id="undo" title="Return unsubmitted letters to the rack">Undo</button><button id="swap">Swap</button><button id="pass">Pass</button><button class="primary" id="play">Play</button></div></div></div>
 <div id="gameSidebar"><aside id="scoreHistory"><div class="row"><small id="room"></small><button id="copy">Copy code</button></div>
@@ -743,11 +841,11 @@ main:has(#lobby:not([hidden]) #entry:not([hidden])) #lobby{max-width:440px;width
 <dialog id="leaders"><div class="row"><h2>Top 10</h2><button onclick="el('leaders').close()" aria-label="Close leaderboard">✕</button></div>
 <label for="rankCategory">Category</label><select id="rankCategory"><option value="tournament">Multiplayer Tournament</option><option value="medium">Solo · Medium</option><option value="hard">Solo · Hard</option><option value="computer">Solo · Computer</option></select><p id="rankNote"></p><div class="rankWrap" id="multiRanks"><table><thead><tr><th>Rank</th><th>Player</th><th>Games</th><th>Wins</th><th>Ties</th><th>Total</th><th>Best</th></tr></thead><tbody id="rankRows"></tbody></table></div><div class="rankWrap" id="soloRanks" hidden><table><thead><tr><th>Rank</th><th>Player</th><th>Best</th><th>Computer</th><th>Speed</th></tr></thead><tbody id="soloRankRows"></tbody></table></div>
 <p id="rankDescription">Only completed online house-list Tournament games count. Tied winners earn a tie each. Shared-device games are unranked.</p><button id="rankRefresh">Refresh</button></dialog>
-<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage"><h2 id="confirmTitle">Are you sure?</h2><p id="confirmMessage"></p><div class="row"><button id="confirmNo" type="button" autofocus>Cancel</button><button id="confirmYes" type="button" class="primary">Continue</button></div></dialog><dialog id="preferences"><div class="row"><h2>Settings</h2><button onclick="el('preferences').close()" aria-label="Close settings">✕</button></div><label for="appearanceChoice">Page appearance</label><select id="appearanceChoice"><option value="auto">Auto · device setting</option><option value="light">Light</option><option value="dark">Dark</option></select><div id="boardPreferences" hidden><label id="boardThemeLabel">Board theme</label><div id="themePreview" aria-hidden="true"><span class="previewTW">TW</span><span></span><span class="previewTile">B</span><span class="previewDL">DL</span><span></span><span></span><span class="previewTile">L</span><span class="previewTile">O</span><span class="previewTile">C</span><span class="previewTile">K</span></div><small id="themePreviewName"></small><div id="themeOptions" role="group" aria-labelledby="boardThemeLabel"><button id="theme-classic" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#526c53"></span>Classic</button><button id="theme-walnut" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#503524"></span>Walnut &amp; slate</button><button id="theme-dark" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#292d32"></span>Midnight</button><button id="theme-minimal" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#f5f6f7"></span>Minimal</button><button id="theme-marble" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#dce2e7"></span>Marble</button><button id="theme-black-marble" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#25252b"></span>Black marble</button><button id="theme-ocean" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#245b5e"></span>Ocean</button><button id="theme-terracotta" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#ab6547"></span>Terracotta</button><button id="theme-glass" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#b4d4d1"></span>Frosted glass</button><button id="theme-bamboo" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#d4b37b"></span>Bamboo</button></div><select id="boardTheme" hidden aria-hidden="true" tabindex="-1"><option value="classic">Classic</option><option value="walnut">Walnut &amp; slate</option><option value="dark">Midnight</option><option value="minimal">Minimal</option><option value="marble">Marble</option><option value="black-marble">Black marble</option><option value="ocean">Ocean</option><option value="terracotta">Terracotta</option><option value="glass">Frosted glass</option><option value="bamboo">Bamboo</option></select></div><button id="installApp">Add to home screen</button><p id="installNote" hidden>On iPhone or iPad, open the browser’s Share menu and choose Add to Home Screen. On supported desktop or Android browsers, choose Install app in the browser menu.</p><div id="accountSettings" hidden><hr><button type="button" id="logout" hidden>Log out</button></div></dialog><dialog id="personalStats"><div class="row"><h2>Your profile</h2><button onclick="el('personalStats').close()" aria-label="Close statistics">✕</button></div><section id="profileSocial" hidden><div id="ownRating"></div><h3>Friend requests &amp; invitations</h3><div id="profileInbox"></div></section><h3>On this device</h3><div id="personalStatsRows"></div><p class="profileNote">Finished solo and online games viewed on this browser. Local totals only; not verified rankings.</p></dialog><dialog id="playerDirectory" aria-label="Player directory"><div class="row"><h2>Players</h2><button type="button" id="closePlayers" aria-label="Close players">✕</button></div><div id="directoryBrowse"><label class="srOnly" for="playerSearch">Search player names</label><input id="playerSearch" placeholder="Search player names" maxlength="18" autocomplete="off" spellcheck="false"><div id="playerList" tabindex="0" aria-label="Players, friends first"></div><p id="directoryStatus" role="status"></p></div><div id="directoryProfile" hidden><button id="directoryBack" type="button">‹ Players</button><div id="directoryDetails"></div></div></dialog><div id="dragGhost" hidden aria-hidden="true"></div><dialog id="rules"><h2>How to play</h2><details><summary>Tile counts &amp; points</summary><div id="tileList"></div></details><p>Play solo against four opponent levels, share a device or choose 2, 3 or 4 seats online and invite friends with your room code. Solo automatically saves one unfinished game on this browser; returning to the lobby or refreshing preserves submitted moves, not drafts. Closed-app time is paused at the last save. Play begins when all seats fill. Draw from the bag. A blank beats A, then alphabetical order decides. Only players tied for first draw again. Return and mix the tiles before dealing. Tap or drag a rack tile onto the board. Tap a pending letter to lift it. Rematch starts a fresh game with the same settings.</p>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage"><h2 id="confirmTitle">Are you sure?</h2><p id="confirmMessage"></p><div class="row"><button id="confirmNo" type="button" autofocus>Cancel</button><button id="confirmYes" type="button" class="primary">Continue</button></div></dialog><dialog id="preferences"><div class="row"><h2>Settings</h2><button onclick="el('preferences').close()" aria-label="Close settings">✕</button></div><label for="appearanceChoice">Page appearance</label><select id="appearanceChoice"><option value="auto">Auto · device setting</option><option value="light">Light</option><option value="dark">Dark</option></select><div id="boardPreferences" hidden><label id="boardThemeLabel">Board theme</label><div id="themePreview" aria-hidden="true"><span class="previewTW">TW</span><span></span><span class="previewTile">B</span><span class="previewDL">DL</span><span></span><span></span><span class="previewTile">L</span><span class="previewTile">O</span><span class="previewTile">C</span><span class="previewTile">K</span></div><small id="themePreviewName"></small><div id="themeOptions" role="group" aria-labelledby="boardThemeLabel"><button id="theme-classic" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#526c53"></span>Classic</button><button id="theme-walnut" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#503524"></span>Walnut &amp; slate</button><button id="theme-dark" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#292d32"></span>Midnight</button><button id="theme-minimal" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#f5f6f7"></span>Minimal</button><button id="theme-marble" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#dce2e7"></span>Marble</button><button id="theme-black-marble" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#25252b"></span>Black marble</button><button id="theme-ocean" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#245b5e"></span>Ocean</button><button id="theme-terracotta" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#ab6547"></span>Terracotta</button><button id="theme-glass" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#b4d4d1"></span>Frosted glass</button><button id="theme-bamboo" type="button" aria-pressed="false"><span class="themeSwatch" aria-hidden="true" style="--swatch:#d4b37b"></span>Bamboo</button></div><select id="boardTheme" hidden aria-hidden="true" tabindex="-1"><option value="classic">Classic</option><option value="walnut">Walnut &amp; slate</option><option value="dark">Midnight</option><option value="minimal">Minimal</option><option value="marble">Marble</option><option value="black-marble">Black marble</option><option value="ocean">Ocean</option><option value="terracotta">Terracotta</option><option value="glass">Frosted glass</option><option value="bamboo">Bamboo</option></select></div><hr class="settingsDivider"><div id="settingsActions" role="group" aria-label="App and account actions"><button type="button" id="installApp" aria-controls="installNote">Add to Home Screen</button><div id="accountSettings" hidden><button type="button" id="logout" hidden>Log out</button></div></div><p id="installNote" hidden>On iPhone or iPad, open the browser’s Share menu and choose Add to Home Screen. On supported desktop or Android browsers, choose Install app in the browser menu.</p></dialog><dialog id="personalStats"><div class="row"><h2>Your profile</h2><button onclick="el('personalStats').close()" aria-label="Close statistics">✕</button></div><section id="profileSocial" hidden><div id="ownRating"></div><h3>Friend requests &amp; invitations</h3><div id="profileInbox"></div></section><h3>On this device</h3><div id="personalStatsRows"></div><p class="profileNote">Finished solo and online games viewed on this browser. Local totals only; not verified rankings.</p></dialog><dialog id="playerDirectory" aria-label="Player directory"><div class="row"><h2>Players</h2><button type="button" id="closePlayers" aria-label="Close players">✕</button></div><div id="directoryBrowse"><label class="srOnly" for="playerSearch">Search player names</label><input id="playerSearch" placeholder="Search player names" maxlength="18" autocomplete="off" spellcheck="false"><div id="playerList" tabindex="0" aria-label="Players, friends first"></div><p id="directoryStatus" role="status"></p></div><div id="directoryProfile" hidden><button id="directoryBack" type="button">‹ Players</button><div id="directoryDetails"></div></div></dialog><div id="dragGhost" hidden aria-hidden="true"></div><dialog id="rules"><h2>How to play</h2><details><summary>Tile counts &amp; points</summary><div id="tileList"></div></details><p>Play solo against four opponent levels, share a device or choose 2, 3 or 4 seats online and invite friends with your room code. Solo automatically saves one unfinished game on this browser; returning to the lobby or refreshing preserves submitted moves, not drafts. Closed-app time is paused at the last save. Play begins when all seats fill. Draw from the bag. A blank beats A, then alphabetical order decides. Only players tied for first draw again. Return and mix the tiles before dealing. Tap or drag a rack tile onto the board. Tap a pending letter to lift it. Rematch starts a fresh game with the same settings.</p>
 <p>Open with at least two letters across the center star, horizontally or vertically. Place letters in one connected row or column without gaps. Every word formed across or down must be valid. Spelling is checked only on challenge. Every opponent has the same 60 seconds from submission. The next submitted play, pass or exchange closes the window sooner. Drafts do not. Challenge the entire play once, or waive your own right with Accept. All words formed by that move are checked together. If everyone accepts, the play stands immediately. In pass-and-play, choose the challenger by name. One invalid word removes the whole play and costs its maker that turn. A failed challenge costs a turn, costs nothing or awards the maker 5 points per word formed in the challenged play, as selected by the host. Unranked games default to the independent Tile &amp; Error list. Ranked Tournament mode uses the independent house list. Optional unranked NWL games require an authorized list or an agreed manual ruling. Without the official file, check NWL2023 in NASPA Word Judge and enter the agreed ruling.</p>
 <p>Tap Mix to shuffle your rack. Undo returns all unsubmitted letters to your rack; it does not undo a submitted move. Each formed word earns its letters’ points. DL and TL double or triple that letter. DW and TW double or triple the word after letter bonuses. Word multipliers stack. The center star at H8 is DW. A newly covered bonus applies to each word that crosses it. A blank can multiply a word even though the blank scores 0 points. Bonuses apply only on the turn a square is covered, in each word formed. Play all seven tiles for an extra 50 points.</p>
 <p>Passing or swapping ends your turn. Games outside Tournament mode end after two uninterrupted rounds of passes. Swapping breaks this sequence. Tournament games end after six consecutive scoreless turns, including exchanges and lost turns. All games also end when a player goes out with the bag empty after review. Each player has a total game clock, not a per-turn limit. Only the active player's clock runs. Standard gives 15 minutes, Blitz 5, Rapid 10 and Tournament 25. Custom allows 1–180 minutes. Casual is untimed. Clocks start when all seats fill and include review and handoff. Enable sound for warnings at 5 minutes, 1 minute, 10 seconds and zero. Clocks pause for a manual ruling. Each started minute of overtime costs 10 points, measured in whole seconds. In Tournament only, reaching 10 minutes of overtime forfeits the match. The highest final score among remaining players wins. Only completed online house-list Tournament games count toward multiplayer rankings. Signed-in players can post separate self-reported Medium, Hard and Computer solo personal bests. Subtract the value of tiles left on each rack. Whoever empties their rack also gains the total deducted. Highest score wins.</p><p>The 100 tiles include two unmarked blanks that can represent any letter. They always score 0 points. Choose their letter when placing them. With seven or more tiles in the bag, use Swap to exchange any selection.</p><button class="primary" onclick="el('rules').close()">Got it</button></dialog>
-<div id="notice" role="alert"></div><footer><div class="footerMeta"><small class="releaseMark">v4.5.0</small><span class="betaMark">Beta</span><span aria-hidden="true">·</span><a class="feedbackLink" href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20v4.5.0%20feedback">Feedback</a><span aria-hidden="true">·</span><a class="creditsLink" href="./credits.html">Dictionary credits &amp; licenses</a></div></footer></main>
+<div id="challengeToast" hidden role="status" aria-live="polite" aria-atomic="true"><span id="challengeSymbol" aria-hidden="true"></span><section><strong id="challengeTitle"></strong><p id="challengeActors"></p><p id="challengeWords"></p><p id="challengePenalty"></p></section><button id="challengeDismiss" type="button" aria-label="Dismiss challenge result">×</button></div><div id="notice" role="alert"></div><footer><div class="footerMeta"><small class="releaseMark">v4.5.1</small><span class="betaMark">Beta</span><span aria-hidden="true">·</span><a class="feedbackLink" href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20v4.5.1%20feedback">Feedback</a><span aria-hidden="true">·</span><a class="creditsLink" href="./credits.html">Dictionary credits &amp; licenses</a></div></footer></main>
 <script id="tileData" type="application/json">{"?": [2, 0], "A": [9, 1], "B": [2, 3], "C": [2, 3], "D": [4, 2], "E": [12, 1], "F": [2, 4], "G": [3, 2], "H": [2, 4], "I": [9, 1], "J": [1, 8], "K": [1, 5], "L": [4, 1], "M": [2, 3], "N": [6, 1], "O": [8, 1], "P": [2, 3], "Q": [1, 10], "R": [6, 1], "S": [4, 1], "T": [6, 1], "U": [4, 1], "V": [2, 4], "W": [2, 4], "X": [1, 8], "Y": [2, 4], "Z": [1, 10]}</script>
 <script id="boardData" type="application/json">{"TW": "A1 H1 O1 A8 O8 A15 H15 O15", "DW": "H8 B2 C3 D4 E5 N2 M3 L4 K5 B14 C13 D12 E11 N14 M13 L12 K11", "TL": "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10", "DL": "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}</script>
 <script>
@@ -966,7 +1064,7 @@ function handoff(){
  clearDraft()
  render()
  if(state.over)return
- el('game').hidden=true
+ el('game').hidden=true;syncThemeChrome()
  el('handoff').textContent=state.players[state.turn][0]+(state.review?.closing?' · Final review':' to play')
  el('draw').textContent=state.log[0]+(state.timed?' · Clock running':'')
  el('reveal').textContent=state.review?.closing?'Review play':'Reveal my tiles'
@@ -1115,13 +1213,14 @@ function finish(s,actor,passed,points){
   passed=false;points=0
  }
 }
-function resolvePlay(s,valid,close=false){
+function localChallengeResult(s,r,valid,invalidWords){return ' · Result: '+JSON.stringify({id:r.deadline+':'+r.challenger,challenger:s.players[r.challenger][0],player:s.players[r.actor][0],valid,invalidWords:valid?[]:invalidWords,penalty:valid?(s.policy==='lose'?'Next turn forfeited':s.policy==='five'?'+'+(5*r.chosen.length)+' points to '+s.players[r.actor][0]:'No penalty'):'Play withdrawn; points reversed and tiles returned'})}
+function resolvePlay(s,valid,close=false,invalidWords=null){
  const r=s.review,a=r.actor,p=s.players[a],rack=table.racks[a]
  s.ruling=null
  if(!valid){
   s.withdrawn=true;s.board=r.oldBoard;s.last=r.oldLast;table.racks[a]=r.oldRack;p[1]-=r.score
   s.review=null;noteLocalTurn(s,a)
-  s.log.unshift('Challenge upheld · Play withdrawn · '+p[0]+' loses turn')
+  s.log.unshift('Challenge upheld · Play withdrawn · '+p[0]+' loses turn'+localChallengeResult(s,r,false,invalidWords))
   return finish(s,a,false,0)
  }
  if(r.chosen){
@@ -1131,7 +1230,7 @@ function resolvePlay(s,valid,close=false){
    const gain=5*r.chosen.length
    p[1]+=gain;r.score+=gain;note+=' · '+p[0]+' +'+pts(gain)
   }
-  s.log.unshift(note)
+  s.log.unshift(note+localChallengeResult(s,r,true,[]))
   delete r.chosen
  }
  if(!close&&r.eligible.length&&Date.now()<r.deadline){nextSeat(s);return}
@@ -1179,7 +1278,7 @@ function localMove(action,extra){
    r.eligible=r.eligible.filter(i=>i!==who);r.challenger=who
    const words=r.chosen=r.words.slice()
    s.log.unshift(s.players[who][0]+' · Challenges '+words.join(' + '))
-   if(table.lex)resolvePlay(s,words.every(w=>table.lex.has(w)))
+   if(table.lex){const invalid=words.filter(w=>!table.lex.has(w));resolvePlay(s,!invalid.length,false,invalid)}
    else s.ruling=words
   }else return
  }else if(s.review){
@@ -1287,9 +1386,6 @@ function updateClocks(){
   label.textContent=text
   label.className=remaining<60?'late':remaining<300?'soon':''
   if(i!==s.turn)return
-  const active=el('activeTime')
-  active.textContent=(s.ruling||s.review?.closing?'Paused · ':s.players[i][0]+' · Game time left · ')+text
-  active.className=label.className
   el('coverTime').textContent=text
   if(s.over||s.ruling||s.players.length<s.size||(!s.local&&s.me!==i)){lastSecond=null;return}
   if(lastSecond!==null&&remaining<lastSecond){
@@ -1601,16 +1697,17 @@ el('reveal').onclick=()=>{state.privateReview=false;el('cover').hidden=true;rend
 el('shuffle').onclick=()=>{clearDraft();mix(state.rack);render()}
 
 const deviceAppearance=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)'):null
+function syncThemeChrome(){const root=document.documentElement,resolved=root?.getAttribute('data-resolved-appearance');let page=typeof getComputedStyle==='function'?getComputedStyle(root).getPropertyValue('--page').trim():'';if(/^#[0-9a-f]{3}$/i.test(page))page='#'+[...page.slice(1)].map(c=>c+c).join('');document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',page||(resolved==='dark'?'#15181b':'#ffffff'))}
 function syncPageAppearance(appearance){
  const resolved=appearance==='auto'?(deviceAppearance?.matches?'dark':'light'):appearance
  document.documentElement?.setAttribute('data-resolved-appearance',resolved)
- document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',resolved==='dark'?'#15181b':'#ffffff')
+ syncThemeChrome()
  document.querySelector?.('meta[name="color-scheme"]')?.setAttribute('content',resolved==='light'?'only light':'dark')
 }
 const themeNames={"classic":"Classic","walnut":"Walnut & slate","dark":"Midnight","minimal":"Minimal","marble":"Marble","black-marble":"Black marble","ocean":"Ocean","terracotta":"Terracotta","glass":"Frosted glass","bamboo":"Bamboo"} 
 function previewBoardTheme(board){
  if(!Object.hasOwn(themeNames,board))board='walnut'
- document.documentElement?.setAttribute('data-board',board)
+ document.documentElement?.setAttribute('data-board',board);syncThemeChrome()
  el('themePreviewName').textContent=themeNames[board]
  for(const k of Object.keys(themeNames)){
   el('theme-'+k).setAttribute('aria-pressed',String(k===el('boardTheme').value))
@@ -1621,11 +1718,12 @@ function restoreBoardTheme(){previewBoardTheme(el('boardTheme').value)}
 for(const k of Object.keys(themeNames)){
  const b=el('theme-'+k)
  b.onpointerenter=e=>{if(e.pointerType!=='touch')previewBoardTheme(k)}
- b.onpointerleave=()=>restoreBoardTheme()
  b.onfocus=()=>previewBoardTheme(k)
- b.onblur=()=>restoreBoardTheme()
  b.onclick=()=>{el('boardTheme').value=k;applyAppearance()}
 }
+// Leave the entire grid, not each button, to avoid flashing between styles.
+el('themeOptions').onpointerleave=()=>restoreBoardTheme()
+el('themeOptions').onfocusout=e=>{if(!e.relatedTarget||!el('themeOptions').contains?.(e.relatedTarget))restoreBoardTheme()}
 el('preferences').addEventListener?.('close',restoreBoardTheme)
 function applyAppearance(){
  const a=el('appearanceChoice').value,b=el('boardTheme').value
@@ -1641,10 +1739,18 @@ el('help').onclick=()=>el('rules').showModal()
 el('appearance').onclick=()=>{const inGame=!!state&&!el('game').hidden;el('boardPreferences').hidden=!inGame;el('preferences').setAttribute('data-in-game',String(inGame));restoreBoardTheme();el('accountSettings').hidden=el('logout').hidden=!session;el('preferences').showModal()}
 el('appearanceChoice').onchange=el('boardTheme').onchange=applyAppearance
 initAppearance()
+const smallScoreLayout=typeof matchMedia==='function'?matchMedia('(max-width:639px), (max-width:759px) and (orientation:portrait)'):null
+function placeScores(){
+ const scores=el('scores'),mobile=el('mobileScores'),side=el('scoreHistory');if(!scores.parentNode)return
+ const inPlay=el('game').getAttribute('data-focus-eligible')==='true';const move=smallScoreLayout?.matches&&inPlay&&!focusPlay
+ if(move&&scores.parentNode!==mobile)mobile.append(scores)
+ else if(!move&&scores.parentNode!==side)side.insertBefore(scores,el('hint'))
+}
+smallScoreLayout?.addEventListener?.('change',placeScores)
 let focusPlay=false
 try{focusPlay=localStorage.getItem('block-letters:focus-play')==='true'}catch{}
 function applyFocusPlay(){
- document.documentElement?.setAttribute('data-focus-play',String(focusPlay))
+ document.documentElement?.setAttribute('data-focus-play',String(focusPlay));placeScores()
  el('focusToggle').setAttribute('aria-pressed',String(focusPlay))
  el('focusToggle').setAttribute('aria-label',focusPlay?'Exit focus':'Expand board');el('focusToggle').setAttribute('title',focusPlay?'Exit focus':'Expand board')
  try{localStorage.setItem('block-letters:focus-play',String(focusPlay))}catch{}
@@ -1733,17 +1839,47 @@ el('rematch').onclick=()=>{
 let drag=null
 function canInteract(s){return s===state&&!busy&&!s.over&&!s.ruling&&!s.review?.closing&&!s.privateReview&&s.me===s.turn&&s.players.length===s.size}
 function endDrag(){
- drag=null;el('dragGhost').hidden=true
+ const d=drag;drag=null
+ if(d?.source)d.source.style.opacity=''
+ el('dragGhost').hidden=true
  document.documentElement?.setAttribute('data-tile-drag','false')
 }
-function bindDrag(b,s,k){
+// Interpolate by distance to real surfaces, independent of orientation.
+function dragScale(x,y,board,rack){
+ const distance=r=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))
+ const b=distance(board),a=distance(rack),t=a+b?b/(a+b):0
+ return t*t*(3-2*t)
+}
+function dragGeometry(){
+ const rect=e=>e?.getBoundingClientRect?.()
+ const board=rect(el('board')),rack=rect(el('rack')),bt=rect(el('board').children[0]),rt=rect(el('rack').children[0])
+ if(!board?.width||!rack?.width||!bt?.width||!rt?.width)return null
+ return {board,rack,boardSize:bt.width,rackSize:rt.width}
+}
+function moveDragGhost(d,e){
+ const g=el('dragGhost'),m=d.geometry
+ const t=m?dragScale(e.clientX,e.clientY,m.board,m.rack):0
+ const size=m?m.boardSize+(m.rackSize-m.boardSize)*t:44
+ g.style.width=size+'px';g.style.height=size+'px'
+ g.style.fontSize=(size*(.65-.04*t))+'px'
+ g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
+ if(!d.ghostShown){
+  d.ghostShown=true
+  const c=d.cell==null?d.s.rack[d.k]:assigned[d.cell]||d.s.rack[d.k],blank=face(c)==='?'
+  g.replaceChildren();g.textContent=c==='?'?'':c.toUpperCase()
+  g.className=blank?'blank':d.s.values[c]===10?'ten':''
+  if(!blank){const sub=document.createElement('sub');sub.textContent=String(d.s.values[c]);g.append(sub)}
+  g.hidden=false;d.source.style.opacity='0'
+ }
+}
+function bindDrag(b,s,k,cell=null){
  let suppressClick=false;const click=b.onclick
  b.onclick=e=>{if(suppressClick&&e?.detail!==0){suppressClick=false;return}click()}
  b.onselectstart=b.ondragstart=b.oncontextmenu=e=>{e.preventDefault();return false}
  b.onpointerdown=e=>{
-  if(!canInteract(s)||Object.values(pending).includes(k)||e.button>0||e.isPrimary===false||drag)return
+  if(!canInteract(s)||(cell==null?Object.values(pending).includes(k):pending[cell]!==k)||e.button>0||e.isPrimary===false||drag)return
   e.preventDefault();suppressClick=false
-  drag={s,k,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+  drag={s,k,cell,source:b,geometry:dragGeometry(),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
   document.documentElement?.setAttribute('data-tile-drag','true')
   document.getSelection?.()?.removeAllRanges()
   b.setPointerCapture?.(e.pointerId)
@@ -1752,16 +1888,26 @@ function bindDrag(b,s,k){
   if(!drag||drag.id!==e.pointerId)return
   e.preventDefault()
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true
-  if(!drag.moved)return
-  const g=el('dragGhost');g.hidden=false;g.textContent=s.rack[k]==='?'?'':s.rack[k];g.style.left=e.clientX+'px';g.style.top=e.clientY+'px'
+  if(drag.moved)moveDragGhost(drag,e)
  }
  b.onpointerup=e=>{
   const d=drag;if(!d||d.id!==e.pointerId)return
   e.preventDefault();endDrag();suppressClick=true
   if(!canInteract(s))return
   if(!d.moved){click();return}
-  const target=document.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-cell]')
-  const i=target?Number(target.getAttribute('data-cell')):-1
+  const hit=document.elementFromPoint?.(e.clientX,e.clientY),target=hit?.closest?.('[data-cell]'),raw=target?.getAttribute('data-cell')
+  const i=raw!=null&&raw!==''?Number(raw):-1
+  const rackHit=hit?.closest?.('#rack')===el('rack')
+  if(d.cell!=null){
+   if(rackHit){delete pending[d.cell];delete assigned[d.cell];selected=-1;render();return}
+   if(i===d.cell)return
+   const remaining={...pending};delete remaining[d.cell]
+   if(!canDraftAt(s,i,remaining))return notify('Choose a connected empty square or return to the rack.')
+   const letter=assigned[d.cell];delete pending[d.cell];delete assigned[d.cell]
+   pending[i]=k;if(letter)assigned[i]=letter
+   selected=-1;render();return
+  }
+  if(rackHit)return
   if(!canDraftAt(s,i))return notify('Choose a connected empty square.')
   selected=k;if(s.rack[k]==='?')return chooseBlank(i)
   pending[i]=k;selected=-1;render()
@@ -1805,7 +1951,7 @@ async function send(action,extra={}){
 }
 el('entry').onsubmit=e=>{e.preventDefault();saveLobby();if(soloMode||!el('localNames').hidden)return checkHost();if(!e.submitter||el('connected').hidden)return;send(e.submitter.value,{...options(),size:+el('size').value,name:el('name').value.trim(),code:el('code').value.trim().toUpperCase()})}
 el('resume').onclick=()=>send('state',saved)
-el('back').onclick=async()=>{const game=state;if(!busy&&game&&(!game.local||game.solo||game.over||await askConfirmation('Leave this game? Local progress will be lost.','Leave game'))&&state===game&&!busy){endDrag();saveSolo();closeGameSocket();clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null;table=null;state=null;el('game').hidden=true;el('lobby').hidden=false;el('soloSaveStatus').textContent='';refreshSoloResume()}}
+el('back').onclick=async()=>{const game=state;if(!busy&&game&&(!game.local||game.solo||game.over||await askConfirmation('Leave this game? Local progress will be lost.','Leave game'))&&state===game&&!busy){endDrag();saveSolo();closeGameSocket();clearTimeout(botTimer);botTimer=null;paintedGame=null;paintedBoard=null;historyKey=null;resetChallengeToast();table=null;state=null;el('game').hidden=true;el('lobby').hidden=false;syncThemeChrome();el('soloSaveStatus').textContent='';refreshSoloResume()}}
 el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(state.code);notify('Code copied')}catch{notify('Room code: '+state.code+' · Select the code above to copy it.')}}
 el('undo').onclick=()=>{clearDraft();render()}
 function draft(){return Object.entries(pending).map(([i,k])=>[+i,assigned[i]||state.rack[k]])}
@@ -1878,10 +2024,36 @@ function tile(parent,c,style,fn){
 function available(s){return Math.max(0,s.bag-(s.review?s.last.length:0))}
 
 let paintedGame=null,paintedBoard=null,historyKey=null
+let challengeGame=null,challengeSeen=new Set(),challengeQueue=[],challengeTimer=null
+function resultFromLog(raw){
+ const marker=' · Result: ',at=raw.indexOf(marker)
+ if(at<0)return null
+ try{const r=JSON.parse(raw.slice(at+marker.length));return typeof r.id==='string'&&typeof r.valid==='boolean'&&typeof r.challenger==='string'&&typeof r.player==='string'&&typeof r.penalty==='string'&&(r.invalidWords===null||Array.isArray(r.invalidWords)&&r.invalidWords.every(w=>typeof w==='string'))?r:null}catch{return null}
+}
+function showNextChallenge(){
+ clearTimeout(challengeTimer);challengeTimer=null
+ const box=el('challengeToast'),r=challengeQueue.shift()
+ if(!r){box.hidden=true;return}
+ box.hidden=false;box.setAttribute('data-outcome',r.valid?'failed':'upheld')
+ el('challengeSymbol').textContent=r.valid?'✕':'✓'
+ el('challengeTitle').textContent=r.valid?'Challenge unsuccessful':'Challenge successful'
+ el('challengeActors').textContent=r.challenger+' challenged '+r.player+'.'
+ el('challengeWords').textContent=r.valid?'All words valid. Play stands.':r.invalidWords?.length?'Invalid '+(r.invalidWords.length===1?'word: ':'words: ')+r.invalidWords.join(', '):'At least one word ruled invalid.'
+ el('challengePenalty').textContent=r.penalty
+ challengeTimer=setTimeout(showNextChallenge,6500)
+}
+function resetChallengeToast(){clearTimeout(challengeTimer);challengeTimer=null;challengeGame=null;challengeSeen.clear();challengeQueue=[];el('challengeToast').hidden=true}
+el('challengeDismiss').onclick=showNextChallenge
+function notifyChallenges(s,key){
+ const results=s.log.map(resultFromLog).filter(Boolean).reverse()
+ if(challengeGame!==key){resetChallengeToast();challengeGame=key;for(const r of results)challengeSeen.add(r.id);return}
+ for(const r of results)if(!challengeSeen.has(r.id)){challengeSeen.add(r.id);challengeQueue.push(r)}
+ if(challengeTimer===null&&challengeQueue.length)showNextChallenge()
+}
 function historyRows(log){
  const rows=[],pendingMoves=new Map()
  for(const original of [...log].reverse()){
-  const raw=original.replace(/\u20bf/g,'')
+  const result=resultFromLog(original),raw=(result?original.slice(0,original.indexOf(' · Result: ')):original).replace(/\u20bf/g,'')
   const match=raw.match(/^(.+?) · (Proposed|Confirmed) (?:· )?(.+) · (\+\d+)$/)
   if(match){
    const [,actor,verb,words,score]=match
@@ -1901,11 +2073,12 @@ function historyRows(log){
    const actor=rejected[1],row=pendingMoves.get(actor)
    if(row){row.status=raw.startsWith('Challenge')?'Challenge upheld · Play withdrawn':'Match ended · Play withdrawn';row.kind='withdrawn';row.score='';pendingMoves.delete(actor)}
    else rows.push({actor,words:'Play withdrawn',status:'Challenge upheld',kind:'withdrawn'})
+   if(result)rows.push({actor:result.challenger,words:'Challenge successful against '+result.player,status:result.invalidWords?.length?'Invalid: '+result.invalidWords.join(', '):'At least one word ruled invalid',kind:'event'})
    continue
   }
   const [actor,...parts]=raw.split(' · '),detail=parts.join(' · ')
   if(detail.startsWith('Challenges '))rows.push({actor,words:detail.slice(11),status:'Challenge',kind:'event'})
-  else if(detail.startsWith('Challenge failed'))rows.push({actor,words:'Challenge failed',status:parts.slice(1).join(' · '),kind:'failed'})
+  else if(detail.startsWith('Challenge failed'))rows.push({actor,words:'Challenge unsuccessful'+(result?' against '+result.player:''),status:result?result.penalty:parts.slice(1).join(' · '),kind:'failed'})
   else if(actor==='Opening draw'||actor==='Net adjustments')rows.push({actor,words:detail,kind:'event'})
   else rows.push({actor,words:detail||raw,kind:'event'})
  }
@@ -1920,7 +2093,7 @@ function renderHistory(log){
  const rows=historyRows(log)
  if(!rows.length){const empty=document.createElement('p');empty.className='historyEmpty';empty.textContent='Moves appear here.';list.append(empty);return}
  for(const item of rows){
-  const row=document.createElement('div');row.className='historyRow '+item.kind
+  const row=document.createElement('div');row.className='historyRow '+item.kind;const seat=state.players.findIndex(([name])=>name===item.actor);if(seat>=0)row.setAttribute('data-seat',String(seat))
   for(const [cls,value] of [['historyActor',item.actor],['historyWords',item.words],['historyScore',item.score],['historyStatus',item.status]]){
    if(!value)continue
    const node=document.createElement('span');node.className=cls;node.textContent=value;row.append(node)
@@ -1938,14 +2111,12 @@ function render(){
  if(paintedGame!==gameKey){historyKey=null;el('log').scrollTop=0}
  paintedGame=gameKey;paintedBoard=s.board.slice()
  const thinking=!!(s.solo&&!s.over&&botNeedsTurn(s))
- el('turnCue').className=thinking?'thinking':''
- el('turnCueText').textContent=s.over?'Game complete':waiting?'Waiting for players':thinking?'Computer is thinking…':s.review?.closing?'Final review':s.solo&&s.turn===0?'Your turn':s.players[s.turn][0]+' to play'
  showReview(s)
  for(const id of ['actions','rack','preview'])el(id).hidden=!!blocked||s.over||s.solo&&s.turn!==0
- el('timerBar').hidden=!s.timed||s.over||waiting;el('sound').hidden=!s.timed||s.over||waiting
+ el('sound').hidden=!s.timed||s.over||waiting
  el('coverTime').hidden=!s.timed
  el('gameRules').textContent=(s.speed.slice(0,1).toUpperCase()+s.speed.slice(1))+(s.timed?' · '+s.limit/60+' min per player':'')+(!s.local&&s.ranked?' · Ranked':' · Unranked')+(s.dictionary==='BL'?' · Tile & Error':' · NASPA NWL2023')+(s.strict?' · Automatic':' · Manual check')+' · Failed challenge: '+({lose:'lose a turn',free:'no penalty',five:'+5 points per word to player'})[s.policy]
- el('game').setAttribute('data-focus-eligible',String(!waiting&&!s.over));el('focusBar').hidden=waiting||s.over;el('game').hidden=false;el('lobby').hidden=true
+ el('game').setAttribute('data-focus-eligible',String(!waiting&&!s.over));el('focusBar').hidden=waiting||s.over;const enteringGame=el('game').hidden;el('game').hidden=false;el('lobby').hidden=true;placeScores();if(enteringGame)syncThemeChrome()
  el('copy').hidden=!!s.local
  el('room').textContent=s.solo?'Solo · '+s.difficulty:s.local?'Pass & play':'Room '+s.code
  const move=draft()
@@ -1953,18 +2124,16 @@ function render(){
  const estimate=preview(s,move)
  el('preview').textContent=move.length?(estimate?estimate.words+' · +'+pts(estimate.score):'Make one connected line'):mine?(selected<0?(s.board.some(Boolean)?'Choose a tile':'Cover the center star with a word'):'Choose a square for '+(s.rack[selected]==='?'?'the blank tile':s.rack[selected])):' '
  el('shuffle').disabled=s.over||s.solo&&!mine
- let status=waiting?s.players.length+' of '+s.size+' seated':mine?(s.local?s.players[s.turn][0]+' to play':'Your turn'):s.players[s.turn][0]+' to play'
+ let status=waiting?s.players.length+' of '+s.size+' seated':''
  if(s.over){const eligible=s.players.filter((_,i)=>i!==s.forfeit),high=Math.max(...eligible.map(p=>p[1])),w=eligible.filter(p=>p[1]===high);status=(Number.isInteger(s.forfeit)?s.players[s.forfeit][0]+(s.endReason==='resigned'?' resigned. ':' forfeited. '):'')+(w.length===1?'Winner · ':'Tie · ')+w.map(p=>p[0]).join(' & ')}
- if(s.review)status=s.ruling?'Manual ruling':s.review.closing?'Final review':status
- if(s.solo&&!s.over&&!s.review&&s.turn===1)status='Computer is thinking…'
- el('status').textContent=status
- el('hint').textContent=s.ruling?'Waiting for the agreed ruling.':s.review?.closing?'The scores will be finalized after review.':s.review?'The next player can build while the challenge window is open.':waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':mine?(selected<0?'Tap a letter to start.':'Tap an empty square.'):'Waiting for your opponent.'
+ el('status').textContent=status;el('status').hidden=!status
+ el('hint').textContent=waiting?'Share the code above. Keep this tab open.':s.over?'Final scores include rack adjustments and any overtime deductions.':''
  el('bag').textContent=available(s)+(available(s)===1?' letter left · ':' letters left · ')+s.skips+'/'+(s.speed==='tournament'?6:2*s.size)+(s.speed==='tournament'?' scoreless':' passes')
  for(const id of ['board','rack','scores'])el(id).replaceChildren()
  s.players.forEach(([name,score],i)=>{
- const d=document.createElement('div');d.className='row'+(i===s.turn&&!s.over?' active':'');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
+ const d=document.createElement('div');d.setAttribute('data-seat',String(i));const active=i===s.turn&&!s.over&&!waiting;d.className='row'+(active?' active':'')+(s.timed?' timed':'')+(active&&thinking?' thinking':'');if(active)d.setAttribute('aria-current','true');const playerName=document.createElement('span');playerName.className='playerName';playerName.textContent=name+(i===s.me?' (you)':'');d.append(playerName)
  if(s.timed){const t=document.createElement('time');t.id='clock'+i;d.append(t)}
- const b=document.createElement('b')
+ const b=document.createElement('b');b.title='Score in points'
  if(s.over&&s.adjustments){
   b.className='final'
   const delta=s.adjustments[i]
@@ -1972,7 +2141,7 @@ function render(){
  }else b.textContent=pts(score)
  d.append(b);el('scores').append(d)})
  updateClocks()
- renderHistory(s.log)
+ notifyChallenges(s,gameKey);renderHistory(s.log)
  s.board.forEach((v,i)=>{
  const c=v||(blocked?'':assigned[i]||s.rack[pending[i]])
  const b=tile('board',c,c?'tile '+(!v?'draft':s.last.includes(i)?'recent':''):'b'+s.bonus[i],()=>{
@@ -1987,6 +2156,7 @@ function render(){
  if(v&&prior&&!prior[i])b.className+=' arrived'
  if(!c&&s.bonus[i])b.textContent=i===112?'★':s.bonus[i]
  b.setAttribute('data-cell',String(i))
+ if(mine&&!v&&i in pending)bindDrag(b,s,pending[i],i)
  b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c?(c==='?'?'blank tile':face(c)==='?'?c.toUpperCase()+' assigned blank':c.toUpperCase()+' '+s.values[face(c)]+' points'):s.bonus[i]||'empty'))
  })
  if(!s.solo||s.turn===0)s.rack.forEach((c,k)=>{const b=tile('rack',c,Object.values(pending).includes(k)?'used':selected===k?'selected':'',()=>{if(mine&&!Object.values(pending).includes(k)){selected=k===selected?-1:k;render()}});if(mine)bindDrag(b,s,k)})

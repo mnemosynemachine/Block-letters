@@ -80,7 +80,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'bamboo')
- c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');c.get('theme-ocean').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('theme-terracotta').onblur();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
+ c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');assert.equal(c.get('theme-ocean').onpointerleave,undefined);assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');c.get('themeOptions').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('themeOptions').onfocusout({relatedTarget:null});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
  const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,4);assert(nav.indexOf('id="players"')<nav.indexOf('id="ranking"'))
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()
@@ -101,6 +101,10 @@ async function play(c,n=3){
  const again=c.get('rack').children[0];c.drop(112);again.onpointerdown(touch);again.onpointermove({...touch,clientX:50});again.onpointerup({...touch,clientX:50})
  assert(prevented>=5);assert.equal(c.run("document.documentElement.getAttribute('data-tile-drag')"),'false');assert(c.get('dragGhost').hidden)
  assert.equal(c.run('draft().length'),1);assert.equal(c.run('draft()[0][0]'),112)
+ const reverse=c.get('board').children[112];assert.equal(typeof reverse.onpointerdown,'function')
+ reverse.onpointerdown(touch);reverse.onpointermove({...touch,clientX:50});reverse.onpointercancel(touch);assert.equal(c.run('draft().length'),1);assert.equal(reverse.style.opacity,'')
+ const scale=c.run("[50,150,225].map(y=>dragScale(50,y,{left:0,right:100,top:0,bottom:100},{left:0,right:100,top:200,bottom:250}))");assert.deepEqual(Array.from(scale),[0,.5,1])
+
  c.get('rack').children[1].onclick();c.get('board').children[113].onclick()
  await c.get('play').onclick();c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
  assert.equal(c.state().stats[0].bestWord,'AT');assert.equal(c.state().stats[0].bestWordPoints,4)
@@ -268,11 +272,11 @@ for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casu
  const s=c.state()
  assert.equal(s.limit,limit)
  assert(c.get('gameRules').textContent.includes('Unranked'))
- if(!limit){assert(c.get('timerBar').hidden);continue}
+ if(!limit){assert(c.get('scores').children.every(row=>!row.className.includes('timed')));continue}
  const stamp=t=>{s.elapsed[s.turn]=t;s.stamp=Date.now();c.run('updateClocks()')}
- stamp(limit-299);assert.equal(c.get('activeTime').className,'soon')
- stamp(limit-59);assert.equal(c.get('activeTime').className,'late')
- stamp(limit+61);assert(c.get('activeTime').textContent.includes('−20'))
+ stamp(limit-299);assert.equal(c.get('clock'+s.turn).className,'soon')
+ stamp(limit-59);assert.equal(c.get('clock'+s.turn).className,'late')
+ stamp(limit+61);assert(c.get('clock'+s.turn).textContent.includes('−20'))
  stamp(limit+600);assert.equal(!!s.over,speed==='tournament')
 }
 {
@@ -281,7 +285,7 @@ for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casu
  let t=c.run('elapsed(state)');assert(t[0]>=15&&t[0]<16);assert.equal(t[1],20)
  c.run('state.elapsed=elapsed(state);state.turn=1;state.stamp=Date.now()-3000')
  t=c.run('elapsed(state)');assert(t[0]>=15&&t[0]<16);assert(t[1]>=23&&t[1]<24)
- c.run('updateClocks()');assert(c.get('activeTime').textContent.includes('Game time left'))
+ c.run('updateClocks()');assert(/^\d+:\d\d$/.test(c.get('clock1').textContent))
 }
 console.log('All clock speeds, warning colors, inactive clock freezing and local tournament forfeits passed')
 const y=client()
@@ -312,6 +316,9 @@ assert.equal(y.run('draft()[0][1]'),'S')
 await y.get('play').onclick()
 assert.equal(y.state().review.words[0],'ATS')
 assert.equal(y.state().turn,(next+2)%4)
+assert.deepEqual(y.get('scores').children.map(row=>row.getAttribute('data-seat')),['0','1','2','3'])
+assert.equal(y.get('scores').children.filter(row=>row.getAttribute('aria-current')==='true').length,1)
+assert.equal(y.get('scores').children[y.state().turn].getAttribute('aria-current'),'true')
 console.log('Private shared-device challenge, draft preservation and off-turn forfeiture passed')
 {
  const c=client();c.run("session='local-test';houseWords=new Set(['AT'])");c.get('size').value=2;c.get('dictionary').value='BL';c.get('format').value='casual';c.run('startLocal()');c.get('reveal').onclick()
@@ -320,6 +327,10 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  await c.get('challenge').onclick();assert.equal(c.state().board[16],'');assert.equal(c.state().players.reduce((n,p)=>n+p[1],0),0)
  const rows=c.run('historyRows(state.log)');assert.equal(rows.filter(r=>r.kind==='withdrawn').length,1);assert.equal(rows.filter(r=>r.kind==='pending').length,0)
  assert(rows.some(r=>r.status==='Challenge'))
+ assert.equal(c.get('challengeToast').hidden,false);assert.equal(c.get('challengeToast').getAttribute('data-outcome'),'upheld');assert.equal(c.get('challengeSymbol').textContent,'✓');assert(c.get('challengeWords').textContent.includes('XT'));c.get('challengeDismiss').onclick();assert(c.get('challengeToast').hidden);c.run('render()');assert(c.get('challengeToast').hidden)
+ c.run("showNextChallenge()");assert(c.get('challengeToast').hidden)
+ c.run("challengeQueue.push({valid:true,challenger:'B',player:'A',invalidWords:[],penalty:'No penalty'});showNextChallenge()");assert.equal(c.get('challengeSymbol').textContent,'✕');assert.equal(c.get('challengeToast').getAttribute('data-outcome'),'failed');c.get('challengeDismiss').onclick()
+
  const h=c.run("historyRows(['Player · Confirmed AT · +₿4','Player · Proposed AT · +₿4','Opening draw · Player A'])")
  assert.equal(h.length,2);assert.equal(h[0].kind,'confirmed');assert.equal(h[0].score,'+4');assert(!JSON.stringify(h).includes('₿'));const modern=c.run("historyRows(['Player · Confirmed AT · +4','Player · Proposed AT · +4'])");assert.equal(modern.length,1);assert.equal(modern[0].score,'+4')
  c.run("render()");assert(c.get('log').children.some(r=>r.className.includes('withdrawn')))

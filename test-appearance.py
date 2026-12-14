@@ -21,6 +21,23 @@ with sync_playwright() as p:
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
         assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")in ("only light","light only")
         assert page.locator('meta[name="theme-color"]').get_attribute("content")=="#ffffff"
+        # Guests get one full-width action. Signed-in layout uses the same row for both.
+        assert not page.locator("#logout").is_visible()
+        install=page.locator("#installApp").bounding_box()
+        actions=page.locator("#settingsActions").bounding_box()
+        assert abs(install["width"]-actions["width"])<1
+        page.evaluate("document.querySelector('#accountSettings').hidden=false;document.querySelector('#logout').hidden=false")
+        for width in (390,1024):
+            page.set_viewport_size({"width":width,"height":844 if width==390 else 1366})
+            install=page.locator("#installApp").bounding_box()
+            logout=page.locator("#logout").bounding_box()
+            divider=page.locator("#preferences .settingsDivider").bounding_box()
+            assert abs(install["y"]-logout["y"])<1
+            assert abs(install["width"]-logout["width"])<1
+            assert abs(install["height"]-logout["height"])<1
+            assert divider["y"]+divider["height"]<install["y"]
+        page.evaluate("document.querySelector('#accountSettings').hidden=true;document.querySelector('#logout').hidden=true")
+
         page.locator("#preferences button[aria-label='Close settings']").click()
         page.screenshot(path=str(out/(engine.name+"-light.png")))
         page.reload()
@@ -58,6 +75,37 @@ with sync_playwright() as p:
             }""")
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         initial_geometry=geometry()
+        # Drag a nonblank rack tile to an empty board square, then back.
+        def check_drag():
+            tile=page.locator("#rack button:not(.blank)").first
+            start=tile.bounding_box()
+            target=page.locator("#board button").nth(112).bounding_box()
+            rack=page.locator("#rack").bounding_box()
+            board=page.locator("#board").bounding_box()
+            # The initial game may contain a computer opening; use an empty cell.
+            target_cell=page.locator("#board button:not(.tile)").first
+            target=target_cell.bounding_box()
+            idx=int(target_cell.get_attribute("data-cell"))
+            sx,sy=start["x"]+start["width"]/2,start["y"]+start["height"]/2
+            tx,ty=target["x"]+target["width"]/2,target["y"]+target["height"]/2
+            page.mouse.move(sx,sy)
+            page.mouse.down()
+            page.mouse.move(tx,ty,steps=12)
+            ghost=page.locator("#dragGhost")
+            assert ghost.is_visible()
+            assert abs(ghost.bounding_box()["width"]-target["width"])<1
+            page.mouse.up()
+            placed=page.locator("#board button").nth(idx)
+            assert "draft" in placed.get_attribute("class")
+            page.mouse.move(tx,ty)
+            page.mouse.down()
+            page.mouse.move(sx,sy,steps=12)
+            assert abs(ghost.bounding_box()["width"]-start["width"])<1
+            page.mouse.up()
+            assert "draft" not in placed.get_attribute("class")
+            assert not ghost.is_visible()
+        check_drag()
+
         # Force only panel visibility (not game state) to verify the layout invariant.
         def panel_geometry():
             return page.evaluate("""() => {
@@ -105,10 +153,14 @@ with sync_playwright() as p:
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
         selection_colors=set()
+        page_palettes=set()
         for theme in ("classic","walnut","dark","minimal","ocean","terracotta","glass","bamboo"):
             board_style(theme)
             selection_colors.add(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--selection-bg').trim()"))
+            page_palettes.add(page.evaluate("getComputedStyle(document.body).backgroundColor"))
+            assert page.evaluate("document.querySelector('meta[name=theme-color]').content === getComputedStyle(document.documentElement).getPropertyValue('--page').trim()")
         assert len(selection_colors)>=6, selection_colors
+        assert len(page_palettes)>=7, page_palettes
         white=board_style("marble")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
@@ -116,6 +168,15 @@ with sync_playwright() as p:
         page.locator("#theme-bamboo").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
         assert page.locator("#boardTheme").input_value()=="black-marble"
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(247, 244, 232)"
+        bamboo=page.locator("#theme-bamboo").bounding_box()
+        glass=page.locator("#theme-glass").bounding_box()
+        # Move into the real gutter between the two bottom-row choices.
+        page.mouse.move((glass["x"]+glass["width"]+bamboo["x"])/2,bamboo["y"]+bamboo["height"]/2)
+        assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
+        assert page.locator("#boardTheme").input_value()=="black-marble"
+        page.locator("#theme-glass").hover()
+        assert page.evaluate("document.documentElement.dataset.board")=="glass"
         page.locator("#themePreview").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
         page.locator("#theme-ocean").click()
@@ -234,5 +295,65 @@ with sync_playwright() as p:
         page.locator("#appearanceChoice").select_option("auto")
         page.emulate_media(color_scheme="light")
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'light'")
+        # A real timed game must separate the clock from the point total in both layouts.
+        timed=browser.new_page(viewport={"width":1024,"height":1366},color_scheme="light")
+        timed.goto(base)
+        timed.locator("#guestSolo").click()
+        timed.locator("#difficulty").select_option("easy")
+        timed.locator("#format").select_option("tournament")
+        timed.locator("#soloStart").click()
+        timed.locator("#scores .row.timed time").first.wait_for(timeout=30000)
+        def check_score_layout():
+            rows=timed.locator("#scores .row.timed")
+            assert rows.count()==2
+            assert timed.locator("#scores .active").count()==1
+            assert timed.locator("#scores").count()==1
+            assert timed.locator("#scores time").count()==2
+            assert timed.locator("#scores [aria-current='true']").count()==1
+            assert timed.locator("#timerBar,#activeTime,#turnCue").count()==0
+            assert not timed.locator("#status").is_visible()
+            for row in rows.all():
+                name=row.locator(".playerName").bounding_box()
+                clock=row.locator("time").bounding_box()
+                score=row.locator("b").bounding_box()
+                assert name and clock and score
+                assert clock["y"]>=name["y"]+name["height"]-1, (name,clock,score)
+                assert score["x"]>=max(name["x"]+name["width"],clock["x"]+clock["width"])+4, (name,clock,score)
+                assert score["y"]<clock["y"]+clock["height"] and score["y"]+score["height"]>name["y"], (name,clock,score)
+                assert row.locator("time").inner_text().strip()
+            assert timed.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
+            timed.set_viewport_size({"width":w,"height":h})
+            check_score_layout()
+        timed.set_viewport_size({"width":1024,"height":1366})
+        timed.locator("#focusToggle").click()
+        for w,h in [(1024,1366),(390,844),(844,390),(1366,1024)]:
+            timed.set_viewport_size({"width":w,"height":h})
+            check_score_layout()
+            board=timed.locator("#board").bounding_box()
+            assert board["y"]+board["height"]<=h+1, (board,h)
+            timed.screenshot(path=str(out/(engine.name+"-timed-focus-"+str(w)+".png")))
+        # Isolate four-seat CSS from game logic using the actual rendered score rows.
+        timed.evaluate("""() => {
+            clearTimeout(botTimer);botTimer=null;state.solo=false;state.timed=false;
+            const scores=document.querySelector('#scores');
+            for(let i=2;i<4;i++){const r=scores.firstElementChild.cloneNode(true);r.dataset.seat=String(i);r.classList.remove('active','thinking');r.removeAttribute('aria-current');r.querySelector('time').removeAttribute('id');r.querySelector('.playerName').textContent='Player '+(i+1);scores.append(r);}
+        }""")
+        for scheme in ("light","dark"):
+            timed.emulate_media(color_scheme=scheme)
+            timed.wait_for_function("document.documentElement.dataset.resolvedAppearance === '"+scheme+"'")
+            for focus in (True,False):
+                timed.evaluate("(v)=>document.documentElement.dataset.focusPlay=String(v)",focus)
+                for seat in range(4):
+                    colors=timed.evaluate("""(seat) => {
+                        const rows=[...document.querySelectorAll('#scores .row')];
+                        rows.forEach((r,i)=>r.classList.toggle('active',i===seat));
+                        return rows.map(r=>{const s=getComputedStyle(r);return [s.borderLeftColor,s.backgroundColor,s.getPropertyValue('--seat-tint').trim(),getComputedStyle(r.querySelector('b')).color]})
+                    }""",seat)
+                    assert len(colors)==4 and len(set(c[0] for c in colors))==4, colors
+                    assert all(c[0]==c[3] for c in colors), colors
+                    assert len(set(c[1] for i,c in enumerate(colors) if i!=seat))==1
+                    assert colors[seat][1]!=colors[(seat+1)%4][1]
+        timed.close()
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)

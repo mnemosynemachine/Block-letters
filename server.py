@@ -258,7 +258,12 @@ def finish(g,actor,passed,score):
         g['log'].insert(0,ps[actor]['name']+' · Turn forfeited')
         passed,score=False,0
 
-def resolve(g,valid,close=False):
+def challenge_result(g,r,valid,invalid_words):
+    player=g['players'][r['actor']]['name']
+    penalty=('Next turn forfeited' if g['policy']=='lose' else '+'+str(5*len(r['chosen']))+' points to '+player if g['policy']=='five' else 'No penalty') if valid else 'Play withdrawn; points reversed and tiles returned'
+    return ' · Result: '+json.dumps(dict(id=str(r['id'])+':'+str(r['challenger']),challenger=g['players'][r['challenger']]['name'],player=player,valid=valid,invalidWords=[] if valid else invalid_words,penalty=penalty),ensure_ascii=False,separators=(',',':'))
+
+def resolve(g,valid,close=False,invalid_words=None):
     r=g['review']
     actor=r['actor']
     player=g['players'][actor]
@@ -268,7 +273,7 @@ def resolve(g,valid,close=False):
         player['score']-=r['score']
         g['review']=None
         note_turn(g,actor)
-        g['log'].insert(0,'Challenge upheld · Play withdrawn · '+player['name']+' loses turn')
+        g['log'].insert(0,'Challenge upheld · Play withdrawn · '+player['name']+' loses turn'+challenge_result(g,r,False,invalid_words))
         finish(g,actor,False,0)
         return
     if r.get('chosen'):
@@ -282,7 +287,7 @@ def resolve(g,valid,close=False):
             player['score']+=gain
             r['score']+=gain
             note+=' · '+player['name']+' +₿'+str(gain)
-        g['log'].insert(0,note)
+        g['log'].insert(0,note+challenge_result(g,r,True,[]))
         r.pop('chosen')
     if not close and r['eligible'] and g['start']<r['deadline']:
         set_next(g)
@@ -326,7 +331,8 @@ def act(g,data,me):
                 g['ranked']=False
                 g['ruling']=r['chosen']
             else:
-                resolve(g,all(w in lex for w in r['chosen']))
+                invalid=[w for w in r['chosen'] if w not in lex]
+                resolve(g,not invalid,invalid_words=invalid)
     elif r:
         check(not r['closing'],'Wait for the final review.')
         # Commit both operations together. A rejected move must leave the window open.
