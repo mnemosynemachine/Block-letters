@@ -135,3 +135,7 @@ The engine scales and places each image so its `field` or `row` rectangle lands 
 - Board: frame band (outer edge to the field) about 6% of the field width on each side, front thickness no more than about 4% below; preferably top-down (0°) so the field is square.
 - Rack: end posts within about 4% of the row width on each side; backrest no more than about 0.35 tile heights above the tiles and ledge plus base about 0.3 below.
 Until then C stays on its own drawn frame and rack; `?jadelayers=` remains for trying each new Lab render.
+
+### The Lab's experiment 003 (checked Dec 14, 19:35 UTC)
+
+Experiment 003 narrows the frame but was made before the size note above. Measured from its `registration.json`, the frame is 12.5% of the field on the left, 15.8% on the right, 13% on top and 21.6% at the bottom (the game has room for about 6%, and 4% of front thickness). The rack image is still 1.47 times the width of the tile row (about 1.08 is the room available). So C keeps its own drawn frame and rack. The `current-lab` captures now take the newest numbered asset folder on the Lab's branch automatically, so a render at the requested sizes is captured on the next run without a change here.

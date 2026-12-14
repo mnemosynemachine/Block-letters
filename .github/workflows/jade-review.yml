@@ -46,9 +46,11 @@ jobs:
             # Read-only copy of the Lab's latest layer renders; nothing is written back to their branch.
             git -c protocol.version=2 fetch --no-tags --depth=1 origin refs/heads/claude/rendering-lab:refs/remotes/origin/rendering-lab
             mkdir -p docs/lab-layers
-            git archive origin/rendering-lab lab/jade-001/web/assets-002 | tar -x -C /tmp
-            cp /tmp/lab/jade-001/web/assets-002/{registration.json,board.webp,rack-back.webp,rack-front.webp} docs/lab-layers/
-            git -C . log -1 --format='Lab renders from %H' origin/rendering-lab > docs/lab-layers/SOURCE.txt
+            # Newest numbered asset folder that has a registration file (assets-002, assets-003, ...).
+            dir=$(git ls-tree -r --name-only origin/rendering-lab lab/jade-001/web | grep -E '/assets-[0-9]+/registration\.json$' | sort -V | tail -1 | xargs dirname)
+            git archive origin/rendering-lab "$dir" | tar -x -C /tmp
+            cp /tmp/$dir/{registration.json,board.webp,rack-back.webp,rack-front.webp} docs/lab-layers/
+            git -C . log -1 --format="Lab renders from %H ($dir)" origin/rendering-lab > docs/lab-layers/SOURCE.txt
           fi
       - uses: actions/setup-python@v5
         with:
