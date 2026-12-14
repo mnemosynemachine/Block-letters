@@ -421,3 +421,9 @@ for w,valid in [('QI',True),('ZA',True),('ZXQZX',False)]:
     result=as_player(g,2,'challenge',words=[0])
     assert not result['ruling'] and bool(g['board'][112])==valid
 print('House dictionary, ranked isolation and automatic online rulings passed')
+
+g=match(size=3)
+move(g,'play',move=[[112,'A'],[113,'T']])
+as_player(g,2,'resign')
+assert g['over'] and g['forfeit']==2 and g['endReason']=='resigned' and not g['ranked'] and not any(g['board'])
+print('Multiplayer resignation rollback passed')
