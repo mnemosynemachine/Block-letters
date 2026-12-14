@@ -165,6 +165,56 @@ float rackH(vec2 p){
   h=max(h,eh);}
  return h;}
 
+// ---- Jade C: bold carved frame and a front sidewall --------------------------
+// One meander key per module: a baseline on the outer side and a squared spiral hooked onto it.
+// u runs along the band (0..1 per module), v across it from the outer edge; returns distance in band heights.
+float sdSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+float keyD(vec2 q){
+ float d=sdSeg(q,vec2(-.01,.12),vec2(1.01,.12));
+ d=min(d,sdSeg(q,vec2(.12,.12),vec2(.12,.88)));
+ d=min(d,sdSeg(q,vec2(.12,.88),vec2(.88,.88)));
+ d=min(d,sdSeg(q,vec2(.88,.88),vec2(.88,.36)));
+ d=min(d,sdSeg(q,vec2(.88,.36),vec2(.38,.36)));
+ d=min(d,sdSeg(q,vec2(.38,.36),vec2(.38,.64)));
+ d=min(d,sdSeg(q,vec2(.38,.64),vec2(.62,.64)));
+ return d;}
+bool jadeC(){return uStyle.z>5.5&&uStyle.z<6.5;}
+// Position in the frame: x = rail coordinate in module units, y = across the band (0..1), z = inside a corner block (signed distance, CSS px), w = band mask.
+vec4 jadeFrameUV(vec2 p,float dIn){
+ float w=uFrame.y;vec2 c2=vec2(min(p.x,uRes.x-p.x),min(p.y,uRes.y-p.y));
+ float blk=-sdBox(c2-vec2(w*.5),vec2(w*.5),w*.07);
+ vec2 hs=uRes*.5,rel=p-hs;bool horiz=abs(rel.x)-hs.x<abs(rel.y)-hs.y;
+ float t=dIn/w,b0=.15,b1=.81,bh=w*(b1-b0);
+ float len=horiz?uRes.x:uRes.y,along=(horiz?p.x:p.y)-w;float inner=len-2.*w;
+ float n=max(1.,floor(inner/bh+.5)),rep=inner/n;
+ // rails run clockwise so the key turns the same way on every side
+ bool flip=horiz?rel.y>0.:rel.x<0.;if(flip)along=inner-along;
+ return vec4(along/rep,(t-b0)/(b1-b0),blk,step(b0,t)*step(t,b1)*step(0.,along)*step(along,inner));}
+float jadeFrameH(vec2 p,float dIn){
+ float w=uFrame.y,hz=uFrame.z;
+ float h=hz*round1(dIn,w*.1)-(hz+uFrame.w)*smoothstep(w*.9,w,dIn);
+ vec4 f=jadeFrameUV(p,dIn);
+ if(f.w>.5){ // sunk ground with the key standing proud in it
+  float ground=smoothstep(0.,.06,f.y)*(1.-smoothstep(.94,1.,f.y));
+  float d=keyD(vec2(fract(f.x),f.y));float sw=.085;
+  float ridge=smoothstep(sw,sw*.25,d);
+  h-=hz*.75*ground*(1.-ridge);}
+ if(f.z>0.){ // raised corner block with a carved border and a roundel
+  float w2=uFrame.y;
+  h=max(h,hz*1.7*round1(f.z,w2*.09));
+  vec2 c2=vec2(min(p.x,uRes.x-p.x),min(p.y,uRes.y-p.y))-w2*.5;
+  float brd=abs(f.z-w2*.14);h-=hz*.35*smoothstep(w2*.035,w2*.01,brd)*step(0.,f.z);
+  float r=length(c2);
+  h+=hz*.25*smoothstep(w2*.03,0.,abs(r-w2*.25)); // ring
+  h-=hz*.2*smoothstep(w2*.2,w2*.18,r);} // the shell disc sits a little below the ring
+ return h;}
+// Front sidewall, drawn as its own strip under the board (orthographic oblique view): rounded top arris, flat face, small foot.
+float apronH(vec2 p){
+ float A=uRes.y,hz=uFrame.z;
+ float h=hz*min(round1(p.y,A*.3),round1(A-p.y,A*.18));
+ h*=round1(min(p.x,uRes.x-p.x),A*.35);
+ h-=hz*.25*exp(-pow((p.y-A*.56)/max(.6,uUnit*.3),2.));
+ return h;}
 float H(vec2 p){
  vec2 hs=uRes*.5;
  if(uMode==2){ // one tile per atlas cell
@@ -174,8 +224,10 @@ float H(vec2 p){
   float e=txtSoft(p,.8/uK+.35);
   return h-uInkSurf.z*smoothstep(.5,.85,e);}
  if(uMode==1)return rackH(p);
+ if(uMode==3)return apronH(p);
  float dIn=-sdBox(p-hs,hs,uFrame.x);
  if(dIn<uFrame.y){
+  if(jadeC())return jadeFrameH(p,dIn);
   float h=frameProfile(dIn,uFrame.y,uFrame.z);
   if(uStyle.z>3.5&&uStyle.z<4.5){float t=dIn/uFrame.y;
    float ch=smoothstep(.2,.24,t)*(1.-smoothstep(.76,.8,t));
@@ -466,6 +518,14 @@ void main(){
    float ctr=(1.-smoothstep(-.5,.5,length(bc)-uRack.z*.07))*post;albedo=mix(albedo,uM,ctr);metal=max(metal,ctr);}
   if(orn==5){float mk=max(post,inLip*step(.85,v));float br=vnoise(vec2(mm.x*.08,mm.y*9.));
    albedo=mix(albedo,uM*(.82+.3*br),mk);metal=max(metal,mk);rough=mix(rough,.28,mk);coat*=1.-mk;}
+ }else if(uMode==3){ // ------------------------------------------------------ front sidewall
+  float A=uRes.y;
+  alpha=clamp(-sdBox(p-vec2(uRes.x*.5,A*.5-A*.5),vec2(uRes.x*.5,A),A*.3)*uK+.5,0.,1.);
+  float fr,fm,bb;albedo=frameMat(uFrameMat,p+vec2(0.,371.),vec2(1,0),fr,fm,bb);rough=fr;metal=fm;bump=bb*.6;coat=uSurf.y;
+  if(uFrameMat==12)sss=uTileSurf.w;
+  // a vertical face turned away from the key light: darker, with a little bounce from the table near the foot
+  float fy=p.y/A;albedo*=mix(.8,.68,smoothstep(.25,.95,fy))+.06*smoothstep(.8,1.,fy);
+  coat*=.7;
  }else{ // ------------------------------------------------------------------ board
   float dIn=-sdBox(p-hs,hs,uFrame.x);
   alpha=clamp(dIn*uK+.5,0.,1.);
@@ -515,6 +575,23 @@ void main(){
     vec2 e2=vedge(mm*.45+7.);float web=1.-smoothstep(0.,.06,e2.x);
     vec3 turq=uDL*(.85+.3*fbm3(mm*.2))*(1.-web*.6*step(.35,e2.y));
     albedo=mix(albedo,turq,cm);coat=mix(coat,.6,cm);rough=mix(rough,.3,cm);sss*=1.-cm;
+   }
+   if(orn==6){ // Jade C: polished key on a matt tooled ground; corner blocks with a turquoise ring and a mother-of-pearl disc
+    vec4 f=jadeFrameUV(p,dIn);
+    float ridge=0.;if(f.w>.5)ridge=smoothstep(.085,.06,keyD(vec2(fract(f.x),f.y)));
+    float gr=f.w*(1.-ridge)*smoothstep(0.,.06,f.y)*(1.-smoothstep(.94,1.,f.y));
+    albedo*=1.-gr*.12;rough=mix(rough,.42,gr);coat*=1.-gr*.6;
+    if(f.z>0.){
+     vec2 c2=vec2(min(p.x,uRes.x-p.x),min(p.y,uRes.y-p.y))-uFrame.y*.5;float r=length(c2),w2=uFrame.y;
+     albedo*=1.04;
+     float ring=smoothstep(w2*.045,w2*.03,abs(r-w2*.215));
+     vec2 e2=vedge(mm*.6+5.);vec3 turq=uDL*(.85+.3*fbm3(mm*.3))*(1.-(1.-smoothstep(0.,.06,e2.x))*.5);
+     albedo=mix(albedo,turq,ring);coat=mix(coat,.6,ring);sss*=1.-ring;
+     float disc=1.-smoothstep(w2*.17,w2*.185,r);
+     float lay=fbm(mm*.5+3.);float crack=1.-smoothstep(0.,.05,vedge(mm*.35+2.).x);
+     vec3 pearl=mix(vec3(.94,.93,.89),irid(lay*1.6+dot(n,V)*3.+r/w2*2.),.32)*(1.-crack*.18);
+     albedo=mix(albedo,pearl,disc);metal*=1.-disc;coat=mix(coat,1.,disc);rough=mix(rough,.12,disc);sss*=1.-disc;
+     emit+=vec3(.05,.05,.06)*disc*pow(max(0.,dot(reflect(-V,n),normalize(vec3(-.4,-.6,.7)))),6.);}
    }
    if(orn==5){ // inlaid gold cloud band and mother-of-pearl blossoms at the corners
     float band=step(.26,t)*step(t,.7);

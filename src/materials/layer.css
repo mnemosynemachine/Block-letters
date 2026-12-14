@@ -60,3 +60,7 @@
 @media(forced-colors:active){:root[data-material-v2] :is(#board>button,#rack>button,#dragGhost),:root[data-material-v2] :is(#board,#rack) sub{-webkit-text-fill-color:CanvasText !important}}
 /* Rack tiles lean on the backrest: a short contact shadow falls on it to the lower right of each tile. */
 :root[data-material-v2][data-materials] #rack>button:not(.selected){box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),3px 3px 3px -1px #0b2a1f80,6px 5px 8px -2px #0b2a1f55 !important}
+/* Jade experiment C: the board's front sidewall hangs below the playing surface in an orthographic oblique view, so the 15x15 grid
+   and every hit area stay exactly where they were; the shadow moves down to the foot of the sidewall. */
+:root[data-jade-c][data-material-v2][data-materials] #board{overflow:visible !important;margin-bottom:var(--apron-h,0px);box-shadow:0 0 0 .5px #0003 !important}
+:root[data-jade-c][data-material-v2][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:100%;height:var(--apron-h,0px);background:var(--apron) 0 0/100% 100% no-repeat;border:0;border-radius:0 0 clamp(4px,1.2%,12px) clamp(4px,1.2%,12px);pointer-events:none;z-index:-1;box-shadow:0 2px 2px #0006,0 18px 30px -12px #000c}

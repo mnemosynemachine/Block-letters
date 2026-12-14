@@ -358,7 +358,9 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
  if(baked.size>40){const [old,val]=baked.entries().next().value;baked.delete(old);val.then(u=>u&&URL.revokeObjectURL(u))}
  return job
 }
-return {photo,usePhoto:true,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+// Jade experiment: ?jade=c switches the Jade theme to experiment C and ?jade=a back; the choice is kept on this device.
+const variant=(()=>{try{const q=new URLSearchParams(location.search).get('jade');if(q!=null)localStorage.setItem('te-jade',q==='c'?'c':'');return localStorage.getItem('te-jade')||''}catch{return ''}})()
+return {photo,usePhoto:true,variant,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
 const MaterialThemes={
@@ -404,6 +406,9 @@ const MaterialThemes={
   rack:{mat:12,f1:'#a5ceb7',f2:'#d2e4d9'},
   // Image-assisted stone: used when this file exists, otherwise the procedural jadeite above. photoMM is the width one repeat covers.
   photo:'./textures/jade-surface.jpg',photoMM:220,
+  // Experiment C (?jade=c): reference-led construction. A bolder carved frame with raised corner blocks, a front sidewall
+  // under the board, finer joints, a paler field and white porcelain tiles with grey engraved letters. Gameplay geometry is unchanged.
+  variantC:{orn:6,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
   dl:'#45a9a2',tl:'#23272a',dw:'#ecd9c6',tw:'#a9432f',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
@@ -440,7 +445,7 @@ const MaterialPaint=(()=>{
  const kfor=w=>Math.max(.75,Math.min(Materials.slow?1:Math.max(1,devicePixelRatio||1)*1.25,2048/w,3))
  async function paint(){
   queued=0
-  const gen=++generation,root=document.documentElement,name=root.dataset.board,t=MaterialThemes[name]
+  const gen=++generation,root=document.documentElement,name=root.dataset.board;let t=MaterialThemes[name]
   const B=el('board'),R=el('rack')
   if(!Materials.ok){root.removeAttribute('data-materials');root.setAttribute('data-material-engine','off');return}
   if(!t||!B.clientWidth){if(!t)root.removeAttribute('data-materials');return}
@@ -450,6 +455,8 @@ const MaterialPaint=(()=>{
   const geoB={grid:[pad,pad,cell+gap,cell],frame:[Math.max(4,W*.012),Math.max(3,pad*.62),Math.max(1.2,cell*.05),t.drop*Math.max(.6,cell*.025)],pocket:[t.depth*Math.max(.6,cell*.035),Math.max(.7,cell*t.chamfer),cell*.08,t.style||0]}
   const bonusKey=Array.from(bonusMap()).join('')
   // Labels are carved into this bake, so a slow GPU still gets full device resolution here (up to 2048 px); only the oversampling is dropped.
+  if(t.v2&&t.variantC&&Materials.variant==='c')t={...t,...t.variantC,variant:'c'}
+  root.toggleAttribute('data-jade-c',!!t.variant)
   if(t.v2)return paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,Materials.slow?Math.max(1,Math.min(devicePixelRatio||1,2048/W,3)):k,bonusKey,wanted)
   const jobs={board:Materials.bake(['b',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted)}
   const rw=R.clientWidth,rh=R.clientHeight
@@ -473,20 +480,23 @@ const MaterialPaint=(()=>{
  // atlas holding an engraved face for every letter.
  const LABEL={1:'DL',2:'TL',3:'DW',4:'TW'}
  async function paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted){
-  const root=document.documentElement,unit=cell/19,bm=bonusMap()
+  const root=document.documentElement,unit=cell/19,bm=bonusMap(),jn=t.joint||1
+  const key=name+(t.variant?'-'+t.variant:'')
   const ph=t.photo&&Materials.usePhoto?await Materials.photo(t.photo):null,pk=ph?'p':'n'
   if(!wanted())return
   const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
-   pocket:[Math.max(.4,unit*.28),Math.max(.5,unit*.36),cell*.03,Math.max(.25,unit*.12)],engrave:Math.max(.5,unit*.45)}
+   pocket:[Math.max(.4,unit*.28)*jn,Math.max(.5,unit*.36)*jn,cell*.03,Math.max(.25,unit*.12)*jn],engrave:Math.max(.5,unit*.45)}
   const labels=cx=>{
    cx.font='700 '+(cell*(t.inlaySet===3?(cell<34?.42:.35):(cell<34?.5:.43)))+'px '+t.font;try{cx.letterSpacing=(cell*.02)+'px'}catch{}
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
-  const jobs={board:Materials.bake(['b2',pk,name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
+  const jobs={board:Materials.bake(['b2',pk,key,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
   // The rack body starts just below the tile tops (the CSS insets ::before by the same 3%); the backrest crest sits 30% down it,
   // so tile tops stand clear of the backrest while the carved end blocks rise to the tile tops.
   const rw=R.clientWidth,rh=Math.round(R.clientHeight*.97),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.235)
-  if(rw&&rh)jobs.rack=Materials.bake(['r3',name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[Math.round(rh*.3),0,Math.max(2,rh*.06),0],rack:[lip,Math.max(1.5,rh*.05),Math.max(8,rpad*.92),t.rackOrn],seed:5},'image/png',wanted)
+  if(rw&&rh)jobs.rack=Materials.bake(['r3',key,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[Math.round(rh*.3),0,Math.max(2,rh*.06),0],rack:[lip,Math.max(1.5,rh*.05),Math.max(8,rpad*.92),t.rackOrn],seed:5},'image/png',wanted)
+  const ap=t.apron?Math.max(5,Math.round(W*t.apron)):0
+  if(ap)jobs.apron=Materials.bake(['ap',key,W,ap,k].join(':'),3,W,ap,k,t,{unit,frame:[0,0,Math.max(1.4,unit*1.5),0],seed:9},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
   const faces=cx=>{
    for(let i=0;i<53;i++){
@@ -497,7 +507,7 @@ const MaterialPaint=(()=>{
     if(!blank&&v!=null){cx.font='700 '+(ts*(v>9?.2:.26))+'px '+t.font;cx.fillText(String(v),x+ts*(v>9?.8:.79),y+ts*.82)}
    }
   }
-  jobs.atlas=Materials.bake(['a2',name,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
+  jobs.atlas=Materials.bake(['a2',key,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
   const names=Object.keys(jobs),urls=await Promise.all(names.map(n=>jobs[n].then(u=>u==='skip'?u:decoded(u))))
   if(!wanted())return
   if(urls.includes('skip'))return schedule()
@@ -506,6 +516,7 @@ const MaterialPaint=(()=>{
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
   set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])
   B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px')
+  if(ap){set(B,'--apron',urls[names.indexOf('apron')]);B.style.setProperty('--apron-h',ap+'px')}else{B.style.removeProperty('--apron');B.style.removeProperty('--apron-h')}
   for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
   root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
   root.setAttribute('data-material-v2','');root.setAttribute('data-material-stone',ph?'image':'procedural');root.setAttribute('data-materials',name)
