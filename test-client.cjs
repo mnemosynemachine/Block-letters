@@ -272,11 +272,11 @@ for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casu
  const s=c.state()
  assert.equal(s.limit,limit)
  assert(c.get('gameRules').textContent.includes('Unranked'))
- if(!limit){assert(c.get('timerBar').hidden);continue}
+ if(!limit){assert(c.get('scores').children.every(row=>!row.className.includes('timed')));continue}
  const stamp=t=>{s.elapsed[s.turn]=t;s.stamp=Date.now();c.run('updateClocks()')}
- stamp(limit-299);assert.equal(c.get('activeTime').className,'soon')
- stamp(limit-59);assert.equal(c.get('activeTime').className,'late')
- stamp(limit+61);assert(c.get('activeTime').textContent.includes('−20'))
+ stamp(limit-299);assert.equal(c.get('clock'+s.turn).className,'soon')
+ stamp(limit-59);assert.equal(c.get('clock'+s.turn).className,'late')
+ stamp(limit+61);assert(c.get('clock'+s.turn).textContent.includes('−20'))
  stamp(limit+600);assert.equal(!!s.over,speed==='tournament')
 }
 {
@@ -285,7 +285,7 @@ for(const [speed,limit] of Object.entries({standard:900,rapid:600,blitz:300,casu
  let t=c.run('elapsed(state)');assert(t[0]>=15&&t[0]<16);assert.equal(t[1],20)
  c.run('state.elapsed=elapsed(state);state.turn=1;state.stamp=Date.now()-3000')
  t=c.run('elapsed(state)');assert(t[0]>=15&&t[0]<16);assert(t[1]>=23&&t[1]<24)
- c.run('updateClocks()');assert(c.get('activeTime').textContent.includes('Game time left'))
+ c.run('updateClocks()');assert(/^\d+:\d\d$/.test(c.get('clock1').textContent))
 }
 console.log('All clock speeds, warning colors, inactive clock freezing and local tournament forfeits passed')
 const y=client()
