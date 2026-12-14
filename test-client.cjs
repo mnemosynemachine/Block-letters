@@ -68,7 +68,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='dark';c.get('boardTheme').value='classic';c.get('appearanceChoice').onchange()
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'dark')
  const reload=client(storage);assert.equal(reload.get('boardTheme').value,'classic');assert.equal(reload.get('appearanceChoice').value,'dark')
- for(const theme of ['walnut','classic','dark','minimal','marble','black-marble','ocean','terracotta']){
+ for(const theme of ['walnut','classic','dark','minimal','marble','black-marble','ocean','terracotta','glass','bamboo']){
   c.get('boardTheme').value=theme;c.get('boardTheme').onchange()
   assert.equal(c.run("document.documentElement.getAttribute('data-board')"),theme)
  }
@@ -78,8 +78,8 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='dark';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'dark')
  c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
- assert.equal(client(storage).get('boardTheme').value,'terracotta')
- const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Block%20Letters%20v4.3.8%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
+ assert.equal(client(storage).get('boardTheme').value,'bamboo')
+ const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Block%20Letters%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,3)
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()
  c.get('appearance').onclick();assert(c.get('boardPreferences').hidden);c.get('preferences').close()
@@ -88,6 +88,7 @@ async function play(c,n=3){
  c.get('identity').onclick();assert(c.get('personalStats').open);c.get('personalStats').close()
  c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
  c.get('appearance').onclick();assert(!c.get('boardPreferences').hidden);c.get('preferences').close()
+ assert.equal(c.get('bag').textContent,'86 letters left · 0/4 passes');c.run('const originalBagForLabel=state.bag;state.bag=1;render()');assert(c.get('bag').textContent.startsWith('1 letter left · '));c.run('state.bag=originalBagForLabel;render()')
  c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
  const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
  let prevented=0;const touch={...ev,preventDefault(){prevented++}}
