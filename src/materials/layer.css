@@ -64,3 +64,6 @@
    and every hit area stay exactly where they were; the shadow moves down to the foot of the sidewall. */
 :root[data-jade-c][data-material-v2][data-materials] #board{overflow:visible !important;margin-bottom:var(--apron-h,0px);box-shadow:0 0 0 .5px #0003 !important}
 :root[data-jade-c][data-material-v2][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:100%;height:var(--apron-h,0px);background:var(--apron) 0 0/100% 100% no-repeat;border:0;border-radius:0 0 clamp(4px,1.2%,12px) clamp(4px,1.2%,12px);pointer-events:none;z-index:-1;box-shadow:0 2px 2px #0006,0 18px 30px -12px #000c}
+/* Experiment C: the carved backrest rises above the tiles; the rack keeps its own box, and the stage makes room above it. */
+:root[data-jade-c][data-material-v2] #rack::before{top:calc(3% - var(--rack-rise,0px))}
+:root[data-jade-c][data-material-v2] #rack{margin-top:var(--rack-rise,0px) !important}

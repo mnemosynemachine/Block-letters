@@ -139,6 +139,7 @@ vec4 rackRows(){float lip=uRack.x;return vec4(uRes.y-lip,uRes.y-lip*.26,lip,lip*
 float rackPanel(vec2 q){ // inside distance of the inset panel on an end block
  float ew=uRack.z;vec4 r=rackRows();float y0=uFrame.x*.5+ew*.32,y1=r.y-ew*.16;
  return -sdBox(q-vec2(ew*.5,(y0+y1)*.5),vec2(ew*.3,(y1-y0)*.5),ew*.04);}
+float rackKey(vec2 p);
 float rackH(vec2 p){
  float y=p.y,hz=uFrame.z,bt=uFrame.x;vec4 r=rackRows();float yl=r.x,yb=r.y,lip=r.z;
  vec2 q=vec2(min(p.x,uRes.x-p.x),y);
@@ -147,12 +148,13 @@ float rackH(vec2 p){
   float tb=clamp((y-bt)/max(1.,yl-bt),0.,1.);
   h=hz*(.35+1.2*round1(y-bt,uRack.y*1.8)+.6*tb);
   h-=hz*.22*(1.-smoothstep(0.,max(.5,uUnit*.3),abs(y-bt-uRack.y*3.2)));
-  h-=hz*1.25*smoothstep(yl-lip*.55,yl-lip*.05,y);}
+  h-=hz*1.25*smoothstep(yl-lip*.55,yl-lip*.05,y);
+  float kb=rackKey(p);if(kb>=0.)h-=hz*.55*(1.-kb);}
  else if(y<yb){ // ledge: lit top face, carved front, small arris at the foot
   float lt=y-yl,fh=yb-yl;
   h=hz*(.7+1.9*round1(lt,lip*.22))-hz*.35*smoothstep(fh*.8,fh,lt);
   float v=(lt-fh*.32)/(fh*.58);
-  if(uRack.w>2.5&&uRack.w<3.5&&v>0.&&v<1.&&q.x>uRack.z*1.25){
+  if((uRack.w>2.5&&uRack.w<3.5||uRack.w>5.5)&&v>0.&&v<1.&&q.x>uRack.z*1.25){
    float w=uRes.x*.5-uRack.z*1.25;float rep=w/max(1.,floor(w/(lip*.85)));
    h-=hz*.42*(1.-fret(vec2(abs(p.x-uRes.x*.5)/rep+.125,v)));}}
  else{ // plinth, a little proud of the ledge so it reads as the base
@@ -178,6 +180,16 @@ float keyD(vec2 q){
  d=min(d,sdSeg(q,vec2(.38,.36),vec2(.38,.64)));
  d=min(d,sdSeg(q,vec2(.38,.64),vec2(.62,.64)));
  return d;}
+// Tall Jade C rack: a meander band on the backrest above the tile tops (uFrame.y). Returns -1 outside the band, else 1 on the key, 0 on the sunk ground.
+float rackKey(vec2 p){
+ if(uRack.w<5.5)return -1.;
+ float b0=uFrame.x+uRack.y*2.6,b1=uFrame.y-uUnit*.8;
+ float x0=uRack.z*1.15,w=uRes.x-2.*x0;
+ if(b1<b0+2.||p.y<b0||p.y>b1||p.x<x0||p.x>uRes.x-x0)return -1.;
+ float bh=b1-b0,v=(p.y-b0)/bh,n=max(1.,floor(w/bh+.5)),u=(p.x-x0)/(w/n);
+ float ridge=smoothstep(.095,.05,keyD(vec2(fract(u),1.-v)));
+ float ground=smoothstep(0.,.07,v)*(1.-smoothstep(.93,1.,v));
+ return 1.-ground*(1.-ridge);}
 bool jadeC(){return uStyle.z>5.5&&uStyle.z<6.5;}
 // Position in the frame: x = rail coordinate in module units, y = across the band (0..1), z = inside a corner block (signed distance, CSS px), w = band mask.
 vec4 jadeFrameUV(vec2 p,float dIn){
@@ -489,7 +501,9 @@ void main(){
   if(orn==1){float line=smoothstep(.12,.06,abs(v-.5))*inLip;albedo=mix(albedo,uM,line);metal=max(metal,line);rough=mix(rough,.3,line);}
   if(orn==2){float line=smoothstep(.3,.24,abs(v-.5))*inLip;float br=vnoise(vec2(mm.x*.08,mm.y*9.));
    albedo=mix(albedo,uM*(.85+.25*br),line);metal=max(metal,line);rough=mix(rough,.3,line);coat*=1.-line;}
-  if(orn==3){
+  if(orn==6){float kb=rackKey(p);if(kb>=0.){float g=1.-kb;albedo*=1.-g*.16;rough=mix(rough,.42,g);coat*=1.-g*.6;}
+   back*=step(uFrame.y,y);}
+  if(orn==3||orn==6){
    // sunk ground of the fret is left matt from the tool
    float w=uRes.x*.5-uRack.z*1.25;float rep=w/max(1.,floor(w/(lip*.85)));
    float f=(1.-fret(vec2(abs(p.x-uRes.x*.5)/rep+.125,v)))*inLip*step(0.,v)*step(v,1.)*step(uRack.z*1.25,ex);

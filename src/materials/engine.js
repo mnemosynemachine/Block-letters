@@ -408,7 +408,7 @@ const MaterialThemes={
   photo:'./textures/jade-surface.jpg',photoMM:220,
   // Experiment C (?jade=c): reference-led construction. A bolder carved frame with raised corner blocks, a front sidewall
   // under the board, finer joints, a paler field and white porcelain tiles with grey engraved letters. Gameplay geometry is unchanged.
-  variantC:{orn:6,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
+  variantC:{orn:6,rackOrn:6,rackRise:.34,apron:.022,joint:.55,a:'#c3ddce',b:'#d8eadf',c:'#9fc5b2',f1:'#a9cdb9',f2:'#e1ebe4',tile:'#f0ebe0',ink:'#3c4441',edge:'#a8a496',tileSurf:[.34,.05,.45]},
   dl:'#45a9a2',tl:'#23272a',dw:'#ecd9c6',tw:'#a9432f',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
@@ -494,7 +494,9 @@ const MaterialPaint=(()=>{
   // The rack body starts just below the tile tops (the CSS insets ::before by the same 3%); the backrest crest sits 30% down it,
   // so tile tops stand clear of the backrest while the carved end blocks rise to the tile tops.
   const rw=R.clientWidth,rh=Math.round(R.clientHeight*.97),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.235)
-  if(rw&&rh)jobs.rack=Materials.bake(['r3',key,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[Math.round(rh*.3),0,Math.max(2,rh*.06),0],rack:[lip,Math.max(1.5,rh*.05),Math.max(8,rpad*.92),t.rackOrn],seed:5},'image/png',wanted)
+  // Experiment C raises the backrest above the tile tops (rise, in px) so a carved band shows over the tiles.
+  const rise=t.rackRise?Math.round(rh*t.rackRise):0,rh2=rh+rise,rtop=rise-Math.round(R.clientHeight*.03)
+  if(rw&&rh)jobs.rack=Materials.bake(['r3',key,rw,rh2,k,rpad].join(':'),1,rw,rh2,k,t,{unit:rh/30,frame:[rise?Math.round(rh2*.04):Math.round(rh*.3),rtop,Math.max(2,rh*.06),0],rack:[lip,Math.max(1.5,rh*.05),Math.max(8,rpad*.92),t.rackOrn],seed:5},'image/png',wanted)
   const ap=t.apron?Math.max(5,Math.round(W*t.apron)):0
   if(ap)jobs.apron=Materials.bake(['ap',key,W,ap,k].join(':'),3,W,ap,k,t,{unit,frame:[0,0,Math.max(1.4,unit*1.5),0],seed:9},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
@@ -515,7 +517,7 @@ const MaterialPaint=(()=>{
   if(urls.some(u=>!u)){root.removeAttribute('data-materials');root.removeAttribute('data-material-v2');return}
   const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
   set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])
-  B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px')
+  B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px');R.style.setProperty('--rack-rise',rise+'px')
   if(ap){set(B,'--apron',urls[names.indexOf('apron')]);B.style.setProperty('--apron-h',ap+'px')}else{B.style.removeProperty('--apron');B.style.removeProperty('--apron-h')}
   for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
   root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
