@@ -26,6 +26,14 @@ with sync_playwright() as p:
         page.reload()
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'light'")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
+        assert page.locator(".heroArt svg").is_visible()
+        assert page.locator(".heroIntro h2").inner_text()=="Tile & Error"
+        page.screenshot(path=str(out/(engine.name+"-landing-tablet.png")))
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.locator(".heroArt svg").is_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=str(out/(engine.name+"-landing-phone.png")))
+        page.set_viewport_size({"width":1024,"height":1366})
         page.locator("#guestSolo").click()
         page.locator("#difficulty").select_option("easy")
         page.locator("#format").select_option("casual")
@@ -47,6 +55,26 @@ with sync_playwright() as p:
             }""")
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         initial_geometry=geometry()
+        # Force only panel visibility (not game state) to verify the layout invariant.
+        def panel_geometry():
+            return page.evaluate("""() => {
+                const rect=id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+                return Object.fromEntries(['playArea','board','rack','actions','scoreHistory','review'].map(id=>[id,rect(id)]))
+            }""")
+        page.evaluate("document.querySelector('#review').hidden=true")
+        before=panel_geometry()
+        assert abs(before['playArea'][1]-before['scoreHistory'][1])<1
+        page.evaluate("document.querySelector('#review').hidden=false")
+        after=panel_geometry()
+        for name in ('board','rack','actions','scoreHistory'):
+            assert all(abs(x-y)<1 for x,y in zip(before[name],after[name])), (name,before,after)
+        assert abs(after['review'][0]-after['scoreHistory'][0])<1
+        assert abs(after['review'][2]-after['scoreHistory'][2])<1
+        assert abs(after['review'][1]-after['scoreHistory'][1]-after['scoreHistory'][3]-12)<1
+        page.screenshot(path=str(out/(engine.name+"-game-review-tablet.png")))
+        page.evaluate("document.querySelector('#review').hidden=true")
+        page.screenshot(path=str(out/(engine.name+"-game-tablet.png")))
+
         assert page.title().startswith("Tile & Error")
         assert "₿" not in page.locator("#scores").inner_text()
         assert page.locator("header h1").inner_text()=="Tile & Error"
