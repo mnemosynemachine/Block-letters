@@ -371,7 +371,11 @@ with sync_playwright() as p:
         sidebar=page.locator("#scoreHistory").bounding_box()
         assert board["x"]+board["width"]<=sidebar["x"]+1
         assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
-        assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
+        # In short landscape the rack completes the right column.
+        actions=page.locator("#actions").bounding_box()
+        assert sidebar["y"]+sidebar["height"] <= page.locator("#rack").bounding_box()["y"]
+        assert abs(board["y"]+board["height"]-actions["y"]-actions["height"])<=2, (board,actions)
+        assert actions["y"]+actions["height"]<=390
         for w,h in [(1024,1366),(1366,1024)]:
             page.set_viewport_size({"width":w,"height":h})
             board=page.locator("#board").bounding_box()
@@ -400,7 +404,7 @@ with sync_playwright() as p:
         timed.locator("#scores .row.timed time").first.wait_for(timeout=30000)
         def check_score_layout():
             # matchMedia change is delivered asynchronously during a viewport rotation.
-            timed.wait_for_function("""() => { const s=document.querySelector('#scores'); const small=matchMedia('(max-width:639px), (max-width:759px) and (orientation:portrait)').matches; const focus=document.documentElement.dataset.focusPlay==='true'; return s?.parentElement?.id===(small&&!focus?'mobileScores':'scoreHistory') && s.getBoundingClientRect().height>0 }""")
+            timed.wait_for_function("""() => { const s=document.querySelector('#scores'); const small=matchMedia('(max-width:639px), (max-width:999px) and (orientation:portrait)').matches; const focus=document.documentElement.dataset.focusPlay==='true'; return s?.parentElement?.id===(small&&!focus?'mobileScores':'scoreHistory') && s.getBoundingClientRect().height>0 }""")
             rows=timed.locator("#scores .row.timed")
             assert rows.count()==2
             assert timed.locator("#scores .active").count()==1
@@ -456,5 +460,60 @@ with sync_playwright() as p:
                     assert len(set(c[1] for i,c in enumerate(colors) if i!=seat))==1
                     assert colors[seat][1]!=colors[(seat+1)%4][1]
         timed.close()
+        page.locator("#preferences").evaluate("(dialog)=>dialog.close()")
+        # Controlled guest fixture, independent of the random opening draw.
+        page.evaluate("""() => {
+         clearTimeout(botTimer);botTimer=null;state.review=null;state.turn=state.me=0
+         state.board.fill('');state.last=[];state.rack=table.racks[0]=['?','T','L','R','S','O','E']
+         clearDraft();render()
+        }""")
+        page.locator('#rack button').first.click()
+        page.locator('[data-cell="112"]').click()
+        page.keyboard.press("a")
+        page.locator('#rack button').nth(1).press("Enter")
+        page.locator('[data-cell="112"]').focus()
+        page.keyboard.press("ArrowRight")
+        assert page.evaluate("document.activeElement.dataset.cell")=="113"
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.dataset.cell")=="113"
+        assert page.locator('#board button[tabindex="0"]').count()==1
+        for _ in range(3):
+            page.locator('#shuffle').click()
+            assert page.evaluate("draft()")==[[112,'a'],[113,'T']]
+            assert page.evaluate("state.rack.slice().sort().join('')")=="?ELORST"
+            assert page.locator('#play').is_enabled()
+        page.locator('#undo').click()
+        assert page.evaluate("draft()")==[]
+        page.evaluate("""() => {
+         fillRanks([[1,'Test',12,7,1,2400,280,1572,false]])
+         const box=el('ownRating');box.replaceChildren()
+         showCompetitive('ownRating',{ratedGames:0})
+        }""")
+        assert page.locator('#rankRows td').all_text_contents()==['1','Test','1572','12','7','1','2400','280']
+        assert 'Unrated' in page.locator('#ownRating').text_content()
+        page.evaluate("""() => {
+         el('ownRating').replaceChildren()
+         showCompetitive('ownRating',{rating:1572,ratedGames:12,rank:'Intermediate',peak:1572,ranked:{games:12,wins:7,ties:1,points:2400,best:280},history:[{rating:1571.6,delta:0.2}]})
+        }""")
+        assert '+1 · 1571 → 1572' in page.locator('#ownRating').text_content()
+        for w,h in [(820,1180),(1024,768),(844,390),(320,568)]:
+            page.set_viewport_size({"width":w,"height":h})
+            page.wait_for_function("""() => {
+              const board=el('board').getBoundingClientRect(),actions=el('actions').getBoundingClientRect()
+              return actions.bottom<=Math.min(innerHeight,el('game').getBoundingClientRect().bottom)+1 &&
+                actions.width>0 && (board.bottom<=actions.top || board.right<=actions.left)
+            }""",timeout=3000)
+            if w==820:
+                assert page.locator('#board').bounding_box()['width']>700
+        page.evaluate("""() => {
+         state.review={actor:1,eligible:[0],words:['AT'],score:2,deadline:Date.now()+60000}
+         render()
+        }""")
+        page.set_viewport_size({"width":844,"height":390})
+        for toggle in range(2):
+            page.locator('#reviewJump').click()
+            assert page.locator('#accept').evaluate("(b)=>b===document.activeElement && b.getBoundingClientRect().bottom<=innerHeight+1")
+            page.evaluate("el('focusToggle').click()")
+
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)
