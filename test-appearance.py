@@ -291,6 +291,7 @@ with sync_playwright() as p:
         assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
         page.set_viewport_size({"width":844,"height":390})
+        page.locator("#scoreHistory #scores").wait_for(state="visible")
         board=page.locator("#board").bounding_box()
         sidebar=page.locator("#scoreHistory").bounding_box()
         assert board["x"]+board["width"]<=sidebar["x"]+1
