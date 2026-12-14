@@ -7,7 +7,7 @@ function client(storage=new Map()){
  get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
  get('boardData').textContent=html.split('id="boardData" type="application/json">')[1].split('</script>')[0]
  get("dictionary").value="NWL"
- const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{documentElement:element(),createElement:element,getElementById:get,elementFromPoint:()=>nodes.dropTarget},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
+ const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{documentElement:element(),createElement:element,getElementById:get,elementFromPoint:()=>nodes.dropTarget},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>{throw Error('Native confirmation is forbidden')}})
  vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
  ctx.testVocabulary=fs.readFileSync('docs/bot-vocabulary.txt','utf8');vm.runInContext('botRank=parseBotVocabulary(testVocabulary)',ctx)
  return {drop:i=>{nodes.dropTarget=get('board').children[i]},run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
@@ -53,6 +53,8 @@ async function play(c,n=3){
  const b=client(storage);b.get('guestSolo').onclick();assert(!b.get('soloResumeBox').hidden)
  await b.get('soloResume').onclick();assert.equal(b.state().board.join('.'),before);assert.equal(b.run("table.racks.map(r=>r.join('')).join('/')"),rack);assert.equal(b.run("table.bag.join('')"),bag);assert.equal(b.state().difficulty,'medium')
  b.run("clearTimeout(botTimer);botTimer=null");b.get('back').onclick()
+ const originalSave=storage.get('block-letters:solo:v1');let op=b.get('soloStart').onclick();assert(b.get('confirmDialog').open);b.get('confirmNo').onclick();await op;assert.equal(storage.get('block-letters:solo:v1'),originalSave);assert(!b.state())
+ op=b.get('soloStart').onclick();assert(b.get('confirmDialog').open);b.get('confirmYes').onclick();await op;assert(b.state());assert.notEqual(storage.get('block-letters:solo:v1'),originalSave);b.run('clearTimeout(botTimer);botTimer=null');b.get('back').onclick()
  const other=client(storage);other.run("session='other-test';account='Other';soloMode=true");assert.equal(other.run('readSoloSave()'),null)
  const entry=storage.get('block-letters:solo:v1');storage.set('block-letters:solo:v1','{"v":1}');assert.equal(b.run('readSoloSave()'),null);storage.set('block-letters:solo:v1',entry)
  assert(b.run("!botExchange([... 'QQAZT??']).includes('?')&&botExchange([... 'QQAZT??']).length>0"))
@@ -98,7 +100,7 @@ async function play(c,n=3){
  c.get('rack').children[1].onclick();c.get('board').children[113].onclick()
  await c.get('play').onclick();c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
  assert.equal(c.state().stats[0].bestWord,'AT');assert.equal(c.state().stats[0].bestWordPoints,4)
- await c.get('resign').onclick();assert(c.state().over);assert.equal(c.state().forfeit,0);assert(!c.get('postGame').hidden)
+ {const op=c.get('resign').onclick();assert(c.get('confirmDialog').open);c.get('confirmYes').onclick();await op}assert(c.state().over);assert.equal(c.state().forfeit,0);assert(!c.get('postGame').hidden)
  assert.equal(c.run("readStats().medium.losses"),1);c.run('render()');assert.equal(c.run("readStats().medium.losses"),1)
  c.get('identity').onclick();assert(c.get('personalStats').open);assert(c.get('personalStatsRows').children[0].children[1].textContent.includes('1 losses'));c.get('personalStats').close()
  const id=c.state().localId;await c.get('rematch').onclick();assert(!c.state().over);assert.notEqual(c.state().localId,id);assert.equal(c.state().difficulty,'medium')
@@ -186,7 +188,7 @@ for(let size of [2,3,4]){
  assert.equal(local.state().skips,0)
  for(let j=0;j<2*size;j++){
   local.get('reveal').onclick()
-  await local.get('pass').onclick()
+  {const op=local.get('pass').onclick();assert(local.get('confirmDialog').open);local.get('confirmYes').onclick();await op}
  }
  assert(local.state().over&&local.state().log[0].startsWith('Net adjustments'))
  assert(local.get('cover').hidden)
