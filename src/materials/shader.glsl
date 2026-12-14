@@ -33,6 +33,8 @@ uniform vec4 uAtlas;     // columns, rows, tile size, bevel
 uniform vec4 uRack;      // ledge height, top roundover, end width, ornament
 uniform sampler2D uBonus;
 uniform sampler2D uText;
+uniform sampler2D uPhoto;  // optional photographic or generated stone texture
+uniform vec4 uPhotoSurf;   // enabled, millimetres covered by one repeat, blend with the procedural stone, unused
 uniform vec2 uLight;
 varying vec2 vUv;
 
@@ -207,6 +209,9 @@ vec3 marble(vec2 mm,float seed,out float vein){
 // inclusions and sparse darker threads. depth shifts the lower layer so the
 // stone reads as translucent rather than painted.
 vec3 jade(vec2 mm,float seed,vec2 par,out float bump){
+ if(uPhotoSurf.x>.5&&uPhotoSurf.z>.99){ // image-assisted stone: the image supplies colour, the shader still lights and carves it
+  vec2 uv=abs(fract((mm+seed*37.)/uPhotoSurf.y*.5)*2.-1.); // mirrored repeat hides the seams of a non-tiling image
+  bump=0.;return pow(texture2D(uPhoto,uv).rgb,vec3(2.2));}
  vec2 q=mm*.016+seed;
  vec2 w=vec2(fbm3(q*1.7),fbm3(q*1.7+4.));
  float c1=fbm(q+w*1.3);

@@ -244,7 +244,7 @@ void main(){
 // Second-generation shader (src/materials/shader.glsl), used by themes marked v2.
 const FRAG2=/*#shader*/''
 const VERT='attribute vec2 a;varying vec2 vUv;void main(){vUv=a*.5+.5;gl_Position=vec4(a,0,1);}'
-let link=null,gl=null,prog=null,prog2=null,canvas=null,bonusTex=null,textTex=null,textCanvas=null,failed=false
+let link=null,gl=null,prog=null,prog2=null,canvas=null,bonusTex=null,textTex=null,textCanvas=null,photoTex=null,failed=false
 const hex=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>Math.pow(c,2.2))}
 function init(){
  if(gl||failed)return !!gl
@@ -259,7 +259,7 @@ function init(){
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
   // Finished bakes are blobs and survive a lost context; only the GL objects go.
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=prog2=null;bonusTex=textTex=null;queue=Promise.resolve();Materials.onlost?.()})
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=prog2=null;bonusTex=textTex=photoTex=null;queue=Promise.resolve();Materials.onlost?.()})
   return true
  }catch(err){failed=true;gl=null;console.warn?.('Materials: WebGL unavailable',err);return false}
 }
@@ -301,6 +301,13 @@ function draw2(mode,w,h,k,t,geo,text){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,textCanvas)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ // Optional stone image for image-assisted themes; without one the shader's own stone is used.
+ const img=t.photo&&Materials.usePhoto?photos.get(t.photo):null
+ if(!photoTex)photoTex=gl.createTexture()
+ gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,photoTex)
+ if(img)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array(3))
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
  gl.useProgram(prog2)
  canvas.width=W;canvas.height=Hh;gl.viewport(0,0,W,Hh)
  const u=n=>gl.getUniformLocation(prog2,n),v3=(n,c)=>gl.uniform3fv(u(n),hex(c)),v4=(n,a)=>gl.uniform4fv(u(n),a)
@@ -316,9 +323,15 @@ function draw2(mode,w,h,k,t,geo,text){
  v3('uTile',t.tile);v4('uTileSurf',[t.tileSurf[0],t.tileSurf[1],t.tileSurf[2],t.sss||0])
  v3('uInk',t.ink);v4('uInkSurf',[t.inkSurf[0],t.inkSurf[1],geo.engrave||0,t.tileMat||0])
  gl.uniform2fv(u('uLight'),[-.55,-.75])
- gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0);gl.uniform1i(u('uText'),1)
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0);gl.uniform1i(u('uText'),1);gl.uniform1i(u('uPhoto'),2);v4('uPhotoSurf',[img?1:0,t.photoMM||200,1,0])
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
  gl.useProgram(prog)
+}
+// Stone images load once per URL; a missing or broken image resolves to null and the theme stays procedural.
+const photos=new Map(),photoJobs=new Map()
+function photo(url){
+ if(!photoJobs.has(url))photoJobs.set(url,new Promise(r=>{const i=new Image();i.onload=()=>{photos.set(url,i);r(i)};i.onerror=()=>r(null);i.src=url}))
+ return photoJobs.get(url)
 }
 const baked=new Map()
 function toURL(type,q){return new Promise(r=>canvas.toBlob(b=>r(b?URL.createObjectURL(b):''),type,q))}
@@ -345,7 +358,7 @@ function bake(key,mode,w,h,k,t,geo,type,wanted,text){
  if(baked.size>40){const [old,val]=baked.entries().next().value;baked.delete(old);val.then(u=>u&&URL.revokeObjectURL(u))}
  return job
 }
-return {bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+return {photo,usePhoto:true,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
 const MaterialThemes={
@@ -389,6 +402,8 @@ const MaterialThemes={
   grid:3,inlaySet:3,orn:4,rackEnds:1,rackOrn:3,
   frameMat:12,f1:'#a5ceb7',f2:'#e3ece6',m:'#b9995a',frameSurf:[.2,0,0,.3],
   rack:{mat:12,f1:'#a5ceb7',f2:'#dfe9e2'},
+  // Image-assisted stone: used when this file exists, otherwise the procedural jadeite above. photoMM is the width one repeat covers.
+  photo:'./textures/jade-surface.jpg',photoMM:220,
   dl:'#3aa39b',tl:'#17181c',dw:'#ead3bd',tw:'#b4472c',inlayMetal:[0,0,0,0],
   labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
   tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
@@ -458,16 +473,18 @@ const MaterialPaint=(()=>{
  const LABEL={1:'DL',2:'TL',3:'DW',4:'TW'}
  async function paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted){
   const root=document.documentElement,unit=cell/19,bm=bonusMap()
+  const ph=t.photo&&Materials.usePhoto?await Materials.photo(t.photo):null,pk=ph?'p':'n'
+  if(!wanted())return
   const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
    pocket:[Math.max(.4,unit*.28),Math.max(.5,unit*.36),cell*.03,Math.max(.25,unit*.12)],engrave:Math.max(.5,unit*.45)}
   const labels=cx=>{
    cx.font='700 '+(cell*(cell<34?.5:.43))+'px '+t.font;try{cx.letterSpacing=(cell*.03)+'px'}catch{}
    for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
   }
-  const jobs={board:Materials.bake(['b2',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
+  const jobs={board:Materials.bake(['b2',pk,name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
   // The rack is lower than the tiles, so their tops stand clear of the backrest (the CSS insets ::before by the same 14%).
   const rw=R.clientWidth,rh=Math.round(R.clientHeight*.86),rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.23)
-  if(rw&&rh)jobs.rack=Materials.bake(['r2',name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[0,0,Math.max(2,rh*.07),0],rack:[lip,rh*.12,Math.max(5,rpad*.85),t.rackOrn],seed:5},'image/png',wanted)
+  if(rw&&rh)jobs.rack=Materials.bake(['r2',pk,name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[0,0,Math.max(2,rh*.07),0],rack:[lip,rh*.12,Math.max(5,rpad*.85),t.rackOrn],seed:5},'image/png',wanted)
   const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
   const faces=cx=>{
    for(let i=0;i<53;i++){
@@ -489,7 +506,7 @@ const MaterialPaint=(()=>{
   B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px')
   for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
   root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
-  root.setAttribute('data-material-v2','');root.setAttribute('data-materials',name)
+  root.setAttribute('data-material-v2','');root.setAttribute('data-material-stone',ph?'image':'procedural');root.setAttribute('data-materials',name)
  }
  // Coalesce hover previews and resize bursts into one bake.
  function schedule(){clearTimeout(queued);queued=setTimeout(paint,90)}

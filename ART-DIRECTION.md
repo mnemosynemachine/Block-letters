@@ -56,3 +56,7 @@ Scope of this iteration is the Jade theme only (key `ocean`, now labelled "Mesoa
 - **Tile states.** Draft tiles are lifted with a full ring; the last move carries a bar along its foot.
 - **Assets.** None external. Everything is procedural; no photographic or offline-rendered textures were available in the build environment.
 - **Known limits.** The Jade board bake took about 6 s in software-rendered headless Chromium against about 0.3 s for the older shader; it has not been timed on a real GPU. Geometry differs from other themes by design (wider frame, squares about 3.6% smaller on a tablet); `test-appearance.py` bounds this at 5%.
+
+### Image-assisted stone (experiment)
+
+The Jade theme can take its stone colour from an image instead of the procedural jadeite: put a seamless or near-seamless texture at `docs/textures/jade-surface.jpg` (the engine mirrors the repeat, `photoMM` in the theme sets how many millimetres one repeat covers). The shader still does the lighting, incised joints, fret frame, inlays, rack and engraving on top of it. If the file is missing or fails to load the theme stays procedural, and `data-material-stone` on the root element says which was used (`image` or `procedural`). Set `Materials.usePhoto=false` and call `MaterialPaint.schedule()` to compare the two at the same size. No image is committed yet; any that is added must have its source and licence recorded here.
