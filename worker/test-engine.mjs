@@ -26,3 +26,14 @@ console.log('Rules: tile counts, premium scoring, blanks, bingos, 2–4 seats, r
 {let g=setup({speed:'tournament'});g=action(g,1,'play',{move:[[112,'A'],[113,'T']]});g=action(g,2,'accept');assert.equal(g.stats[0].turns,1);assert.equal(g.stats[0].bestWord,'AT');assert.equal(g.stats[0].bestWordPoints,4);g=action(g,1,'resign');assert(g.over&&g.ranked&&g.forfeit===0&&g.endReason==='resigned');assert.throws(()=>action(g,2,'pass'))}
 {let g=setup({size:3,speed:'tournament'});g=action(g,1,'play',{move:[[112,'A'],[113,'T']]});g=action(g,3,'resign');assert(g.over&&!g.ranked&&g.forfeit===2&&!g.board.some(Boolean)&&g.stats[0].turns===0)}
 console.log('Resignation, pending-play rollback and confirmed word statistics passed.');
+
+
+const challengeEvent=g=>JSON.parse(g.log.find(x=>x.includes(' · Result: ')).split(' · Result: ')[1]);
+for(const policy of ['lose','free','five']){
+ let g=setup({size:4,policy});g.board[15]='A';g.board[1]='X';g=action(g,1,'play',{move:[[16,'T']]});g=action(g,4,'challenge');
+ const result=challengeEvent(g);assert.equal(result.valid,false);assert.deepEqual(result.invalidWords,['XT']);assert.equal(result.challenger,'Player3');assert.equal(result.player,'Player0');
+ for(let uid=1;uid<=4;uid++)assert.deepEqual(challengeEvent(view(g,'TEST',uid,t,lex)),result);
+ g=setup({size:4,policy});g=action(g,1,'play',{move:[[112,'A'],[113,'T']]});g=action(g,2,'challenge');const failed=challengeEvent(g);assert.equal(failed.valid,true);assert.deepEqual(failed.invalidWords,[]);assert.equal(failed.penalty,policy==='lose'?'Next turn forfeited':policy==='five'?'+5 points to Player0':'No penalty');
+}
+{let g=setup({dictionary:'NWL'});g=action(g,1,'play',{move:[[112,'H'],[113,'L']]});g=action(g,2,'challenge');g=action(g,2,'rule',{valid:false});assert.equal(challengeEvent(g).invalidWords,null)}
+console.log('Challenge results are identical for all seats, with exact automatic invalid words and all penalty modes.');
