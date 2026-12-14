@@ -7,7 +7,7 @@ function client(){
  get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
  get('boardData').textContent=html.split('id="boardData" type="application/json">')[1].split('</script>')[0]
  get("dictionary").value="NWL"
- const ctx=vm.createContext({location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch('http://127.0.0.1:8765'+path,opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
+ const ctx=vm.createContext({location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
  vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
  ctx.testVocabulary=fs.readFileSync('docs/bot-vocabulary.txt','utf8');vm.runInContext('botRank=parseBotVocabulary(testVocabulary)',ctx)
  return {run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
@@ -30,6 +30,18 @@ async function play(c,n=3){
  assert.equal(c.state().players[k][1],predicted)
 }
 (async()=>{
+{
+ const c=client();c.run('botRank=null');c.get('guestSolo').onclick();c.get('difficulty').value='medium';c.get('format').value='casual'
+ await c.get('soloStart').onclick()
+ assert(c.state()?.solo,c.get('notice').textContent);assert.equal(c.state().difficulty,'medium')
+ assert(c.run('houseWords.size===183997&&botRank.size===30000&&[...botRank.keys()].every(w=>houseWords.has(w))'))
+ c.get('back').onclick();c.get('guestExit').onclick()
+ const unrestricted=client();unrestricted.run('botRank=null');unrestricted.get('guestSolo').onclick();unrestricted.get('difficulty').value='computer';unrestricted.get('format').value='casual'
+ await unrestricted.get('soloStart').onclick()
+ assert.equal(unrestricted.state()?.difficulty,'computer');assert(unrestricted.run('botRank===null&&houseWords.size===183997'))
+ unrestricted.get('back').onclick();unrestricted.get('guestExit').onclick()
+ console.log('Actual solo startup downloads and validates both vocabularies; Computer skips the frequency download.')
+}
 for(let size of [2,3,4]){
  const group=Array.from({length:size},client),a=group[0]
  for(const c of group){
@@ -261,8 +273,6 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  await c.send('play',{move:[[112,'Z'],[113,'Z']]})
  c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
  assert(!c.state().review);assert(!c.state().board[112]);assert(c.state().log.some(x=>x.includes('Challenge upheld')))
- c.get('back').onclick()
- assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
  assert(c.run("Array.from({length:20},()=>botDelay({})).every(n=>n>=1400&&n<=1800)"))
  assert(c.run("Array.from({length:20},()=>botDelay({review:{eligible:[1]}})).every(n=>n>=400&&n<=650)"))
  assert(c.run("botRank.size===30000&&botRank.get('CAT')<=4500&&botRank.get('QUIZ')>4500&&botRank.get('QUIZ')<=12000&&!botRank.has('QI')"))
@@ -273,6 +283,8 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  c.run("state.board.fill('');state.rack.splice(0,7,...'QUIZZES');table.lex=new Set(['QUIZ','QUIZZES','IS']);")
  assert(c.run("botVocabulary(table.lex,'easy').known.has('IS')&&!botVocabulary(table.lex,'easy').known.has('QUIZ')&&botVocabulary(table.lex,'medium').known.has('QUIZ')"))
  assert(c.run("botMoveRank(20,['CAT'],'hard')>botMoveRank(20,['ZA'],'hard')"))
+ c.get('back').onclick()
+ assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
  console.log('Guest solo, four difficulty searches, human vocabulary restrictions, unrestricted computer, hidden rack, natural delay and automatic challenge passed')
 }
 {
