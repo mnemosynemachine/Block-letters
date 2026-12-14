@@ -22,3 +22,7 @@ g=setup({size:4,speed:'tournament'});g.bag=[];g.players[0].rack=['A','T'];g=acti
 g=setup({size:4,speed:'tournament'});g.elapsed[0]=2099;assert.equal(nextDeadline(g),t+1);assert(!expire(g,t+.99));assert(expire(g,t+1));assert.equal(g.forfeit,0);assert.equal(g.fees[0],100);
 assert.deepEqual([1499,1500,1500.9,1501,1560,1561].map(v=>overtime(v)),[0,0,0,10,10,20]);for(const w of ['QI','ZA','PHO','AT','BITCOIN','BLOCKCHAIN','AA','ZZZ'])assert(lexicon('BL')(w),w);assert(!lexicon('BL')('ZXQZX'));assert(!lexicon('BL')('A'));assert(!lexicon('NWL'));
 console.log('Rules: tile counts, premium scoring, blanks, bingos, 2–4 seats, review, rollback, three policies, manual decisions, final play, clocks, overtime, dictionary passed.');
+
+{let g=setup({speed:'tournament'});g=action(g,1,'play',{move:[[112,'A'],[113,'T']]});g=action(g,2,'accept');assert.equal(g.stats[0].turns,1);assert.equal(g.stats[0].bestWord,'AT');assert.equal(g.stats[0].bestWordPoints,4);g=action(g,1,'resign');assert(g.over&&g.ranked&&g.forfeit===0&&g.endReason==='resigned');assert.throws(()=>action(g,2,'pass'))}
+{let g=setup({size:3,speed:'tournament'});g=action(g,1,'play',{move:[[112,'A'],[113,'T']]});g=action(g,3,'resign');assert(g.over&&!g.ranked&&g.forfeit===2&&!g.board.some(Boolean)&&g.stats[0].turns===0)}
+console.log('Resignation, pending-play rollback and confirmed word statistics passed.');
