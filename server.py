@@ -226,7 +226,12 @@ def watch(store):
 def overtime(seconds,limit=1500):
     return 10*((max(0,int(seconds)-limit)+59)//60)
 
-def note_turn(g,actor,r=None):
+def note_turn(g,actor,r=None,action='Turn lost'):
+    turn=dict(actor=actor,action='Play' if r else action,tiles=[],words=[],base=0,score=0)
+    if r:
+        turn.update(tiles=[[i,g['board'][i]] for i in g['last']],words=r['words'],
+                    base=r.get('baseScore',r['score']),score=r['score'],rack=r['oldRack'])
+    g.setdefault('turns',[]).append(turn)
     if not g.get('stats'):
         return
     s=g['stats'][actor]
@@ -366,7 +371,7 @@ def act(g,data,me):
             rng.shuffle(g['bag'])
             msg=f'Swapped {len(old)}'
         g['log'].insert(0,p['name']+' · '+msg)
-        note_turn(g,me)
+        note_turn(g,me,None,msg)
         finish(g,me,action=='pass',0)
 
 def request(data,user,store):
@@ -448,7 +453,9 @@ def request(data,user,store):
         review.update(remaining=max(0,r['deadline']-time.monotonic()),challenger=r.get('challenger'))
     g['seen']=now
     del g['log'][200:]
-    return dict(ranked=g.get('ranked',False),edition=EDITION if g['dictionary']=='NWL' else 'BL1',speed=g['speed'],limit=g['limit'],forfeit=g.get('forfeit'),endReason=g.get('endReason'),stats=g.get('stats'),adjustments=g.get('adjustments',[]),size=g['size'],code=code,token=token,me=me,rack=p['rack'],bag=len(g['bag']),bonus=bonus,values=values,
+    turns=[{k:v for k,v in t.items() if k!='rack' or t['actor']==me}
+           for t in g.get('turns',[])] if g['over'] else []
+    return dict(turns=turns,ranked=g.get('ranked',False),edition=EDITION if g['dictionary']=='NWL' else 'BL1',speed=g['speed'],limit=g['limit'],forfeit=g.get('forfeit'),endReason=g.get('endReason'),stats=g.get('stats'),adjustments=g.get('adjustments',[]),size=g['size'],code=code,token=token,me=me,rack=p['rack'],bag=len(g['bag']),bonus=bonus,values=values,
                 players=[[s['name'],s['score']] for s in ps],strict=g['dictionary']=='BL' or g['dictionary'] in lexicons,
                 review=review,ruling=g['ruling'],elapsed=clock(g,time.monotonic()),fees=g.get('fees',[]),
                 policy=g['policy'],dictionary=g['dictionary'],timed=g['timed'],

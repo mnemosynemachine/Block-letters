@@ -526,5 +526,46 @@ with sync_playwright() as p:
             assert page.locator('#accept').evaluate("(b)=>b===document.activeElement && b.getBoundingClientRect().bottom<=innerHeight+1")
             page.evaluate("el('focusToggle').click()")
 
+        daily=browser.new_page(viewport={"width":390,"height":844},has_touch=True)
+        daily.goto(base)
+        daily.locator("#guestSolo").click()
+        daily.locator("#dailyStart").click()
+        daily.locator("#board button").first.wait_for()
+        first=daily.evaluate("state.rack.join('')")
+        assert len(first)==7
+        assert not daily.locator("#pass").is_visible()
+        daily.locator("#zoomBoard").click()
+        assert daily.evaluate("lens.scale===2")
+        daily.locator("#zoomBoard").click()
+        assert daily.evaluate("""() => {
+          const grid=el('board')
+          const fire=(name,points)=>{
+            const ev=new Event(name,{bubbles:true,cancelable:true})
+            Object.defineProperty(ev,'touches',{value:points.map(clientX=>({clientX,clientY:290}))})
+            grid.dispatchEvent(ev)
+          }
+          fire('touchstart',[150,230]);fire('touchmove',[90,290]);fire('touchend',[])
+          return lens.scale===2.5 && !draft().length
+        }""")
+        daily.evaluate("""() => {
+          zoomBoard()
+          for(let i=0;i<7;i++)for(let j=0;j<7;j++){
+            if(i!==j&&houseWords.has(state.rack[i]+state.rack[j])){
+              pending={112:i,113:j};render();return
+            }
+          }
+        }""")
+        daily.locator("#play").click()
+        daily.locator("#openReplay").click()
+        assert daily.locator("#replayGrid .piece").count()==2
+        daily.locator("#analyzeTurn").click()
+        daily.wait_for_function("!el('analysisText').textContent.includes('Checking')")
+        assert "unavailable" not in daily.locator("#analysisText").inner_text()
+        daily.locator("#replay button[aria-label='Close replay']").click()
+        daily.locator("#dailyRetry").click()
+        daily.wait_for_function("state?.daily && !state.over")
+        assert daily.evaluate("state.rack.join('')")==first
+        assert daily.evaluate("!localStorage.getItem(SOLO_SAVE_KEY)")
+        daily.close()
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)
