@@ -27,6 +27,7 @@ WIDTH = opt('--width', 2048)
 SAMPLES = opt('--samples', 96)
 TILT = opt('--tilt', 20.0)          # camera tilt from vertical, degrees
 TEX = opt('--tex', '')              # folder of image textures (Grok swatches); '' = procedural
+RELIEF = opt('--relief', '')        # experiment 002: greyscale height map for the carved frame panels
 os.makedirs(OUT, exist_ok=True)
 
 # ------------------------------------------------------------- dimensions
@@ -105,7 +106,7 @@ def bump(nt, height, strength, distance=0.02):
     nt.links.new(height, b.inputs['Height'])
     return b.outputs['Normal']
 
-def image_color(nt, vec, file, scale, rot=0.0, offset=0.0):
+def image_color(nt, vec, file, scale, rot=0.0, offset=0.0, ext='MIRROR'):
     """Box-projected image texture. The swatches we have are not seamless, so
     each is mapped ONCE across its object (no visible repeats or mirror seams)."""
     mp = nt.nodes.new('ShaderNodeMapping')
@@ -115,17 +116,24 @@ def image_color(nt, vec, file, scale, rot=0.0, offset=0.0):
     nt.links.new(vec, mp.inputs['Vector'])
     it = nt.nodes.new('ShaderNodeTexImage')
     it.image = bpy.data.images.load(os.path.join(TEX, file), check_existing=True)
-    it.projection = 'BOX'; it.projection_blend = 0.25; it.extension = 'MIRROR'
+    it.projection = 'BOX'; it.projection_blend = 0.25; it.extension = ext
     nt.links.new(mp.outputs['Vector'], it.inputs['Vector'])
     return it.outputs['Color']
 
 def jade_material(name='jade', seed=0.0, tone=1.0):
     m, nt, p = node_mat(name)
-    if TEX and os.path.exists(os.path.join(TEX, 'jade.jpg')):
+    seamless = TEX and os.path.exists(os.path.join(TEX, 'jade-seamless.jpg'))
+    if TEX and (seamless or os.path.exists(os.path.join(TEX, 'jade.jpg'))):
         tc = nt.nodes.new('ShaderNodeTexCoord')
         vec = tc.outputs['Object']
-        # whole board (about 20.5 u) maps onto the 1408 px swatch exactly once
-        col = image_color(nt, vec, 'jade.jpg', 1 / 20.5, math.pi if seed else 0.0, 0.5)
+        if seamless:  # experiment 002: macro colour from the one-off swatch, fine detail from the seamless one
+            detail = image_color(nt, vec, 'jade-seamless.jpg', 1 / 5.0, 0.6 + seed, 0.13, 'REPEAT')
+            col = detail
+            if os.path.exists(os.path.join(TEX, 'jade-macro.jpg')):
+                macro = image_color(nt, vec, 'jade-macro.jpg', 1 / 20.5, math.pi if seed else 0.0, 0.5)
+                col = mix(nt, 0.55, macro, detail, 'SOFT_LIGHT')
+        else:         # experiment 001: whole board (about 20.5 u) maps onto the 1408 px swatch exactly once
+            col = image_color(nt, vec, 'jade.jpg', 1 / 20.5, math.pi if seed else 0.0, 0.5)
         hs = nt.nodes.new('ShaderNodeHueSaturation')
         hs.inputs['Saturation'].default_value = 1.18
         hs.inputs['Value'].default_value = 0.97 * tone
@@ -241,8 +249,8 @@ MAT = {
     'turquoise': stone_material('turquoise', (0.10, 0.50, 0.50), (0.28, 0.70, 0.66), 0.38, 9.0, 0.25, (0.24, 0.20, 0.14), 0.0, 'turquoise.jpg', 1.0),
     'obsidian': stone_material('obsidian', (0.012, 0.014, 0.016), (0.035, 0.04, 0.045), 0.06, 4.0, 1.0, None, 0.0, 'black-stone.jpg', 1.0),
     'shell': stone_material('shell', (0.88, 0.84, 0.80), (0.97, 0.95, 0.92), 0.12, 5.0, 0.8, None, 520.0, 'mother-of-pearl.jpg', 1.0),
-    'conch': stone_material('conch', (0.90, 0.72, 0.64), (0.96, 0.86, 0.78), 0.28, 4.0, 0.5),
-    'spondylus': stone_material('spondylus', (0.55, 0.12, 0.07), (0.80, 0.34, 0.18), 0.30, 5.0, 0.5),
+    'conch': stone_material('conch', (0.90, 0.72, 0.64), (0.96, 0.86, 0.78), 0.28, 4.0, 0.5, None, 0.0, 'pearl-mosaic.jpg', 1.0),
+    'spondylus': stone_material('spondylus', (0.55, 0.12, 0.07), (0.80, 0.34, 0.18), 0.30, 5.0, 0.5, None, 0.0, 'spondylus.jpg', 1.0),
 }
 
 # ------------------------------------------------------------- geometry helpers
@@ -332,6 +340,51 @@ def ring_pixels(n, w=1, gap=None):
                 P.add((i, j))
     return P
 
+# ------------------------------------------------------------- experiment 002 relief
+_relief_tex = None
+def relief_panels(side, fn, span, band):
+    """Two carved panels per frame side, displaced from Grok's greyscale height map.
+    The map's aspect (about 4.6:1) fixes each panel's proportions; the panels are
+    centred in the band, so the art never has to hit a pixel coordinate."""
+    global _relief_tex
+    if _relief_tex is None:
+        img = bpy.data.images.load(os.path.abspath(RELIEF))
+        img.colorspace_settings.name = 'Non-Color'
+        _relief_tex = bpy.data.textures.new('relief', 'IMAGE')
+        _relief_tex.image = img
+        _relief_tex.extension = 'EXTEND'
+        _relief_tex.use_interpolation = True
+        aspect = img.size[0] / img.size[1]
+        _relief_tex['aspect'] = aspect
+    aspect = _relief_tex['aspect']
+    gap = 0.14
+    L = (span - gap) / 2
+    Hh = min(band, L / aspect)
+    b0 = (band - Hh) / 2
+    out = []
+    nx, ny = 700, int(700 / aspect * 1.25)
+    for p in range(2):
+        a0 = p * (L + gap)
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new('UVMap')
+        verts = [[bm.verts.new((*fn(a0 + L * i / nx, b0 + Hh * j / ny), FRAME_TOP - 0.005)) for i in range(nx + 1)] for j in range(ny + 1)]
+        for j in range(ny):
+            for i in range(nx):
+                f = bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
+                for loop, (du, dv) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                    loop[uv].uv = ((i + du) / nx, (j + dv) / ny)
+        bm.normal_update()
+        bm.faces.ensure_lookup_table()
+        if bm.faces[0].normal.z < 0:
+            for f in bm.faces:
+                f.normal_flip()
+        ob = new_obj(f'relief_{side}{p}', bm, 'jade')
+        d = ob.modifiers.new('displace', 'DISPLACE')
+        d.texture = _relief_tex; d.texture_coords = 'UV'; d.direction = 'Z'
+        d.mid_level = 0.0; d.strength = 0.22
+        out.append(ob)
+    return out
+
 # ------------------------------------------------------------- board
 def build_board(coll=None):
     obs = []
@@ -373,7 +426,10 @@ def build_board(coll=None):
         'e': lambda a, b: (mid + band / 2 - b, -span / 2 + a),
     }
     for k, fn in sides.items():
-        obs.append(mask_relief('meander_' + k, pixels, fn, px, FRAME_TOP - 0.01, 0.15, 'jade', 0.028))
+        if RELIEF:
+            obs.extend(relief_panels(k, fn, span, band))
+        else:
+            obs.append(mask_relief('meander_' + k, pixels, fn, px, FRAME_TOP - 0.01, 0.15, 'jade', 0.028))
     # side medallions: shell disc in turquoise surround at band centre
     # architectural corner blocks
     for sx in (-1, 1):
@@ -388,6 +444,16 @@ def build_board(coll=None):
             ring = ring_pixels(17, 1) | {(i, j) for i in range(2, 15) for j in range(2, 15) if (i in (2, 14) or j in (2, 14)) and not (i == 8 or j == 8)}
             org = (cx - 8.5 * rp, cy - 8.5 * rp)
             obs.append(mask_relief('corner_ring', ring, lambda a, b, o=org: (o[0] + a, o[1] + b), rp, 0.73, 0.10, 'jade', 0.022))
+            if RELIEF:
+                bm = bmesh.new()
+                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=0.56, radius2=0.53, depth=0.10,
+                                      matrix=Matrix.Translation((cx, cy, 0.78)))
+                obs.append(new_obj('turq_ring', bm, 'turquoise', 0.02, 3))
+                bm = bmesh.new()
+                bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=0.42, radius2=0.40, depth=0.10,
+                                      matrix=Matrix.Translation((cx, cy, 0.81)))
+                obs.append(new_obj('shell', bm, 'shell', 0.02, 3))
+                continue
             # turquoise mosaic between rings
             bm = bmesh.new()
             s = 0.165; k = 0

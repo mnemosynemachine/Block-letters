@@ -11,6 +11,8 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
+const EXP = (params.get('exp') === '001' || location.hash === '#exp-001') ? '001' : '002';   // experiment asset set (#exp-001 works inside the artifact viewer)
+const DIR = EXP === '001' ? 'assets' : 'assets-002';
 const t0 = performance.now();
 
 // ---------------------------------------------------------------- geometry
@@ -47,7 +49,7 @@ const px = n => n.toFixed(2) + 'px';
 function place(el, x, y, w, h) { const s = el.style; s.left = px(x); s.top = px(y); if (w != null) { s.width = px(w); s.height = px(h); } }
 
 // ---------------------------------------------------------------- assets
-function src(name) { return `assets/${name}${tier === 1 ? '@1x' : ''}.${FMT}`; }
+function src(name) { return `${DIR}/${name}${tier === 1 ? '@1x' : ''}.${FMT}`; }
 let tier = 2;
 function img(name, w, h, cls) { const i = new Image(); i.decoding = 'async'; i.alt = ''; i.draggable = false; i.src = src(name); if (w) { i.width = w; i.height = h; } if (cls) i.className = cls; return i; }
 
@@ -303,7 +305,10 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
 
 // ---------------------------------------------------------------- boot
 (async () => {
-  R = await (await fetch('assets/registration.json')).json();
+  R = await (await fetch(`${DIR}/registration.json`)).json();
+  const xb = $('#exp'); xb.textContent = EXP === '001' ? 'Show experiment 002' : 'Show experiment 001';
+  xb.onclick = () => { if (params.get('exp')) { const q = new URLSearchParams(location.search); q.set('exp', EXP === '001' ? '002' : '001'); location.search = q; } else { location.hash = EXP === '001' ? 'exp-002' : 'exp-001'; location.reload(); } };
+  $('.badge').textContent = 'Rendering lab ' + EXP;
   const g = R.board.grid; H = homography([g.tl, g.tr, g.br, g.bl]);
   const want = layout();
   tier = params.get('tier') ? +params.get('tier') : (want > 0.62 ? 2 : 1);
@@ -321,6 +326,6 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
   const decoded = [...uniq.values()].reduce((a, b) => a + b, 0);
   window.__cellAtClient = cellAtClient;
   window.__lab = {readyMs: t1 - t0, bytes, decodedBytes: decoded, tier, fmt: FMT, dom: document.querySelectorAll('*').length};
-  $('#stats').textContent = `Measured here: ready in ${(t1 - t0).toFixed(0)} ms · ${(bytes / 1024).toFixed(0)} KB transferred · ~${(decoded / 1048576).toFixed(1)} MB decoded (main layers) · ${tier}x ${FMT.toUpperCase()} assets`;
+  $('#stats').textContent = `Measured here: ready in ${(t1 - t0).toFixed(0)} ms · ${(bytes / 1024).toFixed(0)} KB transferred · ~${(decoded / 1048576).toFixed(1)} MB decoded (main layers) · ${tier}x ${FMT.toUpperCase()} assets · experiment ${EXP}`;
   document.body.dataset.ready = '1';
 })();
