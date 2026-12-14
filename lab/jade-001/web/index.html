@@ -59,6 +59,15 @@ html[data-exp="004"] main{grid-template-columns:auto!important}
 html[data-exp="004"] #rackwrap{margin-top:-14px}
 html[data-exp="004"] .cell{border-radius:0}
 html[data-exp="004"] .inlay b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+html[data-exp="005"] main{grid-template-columns:auto!important}
+html[data-exp="005"] #rackwrap{margin-top:-14px}
+html[data-exp="005"] .cell{border-radius:0}
+html[data-exp="005"] .inlay b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+html[data-exp="005"] .sw.dw,html[data-exp="005"] .sw.tl{border-radius:0}
+.stagewrap{will-change:transform}
+.glint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(closest-side,rgba(255,255,255,.22),rgba(255,255,255,.07) 55%,rgba(255,255,255,0)) no-repeat;
+  background-size:70% 60%;background-position:50% 35%;mix-blend-mode:soft-light;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (orientation:landscape) and (min-width:900px){
   main{grid-template-columns:auto auto;align-items:start}
@@ -74,7 +83,7 @@ html[data-exp="004"] .inlay b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
   <div class="side">
     <div class="stagewrap" id="rackwrap" aria-label="Your rack"><div class="stage" id="rack"></div></div>
     <div class="controls">
-      <button id="recall">Recall</button><button id="shuffle">Shuffle</button><button id="labels" aria-pressed="true">Bonus labels</button><button id="empty">Empty rack</button><button id="exp">Experiment</button>
+      <button id="recall">Recall</button><button id="shuffle">Shuffle</button><button id="labels" aria-pressed="true">Bonus labels</button><button id="empty">Empty rack</button><button id="exp">Experiment</button><button id="tilt" hidden aria-pressed="false">Tilt effect: off</button>
     </div>
     <ul id="legend" hidden aria-label="Bonus squares">
       <li><i class="sw tw"></i>Red jasper square: triple word</li>

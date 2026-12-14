@@ -11,8 +11,8 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004'];
-const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '004';   // experiment asset set (#exp-001 works inside the artifact viewer)
+const EXPS = ['001', '002', '003', '004', '005'];
+const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '005';   // experiment asset set (#exp-001 works inside the artifact viewer)
 const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP;
 document.documentElement.dataset.exp = EXP;
 const t0 = performance.now();
@@ -326,7 +326,8 @@ function demo() {
 }
 $('#recall').onclick = () => { [...state.pending].forEach(returnToRack); };
 $('#shuffle').onclick = () => { for (let k = state.rack.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [state.rack[k], state.rack[j]] = [state.rack[j], state.rack[k]]; } renderRack(); };
-if (EXP === '004') { $('#labels').setAttribute('aria-pressed', 'false'); document.documentElement.style.setProperty('--labels', 0); $('#legend').hidden = false; }
+if (EXP === '005') { const li = document.querySelectorAll('#legend li'); li[1].lastChild.textContent = 'Abalone square: double word'; li[2].lastChild.textContent = 'Obsidian square: triple letter'; const c = document.createElement('li'); c.innerHTML = '<i class="sw" style="background:#cfe3d6"></i>Carved sun face (H8): start, double word'; li[3].after(c); }
+if (EXP === '004' || EXP === '005') { $('#labels').setAttribute('aria-pressed', 'false'); document.documentElement.style.setProperty('--labels', 0); $('#legend').hidden = false; }
 $('#labels').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); document.documentElement.style.setProperty('--labels', on ? 1 : 0); };
 $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state.rack; state.rack = Array(7).fill(null); e.target.textContent = 'Refill rack'; } else { state.rack = state.saved || state.rack; e.target.textContent = 'Empty rack'; } state.sel = null; renderRack(); };
 
@@ -357,4 +358,71 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
   window.__lab = {readyMs: t1 - t0, bytes, decodedBytes: decoded, tier, fmt: FMT, dom: document.querySelectorAll('*').length};
   $('#stats').textContent = `Measured here: ready in ${(t1 - t0).toFixed(0)} ms · ${(bytes / 1024).toFixed(0)} KB transferred · ~${(decoded / 1048576).toFixed(1)} MB decoded (main layers) · ${tier}x ${FMT.toUpperCase()} assets · experiment ${EXP}`;
   document.body.dataset.ready = '1';
+  initTilt();
 })();
+
+// ---------------------------------------------------------------- tilt (phones and tablets only)
+// Device motion moves the whole picture a few px and the tiles a little more (they stand
+// above the surface), and slides a soft specular glint across the stone, masked to the
+// render's own alpha. Only translations: getBoundingClientRect() already includes them,
+// so cellAtClient() and the clipped square buttons stay exact while it moves.
+// Off on desktop, off with prefers-reduced-motion, off when the player turns it off.
+function initTilt() {
+  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches || params.get('tilt') === 'force';
+  if (!touch || !('DeviceOrientationEvent' in window)) return;
+  const btn = $('#tilt'), reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const needsAsk = typeof DeviceOrientationEvent.requestPermission === 'function';   // iOS 13+
+  let on = false, listening = false, base = null, cur = [0, 0], tgt = [0, 0], raf = 0;
+  const wraps = [$('#boardwrap'), $('#rackwrap')], extra = [tileLayer, rackLayer];
+  const glints = [boardStage, rackStage].map((st, k) => {
+    const g = document.createElement('div'); g.className = 'glint';
+    const m = `url(${src(k ? 'rack-back' : 'board')})`; g.style.webkitMaskImage = g.style.maskImage = m;
+    st.insertBefore(g, k ? st.lastChild : st.lastChild);   // above tiles, below the square buttons / ledge
+    return g;
+  });
+  btn.hidden = false;
+  const MAXD = 14, SHIFT = 4, TILE = 2;   // degrees of usable tilt; px of picture shift; extra px for tiles
+  function onOri(e) {
+    if (e.beta == null) return;
+    const a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    let x = e.gamma, y = e.beta;
+    if (a === 90) [x, y] = [e.beta, -e.gamma]; else if (a === -90 || a === 270) [x, y] = [-e.beta, e.gamma]; else if (a === 180) [x, y] = [-e.gamma, -e.beta];
+    if (!base) base = [x, y];
+    base[0] += (x - base[0]) * 0.01; base[1] += (y - base[1]) * 0.01;   // slowly re-centre on however the device is held
+    const cl = v => Math.max(-1, Math.min(1, v / MAXD));
+    tgt = [cl(x - base[0]), cl(y - base[1])];
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  function apply(v) {
+    wraps.forEach(w => { w.style.transform = v ? `translate3d(${(v[0] * SHIFT).toFixed(2)}px,${(v[1] * SHIFT).toFixed(2)}px,0)` : ''; });
+    extra.forEach(l => { l.style.transform = v ? `translate3d(${(v[0] * TILE / boardScale).toFixed(2)}px,${(v[1] * TILE / boardScale).toFixed(2)}px,0)` : ''; });
+    glints.forEach(g => { g.style.opacity = v ? 1 : 0; if (v) g.style.backgroundPosition = `${(50 - v[0] * 45).toFixed(1)}% ${(35 - v[1] * 40).toFixed(1)}%`; });
+  }
+  function step() {
+    raf = 0;
+    cur = cur.map((c, k) => c + (tgt[k] - c) * 0.18);
+    apply(cur);
+    if (Math.abs(tgt[0] - cur[0]) + Math.abs(tgt[1] - cur[1]) > 0.002) raf = requestAnimationFrame(step);
+  }
+  function listen(v) {
+    if (v === listening) return; listening = v;
+    if (v) addEventListener('deviceorientation', onOri); else { removeEventListener('deviceorientation', onOri); base = null; cur = [0, 0]; apply(null); }
+  }
+  function set(v, remember) {
+    on = v && !reduce.matches; btn.setAttribute('aria-pressed', on);
+    btn.textContent = on ? 'Tilt effect: on' : 'Tilt effect: off';
+    if (remember) try { localStorage.setItem('tileTilt', v ? 'on' : 'off'); } catch (_) {}
+    listen(on);
+  }
+  btn.onclick = async () => {
+    if (on) return set(false, true);
+    if (needsAsk) { try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return set(false, false); } catch (_) { return set(false, false); } }
+    set(true, true);
+  };
+  reduce.addEventListener?.('change', () => set(on || (!reduce.matches && saved === 'on'), false));
+  let saved = null; try { saved = localStorage.getItem('tileTilt'); } catch (_) {}
+  // Android and others start on by default; iOS needs one tap (its permission prompt must come from a gesture)
+  set(saved !== 'off' && !needsAsk, false);
+  if (reduce.matches) btn.title = 'Off because your device asks for reduced motion';
+  window.__tilt = {apply, set};
+}

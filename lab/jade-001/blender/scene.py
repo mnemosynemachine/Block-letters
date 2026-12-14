@@ -30,6 +30,11 @@ TEX = opt('--tex', '')              # folder of image textures (Grok swatches); 
 PANELS = opt('--panels', 2)          # relief panels per frame side
 RACK2 = '--rack2' in args
 ONLY = list(args[args.index('--only') + 1]) if '--only' in args else None   # subset of tiles to render, e.g. QWM_
+EXP5 = '--exp5' in args            # experiment 005: 002 jade + rack, every bonus a full stone square, sun-stone carving, wells
+if EXP5 and '--exp4' not in args: args.append('--exp4'); sys.argv.append('--exp4')
+SUN = opt('--sun', '')               # 005: greyscale height map carved into the centre of the playing surface
+SUN_R = opt('--sun-r', 5.6)          # its radius in cells
+SUN_D = opt('--sun-depth', 0.06)    # carving depth (tiles rest on the uncarved surface)
 EXP4 = '--exp4' in args            # experiment 004: textless glyph inlays, low rack under the board, one camera
 POST = args[args.index('--post') + 1] if '--post' in args else None   # Grok rack-post depth map (front elevation)            # experiment 003: pierced backrest and tall end posts
 RELIEF = opt('--relief', '')
@@ -304,7 +309,8 @@ def abalone_material():
     m, nt, p = node_mat('abalone')
     tc = nt.nodes.new('ShaderNodeTexCoord'); vec = tc.outputs['Object']
     if TEX and os.path.exists(os.path.join(TEX, 'abalone.jpg')):
-        col = image_color(nt, tc.outputs['Generated'], 'abalone.jpg', 1.0)
+        # Grok IMG_0947 (005): ~a quarter of the swatch per square, a different part on every square
+        col = image_color(nt, vec, 'abalone.jpg', 1 / 4.5, 0.0, 0.37)
     else:
         w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'DIAGONAL'
         w.inputs['Scale'].default_value = 4.0; w.inputs['Distortion'].default_value = 18.0
@@ -316,16 +322,17 @@ def abalone_material():
         col = r.outputs['Color']
     nt.links.new(col, p.inputs['Base Color'])
     p.inputs['Roughness'].default_value = 0.12
-    p.inputs['Metallic'].default_value = 0.35
+    p.inputs['Metallic'].default_value = 0.12 if EXP5 else 0.35
     p.inputs['Coat Weight'].default_value = 0.6
     p.inputs['Coat Roughness'].default_value = 0.05
     p.inputs['Thin Film Thickness'].default_value = 420.0
     p.inputs['Thin Film IOR'].default_value = 1.5
     return m
 
-if EXP4:
+if EXP4 and not EXP5:   # 005 keeps 002's Grok-textured jade (David preferred its colour)
     MAT['jade'] = jade4_material('jade4', 0.0)
     MAT['jade_deep'] = jade4_material('jade4_deep', 5.0, 0.8)
+if EXP4:
     MAT['obsidian'] = stone_material('obsidian4', (0.008, 0.009, 0.010), (0.03, 0.03, 0.035), 0.16, 3.0, 0.6, None, 0.0, 'black-stone.jpg', 1.0)
     MAT['abalone'] = abalone_material()
     MAT['spondylus'] = stone_material('jasper4', (0.45, 0.08, 0.05), (0.70, 0.20, 0.12), 0.55, 5.0, 0.08, None, 0.0, 'spondylus.jpg', 1.0)
@@ -486,6 +493,7 @@ def relief_panels(side, fn, span, band):
     return out
 
 # ------------------------------------------------------------- board
+G8 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'jade-005', 'textures', 'grok-008')
 G7 = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'jade-003', 'textures', 'grok-007')
 def relief_from_mask(fname, cx, cy, size, z0, h, mat, bevel=0.004):
     """Raised carving from a binary mask (Grok IMG_0941/0942 thresholded; white = raised)."""
@@ -497,11 +505,79 @@ def relief_from_mask(fname, cx, cy, size, z0, h, mat, bevel=0.004):
     px = size / n
     return mask_relief('carve_' + fname[:6], pix, lambda u, v: (cx - size / 2 + u, cy - size / 2 + v), px, z0, h, mat, bevel)
 
+def load_height(path):
+    import numpy as np
+    img = bpy.data.images.load(os.path.abspath(path))
+    w, h = img.size
+    a = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, img.channels)[..., 0]
+    return a[::-1]   # row 0 = top (+y)
+
+def sun_h(a, x, y):
+    """Carved height (<=0) of the sun stone at board point (x, y); 0 = uncarved surface."""
+    n = a.shape[0]
+    u = (x + SUN_R) / (2 * SUN_R) * n - 0.5; v = (SUN_R - y) / (2 * SUN_R) * n - 0.5
+    if u < 0 or v < 0 or u > n - 1.001 or v > n - 1.001:
+        return 0.0
+    i, j = int(u), int(v); fu, fv = u - i, v - j
+    g = (a[j, i] * (1 - fu) + a[j, i + 1] * fu) * (1 - fv) + (a[j + 1, i] * (1 - fu) + a[j + 1, i + 1] * fu) * fv
+    return -SUN_D * (1.0 - float(g))
+
+def carved_material():
+    """Jade whose carved floor is darker and more matte than the polished surface
+    (as hand-carved jade is: the tool-worked recesses are never re-polished)."""
+    m = MAT['jade'].copy(); m.name = 'jade_carved'
+    nt = m.node_tree
+    p = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'carve'; at.attribute_type = 'GEOMETRY'
+    k = nt.nodes.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; k.inputs[1].default_value = 1.0
+    nt.links.new(at.outputs['Fac'], k.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    nt.links.new(k.outputs[0], mx.inputs['Factor'])
+    bc = p.inputs['Base Color']
+    if bc.links:
+        nt.links.new(bc.links[0].from_socket, mx.inputs['A'])
+    else:
+        mx.inputs['A'].default_value = bc.default_value
+    mx.inputs['B'].default_value = (0.42, 0.58, 0.47, 1)
+    nt.links.new(mx.outputs['Result'], bc)
+    rg = p.inputs['Roughness']
+    r0 = rg.default_value if not rg.links else 0.2
+    rm = nt.nodes.new('ShaderNodeMapRange'); rm.inputs['To Min'].default_value = r0; rm.inputs['To Max'].default_value = 0.55
+    nt.links.new(k.outputs[0], rm.inputs['Value'])
+    if not rg.links:
+        nt.links.new(rm.outputs['Result'], rg)
+    return m
+
+def relief_box(bm, a, x0, y0, x1, y1, zb, n=40, m=0.014):
+    """A jade square whose top is a dense grid displaced by the sun-stone height map, with a small
+    chamfer (m) at the rim so the squares still read as individually set stones."""
+    xs = [x0 + (x1 - x0) * k / n for k in range(n + 1)]; ys = [y0 + (y1 - y0) * k / n for k in range(n + 1)]
+    top = []
+    lay = bm.verts.layers.float.get('carve') or bm.verts.layers.float.new('carve')
+    for j, y in enumerate(ys):
+        row = []
+        for i, x in enumerate(xs):
+            e = min(x - x0, x1 - x, y - y0, y1 - y)
+            ch = -m * max(0.0, 1 - e / m) if e < m else 0.0
+            hz = min(sun_h(a, x, y), 0.0)
+            vv = bm.verts.new((x, y, hz + ch)); vv[lay] = -hz / SUN_D
+            row.append(vv)
+        top.append(row)
+    for j in range(n):
+        for i in range(n):
+            bm.faces.new((top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i]))
+    ring = [top[0][i] for i in range(n)] + [top[j][n] for j in range(n)] + [top[n][i] for i in range(n, 0, -1)] + [top[j][0] for j in range(n, 0, -1)]
+    bot = [bm.verts.new((v.co.x, v.co.y, zb)) for v in ring]
+    L = len(ring)
+    for k in range(L):
+        bm.faces.new((bot[k], bot[(k + 1) % L], ring[(k + 1) % L], ring[k]))
+    bm.faces.new(list(reversed(bot)))
+
 def build_board(coll=None, skip=()):
     obs = []
     # plinth + slab
     obs.append(box_obj('plinth', (-OUTER - 0.12, -OUTER - 0.12, PLINTH_BOTTOM, OUTER + 0.12, OUTER + 0.12, SLAB_BOTTOM + 0.02), 'jade_deep', 0.05))
-    obs.append(box_obj('slab', (-OUTER, -OUTER, SLAB_BOTTOM, OUTER, OUTER, -0.055), 'jade', 0.06))
+    obs.append(box_obj('slab', (-OUTER, -OUTER, SLAB_BOTTOM, OUTER, OUTER, -0.055 - WELL), 'jade', 0.06))   # 005 fix: keep the slab under the sunk squares
     # carved frame ring (four bars meeting under corner blocks)
     inner = HALF + LIP
     for nm, b in (('frame_s', (-OUTER, -OUTER, -0.2, OUTER, -inner, FRAME_TOP)),
@@ -516,6 +592,7 @@ def build_board(coll=None, skip=()):
     obs.append(box_obj('lip_e', (HALF, -HALF, -0.2, inner, HALF, -0.04), 'jade', 0.015))
     # 225 individually set jade cells (real incised joints)
     bm = bmesh.new()
+    sun = load_height(SUN) if SUN else None; bm_r = bmesh.new()
     g = (1 - CELL) / 2
     for r in range(N):
         for c in range(N):
@@ -528,8 +605,26 @@ def build_board(coll=None, skip=()):
                           (x0, y0 + w, x0 + w, y0 + CELL - w), (x0 + CELL - w, y0 + w, x0 + CELL, y0 + CELL - w)):
                     add_box(bm, b[0], b[1], -0.2, b[2], b[3], 0.0)
                 continue
+            if sun is not None and math.hypot(x0 + CELL / 2, y0 + CELL / 2) < SUN_R + 0.7:
+                relief_box(bm_r, sun, x0, y0, x0 + CELL, y0 + CELL, -0.2)
+                continue
             add_box(bm, x0, y0, -0.2, x0 + CELL, y0 + CELL, 0.0)
-    obs.append(new_obj('cells', bm, 'jade', 0.018, 2))
+    cells = new_obj('cells', bm, 'jade', 0.018, 2)
+    obs.append(cells)
+    if sun is not None:
+        cr = new_obj('cells_sun', bm_r, carved_material(), 0.0, 2)
+        for f in cr.data.polygons: f.use_smooth = True
+        obs.append(cr)
+    if EXP4 and WELL:   # sink every square and raise a jade lattice between them: pockets the tiles snap into
+        cells.location.z -= WELL
+        if sun is not None: cr.location.z -= WELL
+        bm = bmesh.new(); lw = 0.07
+        for k in range(N + 1):
+            t = -HALF + k
+            add_box(bm, t - lw / 2, -HALF, -0.2, t + lw / 2, HALF, 0.0)
+            add_box(bm, -HALF, t - lw / 2, -0.2, HALF, t + lw / 2, 0.0)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        obs.append(new_obj('lattice', bm, 'jade', 0.012, 2))
     # meander relief on each frame side
     band = FRAME - (0.3 if RTILE else 0.5)
     px = band / 9.0
@@ -558,7 +653,9 @@ def build_board(coll=None, skip=()):
             obs.append(box_obj('corner', (cx - h, cy - h, -0.2, cx + h, cy + h, 0.62), 'jade', 0.06, 3))
             t = h - 0.28 * KC
             obs.append(box_obj('corner_t1', (cx - t, cy - t, 0.6, cx + t, cy + t, 0.74), 'jade', 0.04, 3))
-            if EXP4 and os.path.exists(os.path.join(G7, 'corner-knot-0942.png')):   # Grok IMG_0942 step-fret knot
+            if EXP5 and os.path.exists(os.path.join(G8, 'corner-medallion-0951.png')):   # Grok IMG_0951 fret medallion
+                obs.append(relief_from_mask(os.path.join(os.path.abspath(G8), 'corner-medallion-0951.png'), cx, cy, 2 * t * 0.9, 0.74, 0.07, 'jade', 0.006))
+            elif EXP4 and os.path.exists(os.path.join(G7, 'corner-knot-0942.png')):   # Grok IMG_0942 step-fret knot
                 obs.append(relief_from_mask('corner-knot-0942.png', cx, cy, 2 * t * 0.9, 0.74, 0.07, 'jade', 0.006))
                 continue
             # carved concentric fret ring on tier one
@@ -656,7 +753,7 @@ def glyph_inlay(kind, c, r):
                 x0 = x - s / 2 + i * p + 0.008; y0 = y - s / 2 + j * p + 0.008
                 add_box(bm, x0, y0, -0.2, x0 + p - 0.016, y0 + p - 0.016, -0.002 + 0.003 * ((i + 2 * j) % 3) / 2)
         return [new_obj('inlay', bm, 'turquoise', 0.006, 2)]
-    if kind in ('DW', 'TL'):   # round polished cabochon set into the jade square (after Grok IMG_0940)
+    if kind in ('DW', 'TL') and not EXP5:   # round polished cabochon set into the jade square (after Grok IMG_0940)
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=0.37,
                                   matrix=Matrix.Translation((x, y, -0.035)) @ Matrix.Scale(0.26, 4, (0, 0, 1)))
@@ -708,6 +805,8 @@ def inlay_obj(kind, c, r, plain=False):
 
 def star_obj(c, r):
     x, y = cell_center(c, r)
+    if EXP5 and SUN:   # 005: no inlay; the carved sun face (Grok IMG_0952) marks the start square
+        return []
     if EXP4 and os.path.exists(os.path.join(G7, 'sun-glyph-0941.png')):   # mother-of-pearl square, raised jade sun (IMG_0941)
         bm = bmesh.new(); add_box(bm, x - CELL / 2, y - CELL / 2, -0.15, x + CELL / 2, y + CELL / 2, 0.0)
         a = new_obj('inlay', bm, 'shell', 0.018, 2)
@@ -737,7 +836,7 @@ END_W = 1.05
 BASE_H = 0.30
 LEAN = math.radians(60 if EXP4 else 14)   # 004: tiles lie back in a low trough so their faces meet the overhead camera
 def rack_slot_pos(i):
-    return (-3 * RACK_PITCH + i * RACK_PITCH, -0.17 if EXP4 else 0.05)
+    return (-3 * RACK_PITCH + i * RACK_PITCH, (-0.24 if EXP5 else -0.17) if EXP4 else 0.05)
 
 def build_rack():
     parts = {}
@@ -1190,20 +1289,23 @@ LAYOUT4 = {'TW': "A1 H1 O1 A8 O8 A15 H15 O15", 'DW': "B2 C3 D4 E5 N2 M3 L4 K5 B1
            'TL': "B6 B10 F2 F6 F10 F14 J2 J6 J10 J14 N6 N10",
            'DL': "D1 L1 A4 O4 A12 O12 D15 L15 H4 D8 L8 H12 G3 I3 C7 C9 M7 M9 G13 I13 G7 I7 G9 I9"}
 BONUS4 = {(ord(c[0]) - 65, int(c[1:]) - 1): k for k, cs in LAYOUT4.items() for c in cs.split()}
+WELL = 0.10 if ('--wells' in args or EXP5) else 0.0   # 004b: every square is a pocket this deep; tiles drop in
 RS4 = 1.25                          # the player's rack is a larger piece than the board tiles
 RACK_Y4 = -(OUTER + 0.95 * RS4 + 0.9)
 
 def build_scene4(rack=True):
     """Board with every bonus square physically inlaid (no overlays, no text), plus the rack
     in front of it, so one camera sees both exactly as a seated player would."""
-    skip = {k for k, v in BONUS4.items() if v in ('TW', 'DL')} | {(7, 7)}
+    skip = {k for k, v in BONUS4.items() if EXP5 or v in ('TW', 'DL')} | (set() if (EXP5 and SUN) else {(7, 7)})
     build_board(skip=skip)
     for (c, r), k in BONUS4.items():
-        glyph_inlay(k, c, r)
-    star_obj(7, 7)
+        for o in glyph_inlay(k, c, r):
+            o.location.z -= WELL
+    for o in star_obj(7, 7):
+        o.location.z -= WELL
     parts = None
     if rack:
-        parts = build_rack4()
+        parts = build_rack() if EXP5 else build_rack4()
         for grp in parts.values():
             for o in (grp if isinstance(grp, list) else [grp]):
                 o.scale = (RS4, RS4, RS4)
@@ -1258,7 +1360,7 @@ def grid_clearance_report():
     bad = []
     lim = HALF - 1e-4
     for o in scene.objects:
-        if o.type != 'MESH' or o.name.startswith(('cells', 'inlay', 'cut', 'star', 'etile', 'enamel', 'floor', 'tile', 'glyph', 'dia', 'carve_sun')):
+        if o.type != 'MESH' or o.name.startswith(('cells', 'inlay', 'cut', 'star', 'etile', 'enamel', 'floor', 'tile', 'glyph', 'dia', 'carve_sun', 'lattice')):
             continue
         dg = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
         mw = o.matrix_world
@@ -1297,7 +1399,7 @@ elif PASS == 'scene4_demo':
     word = [('J', 5, 7), ('A', 6, 7), ('D', 7, 7), ('E', 8, 7), ('C', 7, 5), ('A', 7, 6), ('R', 7, 8), ('V', 7, 9), ('E', 7, 10)]
     for ch, c, r in word:
         x, y = cell_center(c, r)
-        out, fills = engraved_tile(ch, VALUES[ch]); place_tile(out, fills, (x, y, 0.0))
+        out, fills = engraved_tile(ch, VALUES[ch]); place_tile(out, fills, (x, y, -WELL))
     for i, ch in enumerate('QUETZAL'):
         rack_tile4(i, ch)
     reg['elev'] = ELEV
@@ -1350,14 +1452,17 @@ elif PASS.startswith('s4_'):
         for o in parts['ledge']:
             o.hide_render = True
         scene.objects['floor'].hide_render = True
-        t = tile_obj('tile', cx, cy, 0.0)
+        for o in scene.objects:            # pocket walls hide the tile's lower edges: hold them out of the sprite
+            if o.name.startswith('lattice'):
+                o.is_shadow_catcher = False; o.is_holdout = True; o.visible_shadow = False   # its shadow is already in the board render
+        t = tile_obj('tile', cx, cy, -WELL)
         box = bbox_px(cam, [t]); bpy.data.objects.remove(t)
         reg['tile_region_px'] = set_border([box[0] - 10, box[1] - 8, box[2] + 16, box[3] + 16])
         reg['tile_cell_tl_px'] = proj(cam, (cx - 0.5, cy + 0.5, 0))
-        reg['tile_face_px'] = [proj(cam, (cx + dx * (TILE / 2 - 0.05), cy + dy * (TILE / 2 - 0.05), TILE_T)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+        reg['tile_face_px'] = [proj(cam, (cx + dx * (TILE / 2 - 0.05), cy + dy * (TILE / 2 - 0.05), TILE_T - WELL)) for dx, dy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         for ch in ONLY or (list(VALUES) + ['_']):
             out, fills = engraved_tile('' if ch == '_' else ch, VALUES.get(ch, 0))
-            place_tile(out, fills, (cx, cy, 0.0))
+            place_tile(out, fills, (cx, cy, -WELL))
             render(os.path.join(OUT, f'tile-{ch}.png'))
             for f in fills: bpy.data.objects.remove(f)
             bpy.data.objects.remove(out)
