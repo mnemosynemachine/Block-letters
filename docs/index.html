@@ -475,6 +475,13 @@ footer .footerMeta .releaseMark{font-size:10px;font-weight:500;text-transform:no
 #focusBar #playTools button{width:40px;height:40px;min-height:40px}
 #focusBar #playTools button svg{inset:9px}
 @media(max-width:410px){#focusBar #playTools button{width:34px;height:34px;min-height:34px}#focusBar #playTools button svg{inset:7px;width:18px;height:18px}}
+
+/* Exchange tiles reserve a separate lower score row, even for ten-point letters. */
+#exchange #choices{width:100%;max-width:355px;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;container-type:inline-size}
+:root[data-board] #exchange #choices button{display:grid;grid-template-rows:1fr auto;place-items:center;aspect-ratio:1;min-width:0;padding:3% 0 7%;font-size:7cqw;line-height:1;letter-spacing:-.03em;position:relative}
+:root[data-board] #exchange #choices button sub{position:static;display:block;grid-row:2;font:750 3.3cqw/1 system-ui,sans-serif;letter-spacing:0;margin:0;padding:0;text-align:center}
+@media(max-width:420px){#exchange{padding:12px}#exchange #choices{gap:3px}}
+
 </style>
 <main>
 <header><h1 aria-label="Block Letters"><i class="initial" aria-hidden="true">₿</i>Block Letters</h1><div class="row" id="menu" hidden><button type="button" id="identity" aria-haspopup="dialog" aria-controls="personalStats" title="Your personal statistics"></button></div><nav class="headerTools" aria-label="Game navigation"><button type="button" class="headerIcon" id="ranking" aria-label="Leaderboard" title="Leaderboard" aria-haspopup="dialog" aria-controls="leaders" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4ZM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></button><button type="button" class="headerIcon" id="help" aria-label="How to play" title="How to play" aria-haspopup="dialog" aria-controls="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7C9 4 5 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-2-1-6-1-9 2ZM12 7v14"/></svg></button><button type="button" class="headerIcon" id="appearance" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 2-.7 2.6-2 .9L5 4.2 2.2 7l1.3 2.3-.9 2L0 12l2.6.7.9 2L2.2 17 5 19.8l2.3-1.3 2 .9L10 22h4l.7-2.6 2-.9 2.3 1.3 2.8-2.8-1.3-2.3.9-2L24 12l-2.6-.7-.9-2L21.8 7 19 4.2l-2.3 1.3-2-.9L14 2Z" transform="translate(1 1) scale(.9167)"/><circle cx="12" cy="12" r="3.1"/></svg></button></nav></header>
@@ -1576,7 +1583,7 @@ el('swap').onclick=()=>{
  state.rack.forEach((c,k)=>{
   const b=tile('choices',c,'',()=>{
    if(chosen.has(k))chosen.delete(k);else chosen.add(k)
-   b.className=chosen.has(k)?'selected':''
+   b.classList?.toggle('selected',chosen.has(k));if(!b.classList)b.className=(b.className.replace(/\bselected\b/g,'').trim()+' '+(chosen.has(k)?'selected':'')).trim()
    b.setAttribute('aria-pressed',String(chosen.has(k)))
    trade.disabled=!chosen.size;trade.textContent='Swap '+chosen.size
   })
