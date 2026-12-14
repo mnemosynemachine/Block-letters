@@ -42,3 +42,17 @@ Decisions:
 - The material layer uses `!important` because the legacy theme passes compete on specificity. Deleting those passes is the next cleanup.
 
 Tools: `node tools/capture-boards.cjs <outdir> [themes]` captures every theme at fixed viewports (`VIEWS`, `DPR`, `SCHEME` env vars) against a local `python -m http.server 8766 --directory docs`.
+
+## Mesoamerican Jade, iteration 1 (branch `claude/board-redesign`)
+
+Scope of this iteration is the Jade theme only (key `ocean`, now labelled "Mesoamerican Jade"). The other nine themes still use the first-redesign shader and are unchanged.
+
+- **Sources.** `src/materials/shader.glsl` is the second-generation shader, `src/materials/engine.js` the engine and theme table, `src/materials/layer.css` the CSS layer. `python3 tools/build-materials.py` splices them into `docs/index.html` (`--check` verifies it is current). The page is still one file with no runtime build.
+- **Stone.** Pale jadeite (#B9DCC7, #D3E8DA, #86B9A4) with two depths of mineral cloud, snowy patches, healed veins, chromite specks and faint russet staining, defined in millimetres so the scale is the same on every screen. The field is one stone with incised V joints, not separate glossy tiles.
+- **Frame.** Wider (up to 28 px) with a chamfer and a sunk band carrying a three-course stepped fret in real relief, and turquoise blocks set into the corners. The fret is a general architectural border pattern; no deity, mask, glyph or funerary imagery is used.
+- **Inlays.** DL turquoise with matrix, TL obsidian, DW conch shell, TW spondylus shell, each with its own surface model and a carved, pigment-filled label. The centre star is cut into a spondylus plaque.
+- **Tiles.** One atlas image holds an engraved face for every letter, assigned blank and the unassigned blank; the letter and value are carved by the shader from a Canvas2D text mask. The live button text stays in the DOM in the same ink with a transparent fill, and returns in forced-colours mode.
+- **Rack.** Drawn in front elevation: backrest, groove, a rounded ledge carved with the same fret, and end posts with turquoise roundels. `#rack::after` repeats the ledge above the tiles so they sit behind it.
+- **Tile states.** Draft tiles are lifted with a full ring; the last move carries a bar along its foot.
+- **Assets.** None external. Everything is procedural; no photographic or offline-rendered textures were available in the build environment.
+- **Known limits.** The Jade board bake took about 6 s in software-rendered headless Chromium against about 0.3 s for the older shader; it has not been timed on a real GPU. Geometry differs from other themes by design (wider frame, squares about 3.6% smaller on a tablet); `test-appearance.py` bounds this at 5%.

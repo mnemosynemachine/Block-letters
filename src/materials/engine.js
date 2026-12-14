@@ -1,0 +1,506 @@
+// Tile & Error material engine (see ART-DIRECTION.md, Rendering architecture): bakes physically lit board, rack and tile
+// surfaces once per theme and size with a single WebGL fragment shader.
+// Nothing animates: the GPU runs only on theme change or resize.
+const Materials=(()=>{
+'use strict'
+const FRAG=`precision highp float;
+uniform vec2 uRes;      // bake size in CSS px
+uniform float uK;       // device px per CSS px
+uniform int uMode;      // 0 board, 1 rack, 2 tile, 3 blank tile
+uniform vec4 uGrid;     // x0, y0, pitch, cell
+uniform vec4 uFrame;    // outer radius, rail width, frame height, field drop
+uniform vec4 uPocket;   // depth, chamfer, cell radius, groove
+uniform int uMat;       // surface material id
+uniform int uFrameMat;  // frame material id
+uniform vec3 uA,uB,uC;  // surface palette
+uniform vec3 uF1,uF2;   // frame palette
+uniform vec3 uM;        // metal accent: fillets, grid, star
+uniform vec3 uDL,uTL,uDW,uTW; // inlay albedo
+uniform vec4 uInlay;    // metal flags DL TL DW TW
+uniform vec4 uSurf;     // roughness, clearcoat, scale, seed
+uniform vec4 uFrameSurf;// roughness, metal, scale, inlayRough
+uniform vec3 uTile;     // tile albedo
+uniform vec4 uTileSurf; // roughness, variation, edge, grain
+uniform sampler2D uBonus;
+uniform vec2 uLight;
+varying vec2 vUv;
+
+float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(h12(i),h12(i+vec2(1,0)),u.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),u.x),u.y);}
+float fbm(vec2 p){float a=.5,s=0.;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<6;i++){s+=a*vnoise(p);p=r*p*2.03+11.7;a*=.5;}return s;}
+float fbm3(vec2 p){float a=.5,s=0.;mat2 r=mat2(.8,.6,-.6,.8);for(int i=0;i<3;i++){s+=a*vnoise(p);p=r*p*2.03+5.3;a*=.5;}return s;}
+float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float star(vec2 p,float r){ // five point star sdf (iq)
+ const vec2 k1=vec2(.809016994,-.587785252);const vec2 k2=vec2(-k1.x,k1.y);
+ p.x=abs(p.x);p-=2.*max(dot(k1,p),0.)*k1;p-=2.*max(dot(k2,p),0.)*k2;p.x=abs(p.x);p.y-=r;
+ vec2 ba=.38*vec2(-k1.y,k1.x)-vec2(0,1);float h=clamp(dot(p,ba)/dot(ba,ba),0.,r);
+ return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y);}
+
+// ---- geometry -------------------------------------------------------------
+float cellD(vec2 p,out vec2 id){ // signed distance to nearest pocket
+ vec2 q=(p-uGrid.xy)/uGrid.z;id=clamp(floor(q),0.,14.);
+ vec2 c=uGrid.xy+id*uGrid.z+uGrid.w*.5;
+ return sdBox(p-c,vec2(uGrid.w*.5),uPocket.z);}
+float bevel(float d,float w){float t=clamp(d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
+float H(vec2 p){
+ vec2 half_=uRes*.5;
+ float dIn=-sdBox(p-half_,half_,uFrame.x);
+ if(uMode>=2){ // tile: domed bevelled block
+  return uFrame.z*bevel(dIn,uPocket.y)+uPocket.x*smoothstep(0.,1.,dIn/(uRes.x*.5));}
+ float h=uFrame.z*bevel(dIn,uFrame.y*.45);
+ float rail=dIn-uFrame.y; // inner edge of frame rail
+ h-=uFrame.w*clamp(rail/max(1.,uPocket.y*1.2)+.5,0.,1.);
+ if(uMode==1){ // rack tray: recessed channel with a soft floor
+  float ch=-sdBox(p-half_,half_-vec2(uFrame.y),uFrame.x*.6);
+  return h-uPocket.x*smoothstep(0.,uPocket.y*2.,ch);}
+ vec2 id;float dc=cellD(p,id);
+ float depth=uPocket.x;
+ if(uPocket.w>.5){float b=texture2D(uBonus,(id+.5)/15.).r*255.;depth*=b>.5?.55:0.;}
+ h-=depth*clamp(-dc/uPocket.y,0.,1.);
+ return h;}
+
+// ---- materials ------------------------------------------------------------
+vec2 h22(vec2 p){return vec2(h12(p),h12(p+19.19));}
+float vedge(vec2 p){ // distance to Voronoi cell borders: fracture network
+ vec2 n=floor(p),f=fract(p);vec2 mg,mr;float md=8.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),o=h22(n+g),r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
+ md=8.;
+ for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 g=mg+vec2(i,j),o=h22(n+g),r=g+o-f;if(dot(mr-r,mr-r)>1e-5)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}
+ return md;}
+float mfield(vec2 q,float seed){vec2 w=vec2(fbm(q*.9+seed),fbm(q*.9+seed+7.3))-.5;vec2 q2=q+1.1*w;return dot(q2,normalize(vec2(.62,.78)))*.6+fbm(q2*.8+seed*.3)*.7;}
+vec3 marble(vec2 q,float seed,out float vein){
+ vec2 w=vec2(fbm(q*.9+seed),fbm(q*.9+seed+7.3))-.5;
+ vec2 q2=q+1.1*w;
+ // primary veins: level sets of a slanted, warped field; width is measured in
+ // board space by dividing by the field gradient so seams never balloon.
+ float field=mfield(q,seed);
+ float e=.002;vec2 g=vec2(mfield(q+vec2(e,0),seed)-field,mfield(q+vec2(0,e),seed)-field)/e;
+ float band=abs(fract(field*1.1)-.5)/max(length(g)*1.1,.35);
+ float mask=smoothstep(.32,.55,fbm3(q*.5+seed*1.7));
+ float width=(.0012+.0035*fbm3(q*2.1+3.1))*(.3+.7*mask);
+ float v1=(1.-smoothstep(width*.4,width,band+.0006*vnoise(q*80.)))*mask*(.55+.45*fbm3(q*3.+1.));
+ float halo=(1.-smoothstep(0.,width*6.,band))*mask;
+ // fracture network: Voronoi borders of a warped, stretched domain
+ vec2 qv=(q2+w*.6)*vec2(3.2,4.4);
+ float ve=vedge(qv+fbm3(q*6.)*.35);
+ float net=(1.-smoothstep(.0,.012+.01*h12(floor(qv)),ve))*smoothstep(.5,.78,fbm3(q*1.4+11.))*(.25+.75*h12(floor(qv+.5)));
+ float ve2=vedge(qv*2.3+5.);
+ float net2=(1.-smoothstep(.0,.014,ve2))*smoothstep(.5,.75,fbm3(q*2.+21.))*.45;
+ float cloud=fbm(q*.6+seed*2.)-.5;
+ vein=clamp(v1+net*.6+net2*.6,0.,1.);
+ float lum=dot(uA,vec3(.3,.6,.1));vec3 base=uA*(1.+cloud*mix(1.,.12,lum))+uC*(halo*.08+smoothstep(.55,.85,fbm3(q*1.6))*.04);
+ return mix(base,uB,vein);}
+vec3 wood(vec2 p,float seed,bool vertical,vec3 A,vec3 B){
+ vec2 q=vertical?p.yx:p;
+ float wv=fbm(vec2(q.x*.004,q.y*.06)+seed);
+ float rings=q.y*.11+wv*7.+fbm(q*vec2(.002,.02))*4.;
+ float r=fract(rings);float late=smoothstep(.55,.95,r)*(1.-smoothstep(.95,1.,r));
+ float fleck=smoothstep(.72,.8,vnoise(q*vec2(.05,.9)+seed))*.35;
+ float pore=smoothstep(.6,.9,vnoise(q*vec2(.18,3.2)))*.25;
+ vec3 c=mix(A,B,late*.85+wv*.4);
+ c=mix(c,A*1.18,fleck);c*=1.-pore*.35;
+ return c;}
+vec2 q2j(vec2 q){return q+vec2(fbm3(q*1.3),fbm3(q*1.3+3.))*1.2;}
+vec3 surface(int m,vec2 p,out float rough,out float bump){
+ float s=uSurf.z,seed=uSurf.w;vec2 q=p/uRes.x*s;bump=0.;rough=uSurf.x;
+ if(m==0){float v;vec3 c=marble(q,seed,v);rough=mix(uSurf.x,uSurf.x*1.6,v);bump=v*.08;return c;}
+ if(m==1){return wood(p,seed,false,uA,uB);}
+ if(m==2){ // wool felt: fibrous micro noise
+  vec2 r1=mat2(.8,.6,-.6,.8)*p,r2=mat2(.6,-.8,.8,.6)*p;
+  float n=vnoise(p*2.2)*.45+vnoise(p*4.4+4.)*.3+fbm3(p*.06)*.25;
+  float fib=smoothstep(.7,.95,vnoise(r1*vec2(3.,.35)+seed))+smoothstep(.72,.95,vnoise(r2*vec2(3.,.35)+seed*2.));
+  float nap=fbm3(q*6.)-.5;
+  bump=(n-.5)*1.4;return mix(uA,uB,n+nap*.6)*(1.+nap*.25)+uC*fib*.18;}
+ if(m==3){ // honed slate
+  float n=fbm(q*3.)+.15*fbm(vec2(q.x*40.,q.y*2.));float cl=smoothstep(.45,.75,fbm(q*7.+3.));
+  bump=(vnoise(p*.9)-.5)*.25;return mix(uA,uB,n)+uC*cl*.15;}
+ if(m==4){ // nephrite jade: clouded depth
+  float d1=fbm(q*1.1+seed),d2=fbm(q*3.5+d1*2.5);float fl=smoothstep(.6,.85,fbm(q*10.+d2*2.));
+  float dark=smoothstep(.5,.75,fbm(q*2.2+vec2(d2,d1)*1.5+4.));
+  float streak=1.-smoothstep(0.,.025,abs(fbm(q2j(q)*1.8)-.5));
+  vec3 c=mix(uA,uB,smoothstep(.25,.75,d1));c=mix(c,uC,d2*d2*.45);c*=1.-dark*.35;c+=uC*fl*.08;c*=1.-streak*.18;
+  return c;}
+ if(m==5){ // fired glaze ceramic
+  float n=fbm(q*2.+seed);float craz=1.-smoothstep(0.,.01,abs(fbm(q*14.)-.5));
+  bump=(vnoise(p*.25)-.5)*.3;return mix(uA,uB,n)*(1.-craz*.12)+uC*smoothstep(.6,.8,fbm(q*5.))*.1;}
+ if(m==6){ // acid-etched glass
+  float n=vnoise(p*1.6)*.6+vnoise(p*.5)*.4;bump=(n-.5)*.35;
+  return mix(uA,uB,fbm(q*1.2+seed))+uC*n*.05;}
+ if(m==7){ // laminated bamboo strips
+  float strip=floor(p.x/(uRes.x/24.));float sh=h12(vec2(strip,seed));
+  float knuckle=smoothstep(.04,0.,abs(fract(p.y/uRes.y*1.3+sh*7.)-.5)-.0)*.0;
+  vec3 c=mix(uA,uB,sh*.8+.25*vnoise(vec2(p.x*.5,p.y*.012)));
+  float line=smoothstep(.85,1.,abs(fract(p.x/(uRes.x/24.))-.5)*2.);
+  c*=1.-line*.18;c+=uC*smoothstep(.7,.95,vnoise(vec2(p.x*.9,p.y*.03)))*.12;return c+knuckle;}
+ if(m==8){ // bead-blasted / anodised aluminium
+  float n=vnoise(p*2.3)*.5+vnoise(p*.7)*.5;bump=(n-.5)*.2;return mix(uA,uB,n*.6+fbm(q)*.4);}
+ // 9 satin ceramic
+ float n=fbm(q*1.5+seed);bump=(vnoise(p*.6)-.5)*.1;return mix(uA,uB,n);}
+vec3 frameMat(int m,vec2 p,vec2 dir,out float rough,out float metal){
+ rough=uFrameSurf.x;metal=uFrameSurf.y;
+ if(m==10){ // brushed metal along the rail
+  vec2 a=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));
+  float b=vnoise(vec2(a.x*.02,a.y*4.))*.6+vnoise(vec2(a.x*.05,a.y*9.))*.4;
+  rough=uFrameSurf.x*(.7+.6*b);return mix(uF1,uF2,b);}
+ if(m==11){ // wood rail, grain runs along the rail
+  vec2 a=vec2(dot(p,dir),dot(p,vec2(-dir.y,dir.x)));rough=uFrameSurf.x;return wood(a.yx+(abs(dir.x)>.5?0.:57.),uSurf.w+3.,true,uF1,uF2);}
+ float r;float b;vec3 c=surface(uMat,p*1.03+31.,r,b);rough=r;metal=0.;return c*uF2;}
+
+vec3 env(vec3 r,float rough){ // studio: large softbox upper-left, dim room
+ vec3 sb=normalize(vec3(uLight,1.1));
+ float a=dot(r,sb);
+ float w=mix(.004,.5,rough);
+ float box=smoothstep(1.-w*2.-.02,1.-w*.3,a);
+ float fill=smoothstep(-.2,1.,r.z)*(.12+.3*rough);
+ float rim=smoothstep(.6,1.,dot(r,normalize(vec3(.7,.8,.5))))*.15;
+ return vec3(1.,.98,.95)*box*mix(2.2,.3,sqrt(rough))+vec3(.85,.9,1.)*fill*.6+rim*(1.-rough);}
+
+void main(){
+ vec2 p=vec2(vUv.x,1.-vUv.y)*uRes;
+ float e=.5/uK+.25;
+ float h0=H(p);
+ vec3 n=normalize(vec3(-(H(p+vec2(e,0))-H(p-vec2(e,0)))/(2.*e),-(H(p+vec2(0,e))-H(p-vec2(0,e)))/(2.*e),1.));
+ vec2 half_=uRes*.5;float dIn=-sdBox(p-half_,half_,uFrame.x);
+ float alpha=clamp(dIn*uK+.5,0.,1.);
+ vec3 L=normalize(vec3(uLight,.95));
+ vec3 V=normalize(vec3(half_-p,uRes.x*5.)-vec3(0,0,h0));
+ // soft shadow from the height field toward the light
+ float sh=1.;vec2 ld=normalize(uLight);float slope=.62;
+ for(int i=1;i<=10;i++){float t=float(i)*max(.6,uGrid.w*.018);float d=H(p+ld*t)-h0-t*slope;sh=min(sh,1.-clamp(d*1.6,0.,1.));}
+ // ambient occlusion from the height field
+ float ao=0.;float rad=max(1.5,uGrid.w*.08);
+ for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 o=vec2(cos(a),sin(a));
+  ao+=clamp(H(p+o*rad)-h0,0.,rad)/rad+clamp(H(p+o*rad*2.2)-h0,0.,rad*2.2)/(rad*2.2)*.6;}
+ ao=1.-clamp(ao/8.*.9,0.,.75);
+ vec3 albedo;float rough,metal=0.,bump=0.,coat=uSurf.y;
+ int region=0; // 0 field,1 frame,2 inlay,3 tile
+ if(uMode>=2){
+  float n1=fbm(p/uRes.x*3.+uTileSurf.w*13.),n2=vnoise(p*.9);
+  albedo=uTile*(1.+(n1-.5)*uTileSurf.y+(n2-.5)*uTileSurf.y*.4);
+  rough=uTileSurf.x;coat=.6;bump=(n2-.5)*.05;
+  if(uMode==3){albedo*=.97;}
+  region=3;
+ }else{
+  float rail=dIn-uFrame.y;
+  if(rail<0.){
+   vec2 dir=abs(p.x-half_.x)>abs(p.y-half_.y)?vec2(0,1):vec2(1,0);
+   albedo=frameMat(uFrameMat,p,dir,rough,metal);region=1;coat=metal>.5?0.:uSurf.y;
+  }else{
+   albedo=surface(uMat,p,rough,bump);
+   if(uMode==0){
+    vec2 id;float dc=cellD(p,id);
+    float b=texture2D(uBonus,(id+.5)/15.).r*255.;
+    float inPocket=1.-smoothstep(-uPocket.y-1.,-uPocket.y,dc);
+    if(b>.5&&dc<-uPocket.y*.6){
+     vec3 ia=b<1.5?uDL:b<2.5?uTL:b<3.5?uDW:uTW;
+     float im=b<1.5?uInlay.x:b<2.5?uInlay.y:b<3.5?uInlay.z:uInlay.w;
+     // inlay sits in the pocket floor with a fine fillet of the frame metal
+     float fil=smoothstep(-uPocket.y-.9,-uPocket.y-.2,dc)*(1.-smoothstep(-uPocket.y-.2,-uPocket.y+.2,dc));
+     float tex=fbm(p*.35+b*9.);
+     vec3 c=ia*(1.+(tex-.5)*(im>.5?.12:.22));
+     if(im>.5){float br=vnoise(vec2(p.x*.06,p.y*5.))*.5+.5;c*=.88+.18*br;}
+     albedo=mix(c,uM,fil*.9);metal=max(im,fil);rough=mix(uFrameSurf.w,.25,fil);coat=im>.5?0.:.8;region=2;bump=0.;
+     if(b>4.5){ // centre star, inlaid metal
+      vec2 c0=uGrid.xy+id*uGrid.z+uGrid.w*.5;float sd=star((p-c0)*vec2(1,-1),uGrid.w*.3);
+      float st=1.-smoothstep(-.4,.4,sd);albedo=mix(albedo,uM*1.05,st);metal=mix(metal,1.,st);rough=mix(rough,.22,st);
+     }
+    }
+    if(uPocket.w>.5&&region!=2){ // flush slab: inlaid metal grid lines between squares
+     float lw=max(.5,uGrid.w*.018);float hg=(uGrid.z-uGrid.w)*.5;
+     vec2 r=p-uGrid.xy+hg;vec2 m=abs(mod(r+uGrid.z*.5,uGrid.z)-uGrid.z*.5);
+     float lim=15.*uGrid.z;vec2 out_=max(-r,r-lim);
+     float dl=min(m.x+max(out_.y,0.),m.y+max(out_.x,0.));
+     float g=smoothstep(lw+.6/uK,lw-.6/uK,dl)*step(max(out_.x,out_.y),lw);
+     float br=vnoise(vec2(p.x+p.y,0.)*.08)*.4+.6;
+     albedo=mix(albedo,uM*br,g);metal=max(metal,g*uFrameSurf.z);rough=mix(rough,.3,g);coat*=1.-g;
+    }
+    float wall=clamp(-dc/uPocket.y,0.,1.);wall=wall*(1.-wall)*4.*step(dc,0.);
+    if(region!=2){rough=mix(rough,.24,wall);coat*=1.-max(wall*.85,inPocket*.35);}
+    albedo*=1.-.06*inPocket*(1.-float(region==2));
+   }
+  }
+ }
+ n=normalize(n+vec3(bump*vec2(vnoise(p*1.3)-.5,vnoise(p*1.3+9.)-.5),0.));
+ float ndl=max(dot(n,L),0.);
+ vec3 diff=albedo*(1.-metal)*(.30*ao+.95*ndl*sh);
+ vec3 R=reflect(-V,n);
+ float ndv=max(dot(n,V),0.);
+ vec3 F0=mix(vec3(.04),albedo,metal);
+ vec3 F=F0+(1.-F0)*pow(1.-ndv,5.);
+ vec3 spec=env(R,rough)*F*(.35+.65*sh)*ao*mix(1.,.85,metal);
+ vec3 Hh=normalize(L+V);float a2=rough*rough*rough*rough+.0004;float d=dot(n,Hh);d=d*d*(a2-1.)+1.;
+ spec+=F*ndl*sh*a2/(3.14*d*d)*.35;
+ // clear coat on polished stone and lacquer
+ float Fc=.04+.96*pow(1.-ndv,5.);
+ spec+=coat*env(R,.03)*Fc*.5*sh*ao;
+ vec3 col=(diff+spec)*mix(1.08,.86,clamp(dot(p/uRes,vec2(.5,.5)),0.,1.));
+ // gentle filmic curve and grain to avoid banding
+ col=col/(1.+col*.18);
+ col=pow(col,vec3(1./2.2));
+ col+=(h12(p*uK+uSurf.w)-.5)/255.;
+ gl_FragColor=vec4(col*alpha,alpha);
+}`
+// Second-generation shader (src/materials/shader.glsl), used by themes marked v2.
+const FRAG2=/*#shader*/''
+const VERT='attribute vec2 a;varying vec2 vUv;void main(){vUv=a*.5+.5;gl_Position=vec4(a,0,1);}'
+let link=null,gl=null,prog=null,prog2=null,canvas=null,bonusTex=null,textTex=null,textCanvas=null,failed=false
+const hex=h=>{h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>Math.pow(c,2.2))}
+function init(){
+ if(gl||failed)return !!gl
+ try{
+  canvas=document.createElement('canvas')
+  gl=canvas.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false,powerPreference:'low-power'})
+  if(!gl)throw 0
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
+  link=frag=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VERT));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,frag));gl.bindAttribLocation(p,0,'a');gl.linkProgram(p)
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p}
+  prog=link(FRAG);gl.useProgram(prog)
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
+  // Finished bakes are blobs and survive a lost context; only the GL objects go.
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;prog=prog2=null;bonusTex=textTex=null;queue=Promise.resolve();Materials.onlost?.()})
+  return true
+ }catch(err){failed=true;gl=null;console.warn?.('Materials: WebGL unavailable',err);return false}
+}
+function setBonus(map){
+ if(!bonusTex){bonusTex=gl.createTexture()}
+ gl.bindTexture(gl.TEXTURE_2D,bonusTex)
+ gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,15,15,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,map)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+}
+function draw(mode,w,h,k,t,geo){
+ const W=Math.round(w*k),Hh=Math.round(h*k)
+ canvas.width=W;canvas.height=Hh;gl.viewport(0,0,W,Hh)
+ const u=n=>gl.getUniformLocation(prog,n)
+ const v3=(n,c)=>gl.uniform3fv(u(n),hex(c))
+ gl.uniform2f(u('uRes'),w,h);gl.uniform1f(u('uK'),k);gl.uniform1i(u('uMode'),mode)
+ gl.uniform4fv(u('uGrid'),geo.grid||[0,0,1,1]);gl.uniform4fv(u('uFrame'),geo.frame);gl.uniform4fv(u('uPocket'),geo.pocket)
+ gl.uniform1i(u('uMat'),t.mat);gl.uniform1i(u('uFrameMat'),t.frameMat)
+ v3('uA',t.a);v3('uB',t.b);v3('uC',t.c);v3('uF1',t.f1);v3('uM',t.m||t.f1);v3('uF2',t.f2)
+ v3('uDL',t.dl);v3('uTL',t.tl);v3('uDW',t.dw);v3('uTW',t.tw);v3('uTile',geo.tileColor||t.tile)
+ gl.uniform4fv(u('uInlay'),t.inlayMetal);gl.uniform4fv(u('uSurf'),[t.rough,t.coat,t.scale,t.seed+(geo.seed||0)])
+ gl.uniform4fv(u('uFrameSurf'),t.frameSurf);gl.uniform4fv(u('uTileSurf'),t.tileSurf)
+ gl.uniform2fv(u('uLight'),[-.55,-.75])
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0)
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+}
+// v2 themes: geometry, construction and engraving are described per theme; text
+// is a mask drawn with Canvas2D (so any installed font works) and carved by the shader.
+function draw2(mode,w,h,k,t,geo,text){
+ if(!prog2)prog2=link(FRAG2)
+ const W=Math.round(w*k),Hh=Math.round(h*k)
+ if(!textCanvas)textCanvas=document.createElement('canvas')
+ textCanvas.width=text?W:1;textCanvas.height=text?Hh:1
+ const cx=textCanvas.getContext('2d');cx.fillStyle='#000';cx.fillRect(0,0,textCanvas.width,textCanvas.height)
+ if(text){cx.setTransform(k,0,0,k,0,0);cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='alphabetic';text(cx)}
+ if(!textTex)textTex=gl.createTexture()
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,textTex)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,textCanvas)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.useProgram(prog2)
+ canvas.width=W;canvas.height=Hh;gl.viewport(0,0,W,Hh)
+ const u=n=>gl.getUniformLocation(prog2,n),v3=(n,c)=>gl.uniform3fv(u(n),hex(c)),v4=(n,a)=>gl.uniform4fv(u(n),a)
+ const rk=mode===1&&t.rack||{}
+ gl.uniform2f(u('uRes'),w,h);gl.uniform1f(u('uK'),k);gl.uniform1f(u('uUnit'),geo.unit);gl.uniform1i(u('uMode'),mode)
+ v4('uGrid',geo.grid||[0,0,1,1]);v4('uFrame',geo.frame);v4('uPocket',geo.pocket||[0,0,0,0])
+ v4('uStyle',[t.grid,t.inlaySet,t.orn,t.rackEnds]);v4('uRack',geo.rack||[0,0,0,0]);v4('uAtlas',geo.atlas||[1,1,1,1])
+ gl.uniform1i(u('uMat'),t.mat);gl.uniform1i(u('uFrameMat'),rk.mat??t.frameMat)
+ v3('uA',t.a);v3('uB',t.b);v3('uC',t.c);v3('uF1',rk.f1||t.f1);v3('uF2',rk.f2||t.f2);v3('uM',t.m)
+ v3('uDL',t.dl);v3('uTL',t.tl);v3('uDW',t.dw);v3('uTW',t.tw);v4('uInlay',t.inlayMetal)
+ ;['DL','TL','DW','TW'].forEach((n,i)=>v3('uL'+i,t.labelFill[n]));v4('uLabMetal',t.labelMetal||[0,0,0,0])
+ v4('uSurf',[t.rough,t.coat,t.scale,t.seed+(geo.seed||0)]);v4('uFrameSurf',t.frameSurf)
+ v3('uTile',t.tile);v4('uTileSurf',[t.tileSurf[0],t.tileSurf[1],t.tileSurf[2],t.sss||0])
+ v3('uInk',t.ink);v4('uInkSurf',[t.inkSurf[0],t.inkSurf[1],geo.engrave||0,t.tileMat||0])
+ gl.uniform2fv(u('uLight'),[-.55,-.75])
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bonusTex);gl.uniform1i(u('uBonus'),0);gl.uniform1i(u('uText'),1)
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+ gl.useProgram(prog)
+}
+const baked=new Map()
+function toURL(type,q){return new Promise(r=>canvas.toBlob(b=>r(b?URL.createObjectURL(b):''),type,q))}
+let queue=Promise.resolve()
+// Bakes share one canvas, so they run strictly one after another; requests for
+// the same key while it is baking share the result.
+function bake(key,mode,w,h,k,t,geo,type,wanted,text){
+ if(baked.has(key))return baked.get(key)
+ const job=queue.then(async()=>{
+  if(wanted&&!wanted()){baked.delete(key);return 'skip'}
+  if(!init())return null
+  try{
+  const t0=performance.now()
+  if(t.v2)draw2(mode,w,h,k,t,geo,text);else draw(mode,w,h,k,t,geo)
+  const px=canvas.width*canvas.height,blob=await new Promise(r=>canvas.toBlob(r,type||'image/png',.9))
+  const ms=performance.now()-t0
+  Materials.stats.push({key,ms:Math.round(ms),px,bytes:blob?.size})
+  if(mode===0&&ms>700)Materials.slow=true
+  return blob?URL.createObjectURL(blob):null
+  }catch(err){console.warn?.('Materials: bake failed',key,err);baked.delete(key);return null}
+ })
+ queue=job.catch(()=>null)
+ baked.set(key,job)
+ if(baked.size>40){const [old,val]=baked.entries().next().value;baked.delete(old);val.then(u=>u&&URL.revokeObjectURL(u))}
+ return job
+}
+return {bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+})()
+
+const MaterialThemes={
+ // mat: 0 marble 1 wood 2 felt 3 slate 4 jade 5 glaze 6 glass 7 bamboo 8 aluminium 9 ceramic
+ // frameMat: 10 brushed metal 11 wood rail 12 same stone/material
+ // style: 0 carved pockets, 1 flush slab with inlaid grid
+ classic:{mat:2,a:'#163626',b:'#24503a',c:'#6f8f74',rough:.9,coat:0,scale:1,seed:3,
+  frameMat:11,f1:'#c99a5e',f2:'#94693c',m:'#c4a265',frameSurf:[.42,0,1,.32],
+  dl:'#8fa88f',tl:'#2f5546',dw:'#9c7a3f',tw:'#6e2228',inlayMetal:[0,0,1,0],
+  tile:'#f2e6cc',tileSurf:[.38,.05,1,0],drop:.7,depth:1.1,chamfer:.08,style:0,
+  ink:'#1d1710',label:{DL:'#1d2a1f',TL:'#e8efe6',DW:'#0e0903',TW:'#f6e2d4'},edge:'#a8936b'},
+ walnut:{mat:3,a:'#1b1d1f',b:'#26292c',c:'#5d6268',rough:.55,coat:.05,scale:1.4,seed:9,
+  frameMat:11,f1:'#6b4a33',f2:'#2e1c12',m:'#a68a63',frameSurf:[.38,0,1,.35],
+  dl:'#8e959b',tl:'#2f4a55',dw:'#97744a',tw:'#5a1f27',inlayMetal:[1,0,1,0],
+  tile:'#efe5d0',tileSurf:[.36,.05,1,0],drop:.8,depth:1.3,chamfer:.08,style:0,
+  ink:'#1c1610',label:{DL:'#1e2125',TL:'#e2ebef',DW:'#0c0803',TW:'#f2dcd2'},edge:'#a3906d'},
+ dark:{mat:9,a:'#15181d',b:'#1d2128',c:'#3a414b',rough:.35,coat:.25,scale:1,seed:21,
+  frameMat:10,f1:'#4a4f57',f2:'#2c3036',m:'#8a929d',frameSurf:[.38,1,1,.36],
+  dl:'#8fb3cc',tl:'#2a3f66',dw:'#8f7556',tw:'#5d2432',inlayMetal:[0,0,1,0],
+  tile:'#f4f4f1',tileSurf:[.22,.03,1,0],drop:.6,depth:1.2,chamfer:.06,style:0,
+  ink:'#15181c',label:{DL:'#13202b',TL:'#e2e9f5',DW:'#0d0903',TW:'#f5dfe4'},edge:'#a9adb2'},
+ minimal:{mat:9,a:'#eeeeea',b:'#f6f6f3',c:'#d9dad6',rough:.5,coat:.1,scale:1,seed:4,
+  frameMat:10,f1:'#c7cacd',f2:'#a3a7ab',m:'#b4b8bc',frameSurf:[.55,1,1,.45],
+  dl:'#c3ccd6',tl:'#7d8a99',dw:'#cdbfa8',tw:'#765164',inlayMetal:[0,0,0,0],
+  tile:'#3a3d42',tileSurf:[.55,.04,1,0],drop:.5,depth:.9,chamfer:.06,style:0,
+  ink:'#f1f1ee',label:{DL:'#2a3038',TL:'#0f141a',DW:'#2e2618',TW:'#fdf5f8'},edge:'#202226'},
+ marble:{mat:0,a:'#e9e7e2',b:'#7d7a76',c:'#c9c5be',rough:.08,coat:1,scale:1.5,seed:42,light:1,
+  frameMat:12,f1:'#cfccc6',f2:'#f4f2ee',m:'#b7bcc2',frameSurf:[.3,1,1,.35],
+  dl:'#a9b9c9',tl:'#4c6178',dw:'#b39a6c',tw:'#6b2230',inlayMetal:[1,0,1,0],
+  tile:'#22324d',tileSurf:[.18,.04,1,0],drop:.5,depth:1.1,chamfer:.05,style:1,
+  ink:'#f3ede0',label:{DL:'#18222c',TL:'#eef3f8',DW:'#2a1f0e',TW:'#f8e3e3'},edge:'#0d1626'},
+ 'black-marble':{mat:0,a:'#08080a',b:'#e9e6df',c:'#4b4a4c',rough:.07,coat:1,scale:1.6,seed:17,
+  frameMat:10,f1:'#cdb487',f2:'#8f7650',m:'#cdb487',frameSurf:[.32,1,1,.42],
+  dl:'#a9adb2',tl:'#36404d',dw:'#9a7f55',tw:'#4f1520',inlayMetal:[1,1,1,0],
+  tile:'#f3ead6',tileSurf:[.32,.05,1,0],drop:.6,depth:1.1,chamfer:.05,style:1,
+  ink:'#17130e',label:{DL:'#25272b',TL:'#dfe4ea',DW:'#0e0903',TW:'#efd5c0'},edge:'#9c8a68'},
+ // Mesoamerican Jade (v2 shader). Pale jadeite cut into fitted plaques, a border
+ // carved with a step fret, and inlays of turquoise, obsidian, shell and spondylus.
+ // grid: 3 fitted mosaic; inlaySet: 3 Mesoamerican minerals; orn: 4 step fret; rackOrn: 3 fret ledge with shell roundels
+ ocean:{v2:1,mat:4,a:'#b9dcc7',b:'#d3e8da',c:'#86b9a4',rough:.16,coat:.55,scale:1,seed:8,sss:.6,
+  grid:3,inlaySet:3,orn:4,rackEnds:1,rackOrn:3,
+  frameMat:12,f1:'#a5ceb7',f2:'#e3ece6',m:'#b9995a',frameSurf:[.2,0,0,.3],
+  rack:{mat:12,f1:'#a5ceb7',f2:'#dfe9e2'},
+  dl:'#3aa39b',tl:'#17181c',dw:'#ead3bd',tw:'#b4472c',inlayMetal:[0,0,0,0],
+  labelFill:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},labelMetal:[0,0,0,0],
+  tile:'#ecdcb9',tileSurf:[.3,.07,.5],tileMat:1,ink:'#16352b',inkSurf:[0,.5],
+  font:"'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif",
+  label:{DL:'#052326',TL:'#e9f1ec',DW:'#3b2413',TW:'#fff3e6'},edge:'#a9a089'},
+ terracotta:{mat:5,a:'#a65a3c',b:'#b86b48',c:'#d9a27c',rough:.45,coat:.35,scale:1.2,seed:12,
+  frameMat:10,f1:'#b87048',f2:'#7a3f26',m:'#c07a4e',frameSurf:[.34,1,1,.4],
+  dl:'#8a9a6b',tl:'#2f6266',dw:'#c79a4a',tw:'#7d2a1f',inlayMetal:[0,0,0,0],
+  tile:'#3b261b',tileSurf:[.3,.05,1,0],drop:.6,depth:1.2,chamfer:.08,style:0,
+  ink:'#f3e3cf',label:{DL:'#1d2512',TL:'#e4f2f1',DW:'#2a1a05',TW:'#fbe4dc'},edge:'#1c110b'},
+ glass:{mat:6,a:'#9fb9ba',b:'#b9cfcf',c:'#e8f2f2',rough:.38,coat:.6,scale:1,seed:30,
+  frameMat:12,f1:'#cfe0e0',f2:'#e8f3f3',m:'#e9f3f3',frameSurf:[.1,0,0,.25],
+  dl:'#dbe9ee',tl:'#4467a0',dw:'#d8b3b8',tw:'#5d4a78',inlayMetal:[0,0,0,0],
+  tile:'#2b5558',tileSurf:[.12,.03,1,0],drop:.5,depth:1.,chamfer:.06,style:1,
+  ink:'#effafa',label:{DL:'#1a2c38',TL:'#f0f5ff',DW:'#3b1b22',TW:'#f6ecfd'},edge:'#123234'},
+ bamboo:{mat:7,a:'#cfae74',b:'#dcbf88',c:'#f1dcae',rough:.4,coat:.45,scale:1,seed:6,
+  frameMat:12,f1:'#b58f55',f2:'#b4935e',m:'#a07c45',frameSurf:[.4,0,1,.36],
+  dl:'#b9c59a',tl:'#2f5a3a',dw:'#c48a3c',tw:'#8a2a22',inlayMetal:[0,0,0,0],
+  tile:'#1f3a2c',tileSurf:[.2,.04,1,0],drop:.6,depth:1.1,chamfer:.08,style:0,
+  ink:'#f2e8d2',label:{DL:'#1d2612',TL:'#e8f3e8',DW:'#2b1806',TW:'#fbe4dc'},edge:'#0e1d15'},
+}
+// Connects the material engine to the live board, rack and tiles. Everything for a
+// theme is baked first and applied in one step, so a switch never mixes themes.
+const MaterialPaint=(()=>{
+ const codes={DL:1,TL:2,DW:3,TW:4}
+ let queued=0,generation=0
+ function bonusMap(){
+  const m=new Uint8Array(225),src=(typeof state!=='undefined'&&state?.bonus)||[]
+  for(let i=0;i<225;i++){const k=src[i]||premiums[i]||'';m[i]=i===112?5:codes[k]||0}
+  const f=new Uint8Array(225);for(let r=0;r<15;r++)for(let c=0;c<15;c++)f[(14-r)*15+c]=m[r*15+c];return f // GL rows run bottom-up
+ }
+ const decoded=u=>{if(!u)return Promise.resolve(u);const i=new Image();i.src=u;return (i.decode?i.decode():Promise.resolve()).then(()=>u,()=>u)}
+ // Device resolution, capped at 2048 px. Slow GPUs (one board bake over 0.7 s) drop to 1x.
+ const kfor=w=>Math.max(.75,Math.min(Materials.slow?1:Math.max(1,devicePixelRatio||1)*1.25,2048/w,3))
+ async function paint(){
+  queued=0
+  const gen=++generation,root=document.documentElement,name=root.dataset.board,t=MaterialThemes[name]
+  const B=el('board'),R=el('rack')
+  if(!Materials.ok){root.removeAttribute('data-materials');root.setAttribute('data-material-engine','off');return}
+  if(!t||!B.clientWidth){if(!t)root.removeAttribute('data-materials');return}
+  const wanted=()=>gen===generation,cs=getComputedStyle(B),W=B.clientWidth,Hh=B.clientHeight
+  const pad=parseFloat(cs.paddingLeft)||0,gap=parseFloat(cs.columnGap)||0,cell=(W-2*pad-14*gap)/15,k=kfor(W)
+  Materials.setBonus(bonusMap())
+  const geoB={grid:[pad,pad,cell+gap,cell],frame:[Math.max(4,W*.012),Math.max(3,pad*.62),Math.max(1.2,cell*.05),t.drop*Math.max(.6,cell*.025)],pocket:[t.depth*Math.max(.6,cell*.035),Math.max(.7,cell*t.chamfer),cell*.08,t.style||0]}
+  const bonusKey=Array.from(bonusMap()).join('')
+  if(t.v2)return paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted)
+  const jobs={board:Materials.bake(['b',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted)}
+  const rw=R.clientWidth,rh=R.clientHeight
+  if(rw&&rh)jobs.rack=Materials.bake(['r',name,rw,rh,k].join(':'),1,rw,rh,k,t,{frame:[Math.max(4,rh*.12),Math.max(2,rh*.06),Math.max(1.2,rh*.03),0],pocket:[Math.max(1,rh*.05),2,0,0],seed:5},'image/png',wanted)
+  const ts=96,geoT={frame:[ts*.1,0,ts*.035,0],pocket:[ts*.012,ts*.075,0,0]}
+  ;[['tile',0,2],['tile-1',1,2],['tile-2',2,2],['tile-blank',3,3]].forEach(([id,v,mode])=>{jobs[id]=Materials.bake(['t',name,v].join(':'),mode,ts,ts,2,t,{...geoT,seed:3+v*11},'image/png',wanted)})
+  const names=Object.keys(jobs),urls=await Promise.all(names.map(n=>jobs[n].then(u=>u==='skip'?u:decoded(u))))
+  if(!wanted())return
+  // A job started by a superseded paint was skipped; bake it again for this one.
+  if(urls.includes('skip'))return schedule()
+  if(!urls[0]){root.removeAttribute('data-materials');return}
+  const set=(node,prop,u)=>u?node.style.setProperty(prop,'url('+u+')'):node.style.removeProperty(prop)
+  names.forEach((n,i)=>n==='board'?set(B,'--plate',urls[i]):n==='rack'?set(R,'--plate',urls[i]):set(root,'--'+n+'-face',urls[i]))
+  root.removeAttribute('data-material-v2')
+  B.style.setProperty('--cell',cell+'px')
+  for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
+  root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
+  root.setAttribute('data-materials',name)
+ }
+ // v2 themes: carved labels on the board, a rack drawn from the front, and one
+ // atlas holding an engraved face for every letter.
+ const LABEL={1:'DL',2:'TL',3:'DW',4:'TW'}
+ async function paint2(gen,name,t,B,R,W,Hh,pad,gap,cell,k,bonusKey,wanted){
+  const root=document.documentElement,unit=cell/19,bm=bonusMap()
+  const geoB={unit,grid:[pad,pad,cell+gap,cell],frame:[Math.max(3,W*.008),pad*.9,Math.max(1.4,unit*1.5),unit*.45],
+   pocket:[Math.max(.4,unit*.28),Math.max(.5,unit*.36),cell*.03,Math.max(.25,unit*.12)],engrave:Math.max(.5,unit*.45)}
+  const labels=cx=>{
+   cx.font='700 '+(cell*(cell<34?.5:.43))+'px '+t.font;try{cx.letterSpacing=(cell*.03)+'px'}catch{}
+   for(let r=0;r<15;r++)for(let c=0;c<15;c++){const b=bm[(14-r)*15+c];if(LABEL[b])cx.fillText(LABEL[b],pad+c*(cell+gap)+cell*.515,pad+r*(cell+gap)+cell*.655)}
+  }
+  const jobs={board:Materials.bake(['b2',name,W,Hh,k,pad,gap,bonusKey].join(':'),0,W,Hh,k,t,geoB,'image/jpeg',wanted,labels)}
+  const rw=R.clientWidth,rh=R.clientHeight,rcs=getComputedStyle(R),rpad=parseFloat(rcs.paddingLeft)||0,lip=Math.round(rh*.2)
+  if(rw&&rh)jobs.rack=Materials.bake(['r2',name,rw,rh,k,rpad].join(':'),1,rw,rh,k,t,{unit:rh/30,frame:[0,0,Math.max(2,rh*.07),0],rack:[lip,rh*.12,Math.max(5,rpad*.85),t.rackOrn],seed:5},'image/png',wanted)
+  const ts=96,tk=Materials.slow?1.5:2,vals=(typeof state!=='undefined'&&state?.values)||{}
+  const faces=cx=>{
+   for(let i=0;i<53;i++){
+    const x=(i%9)*ts,y=Math.floor(i/9)*ts,blank=i>25,ch=i<52?String.fromCharCode(65+i%26):''
+    if(!ch)continue
+    cx.font=(blank?'italic 600 ':'700 ')+(ts*.6)+'px '+t.font;cx.fillText(ch,x+ts*(blank?.5:.45),y+ts*.67)
+    const v=vals[ch]??vals[ch.toLowerCase()]
+    if(!blank&&v!=null){cx.font='700 '+(ts*(v>9?.2:.26))+'px '+t.font;cx.fillText(String(v),x+ts*(v>9?.8:.79),y+ts*.82)}
+   }
+  }
+  jobs.atlas=Materials.bake(['a2',name,tk,JSON.stringify(vals)].join(':'),2,ts*9,ts*6,tk,t,{unit:ts/19,frame:[0,0,ts*.035,0],atlas:[9,6,ts,ts*.075],engrave:ts*.022,seed:3},'image/png',wanted,faces)
+  const names=Object.keys(jobs),urls=await Promise.all(names.map(n=>jobs[n].then(u=>u==='skip'?u:decoded(u))))
+  if(!wanted())return
+  if(urls.includes('skip'))return schedule()
+  // A failed bake leaves the plain theme styles in charge, so play continues.
+  if(urls.some(u=>!u)){root.removeAttribute('data-materials');root.removeAttribute('data-material-v2');return}
+  const set=(node,prop,u)=>node.style.setProperty(prop,'url('+u+')')
+  set(B,'--plate',urls[0]);if(jobs.rack)set(R,'--plate',urls[names.indexOf('rack')]);set(root,'--tile-atlas',urls[names.indexOf('atlas')])
+  B.style.setProperty('--cell',cell+'px');R.style.setProperty('--ledge',lip+'px')
+  for(const [k2,v] of Object.entries(t.label))root.style.setProperty('--label-'+k2,v)
+  root.style.setProperty('--tile-ink',t.ink);root.style.setProperty('--tile-edge-mat',t.edge)
+  root.setAttribute('data-material-v2','');root.setAttribute('data-materials',name)
+ }
+ // Coalesce hover previews and resize bursts into one bake.
+ function schedule(){clearTimeout(queued);queued=setTimeout(paint,90)}
+ if(typeof MutationObserver==='function')new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-board']})
+ if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(schedule);ro.observe(el('board'));ro.observe(el('rack'))}
+ Materials.onlost=schedule
+ return {paint,schedule}
+})()
+// Position of a tile's engraved face in the atlas: A to Z, then assigned blanks, then the unassigned blank.
+function tileFace(b,c){
+ if(!c||!b?.style?.setProperty)return
+ const n=c==='?'?52:c.toUpperCase().charCodeAt(0)-65+(face(c)==='?'?26:0)
+ if(n<0||n>52)return
+ b.style.setProperty('--fx',n%9);b.style.setProperty('--fy',Math.floor(n/9))
+}

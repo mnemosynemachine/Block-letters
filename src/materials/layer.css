@@ -1,0 +1,59 @@
+/* ===== Material layer (v4.7 board redesign) =====================================
+   Board, rack and tile faces are baked once per theme and size by the WebGL
+   material engine and applied as backgrounds. Everything below is scoped to
+   :root[data-materials], which is set only after a complete bake, so the legacy
+   theme styles above remain the fallback without WebGL. !important is used only
+   here, because the legacy theme passes use many competing selectors; removing
+   those passes is tracked as follow-up cleanup. */
+:root{--material-serif:'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+/* Frame and grid spacing scale with the board instead of a fixed 5 px pad. */
+:root[data-board] .frame{--pad:clamp(5px,1.55vmin,16px);--space:clamp(1px,.24vmin,3px)}
+:root[data-materials] #board{background:var(--plate) 0 0/100% 100% no-repeat,#111 !important;border-color:transparent !important;border-radius:clamp(4px,1.2%,12px) !important;box-shadow:0 1px 1px #0007,0 3px 6px #0005,0 22px 44px -16px #000b !important}
+:root[data-materials] #board::before,:root[data-materials] #board::after{display:none !important}
+:root[data-materials] #board>button:not(.tile){background:transparent !important;box-shadow:none !important;border-color:transparent !important;font-family:var(--material-serif) !important;font-weight:600 !important;letter-spacing:.06em;font-size:max(7px,calc(var(--cell,24px)*.31)) !important;text-shadow:0 .5px 0 #ffffff2a,0 -.5px 0 #0007 !important}
+:root[data-materials] #board>.bDL:not(.tile){color:var(--label-DL) !important}
+:root[data-materials] #board>.bTL:not(.tile){color:var(--label-TL) !important}
+:root[data-materials] #board>.bDW:not(.tile){color:var(--label-DW) !important}
+:root[data-materials] #board>.bTW:not(.tile){color:var(--label-TW) !important}
+/* The centre star is an inlay in the bake; its text stays for assistive tech. */
+:root[data-materials] #board>button[data-cell="112"]:not(.tile){color:transparent !important;text-shadow:none !important}
+:root[data-materials] #board>button.target:not(.tile){box-shadow:inset 0 0 0 2px var(--target-edge,#e2c896) !important;border-radius:10% !important}
+:root[data-materials] #board>button.draftOption:not(.tile){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--target-edge,#e2c896) 55%,transparent) !important;border-radius:10% !important}
+:root[data-materials] #board>.tile,:root[data-materials] #rack>button,:root[data-materials] #dragGhost{background:var(--tile-face) 0 0/100% 100% no-repeat !important;border-color:transparent !important;color:var(--tile-ink) !important;font-family:var(--material-serif) !important;font-weight:700 !important;border-radius:9% !important;text-shadow:0 1px 0 #ffffff40,0 -.5px 0 #0003 !important;box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,0 4px 7px -2px #0008 !important}
+:root[data-materials] #board>.tile:nth-child(3n+1),:root[data-materials] #rack>button:nth-child(3n+1){background-image:var(--tile-1-face,var(--tile-face)) !important}
+:root[data-materials] #board>.tile:nth-child(3n+2),:root[data-materials] #rack>button:nth-child(3n+2){background-image:var(--tile-2-face,var(--tile-face)) !important}
+/* Blank tiles keep a distinct recessed face and their dashed inner guide. */
+:root[data-materials] #board>.tile.blank,:root[data-materials] #rack>button.blank,:root[data-materials] #dragGhost.blank{background-image:var(--tile-blank-face) !important}
+:root[data-materials] #board>.tile sub,:root[data-materials] #rack>button sub,:root[data-materials] #dragGhost sub{color:var(--tile-ink) !important;opacity:.8;font-family:'Inter',system-ui,-apple-system,sans-serif !important;font-weight:600 !important;text-shadow:none !important}
+:root[data-materials] #board>.tile.recent{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,0 0 0 1.5px var(--target-edge,#d9bf8a) !important}
+:root[data-materials] #board>.tile.draft{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 5px 9px -1px #000b,0 0 0 1.5px var(--selection-edge,#c9a86a) !important}
+:root[data-materials] #rack{background:var(--plate) 0 0/100% 100% no-repeat,#111 !important;border-color:transparent !important;box-shadow:0 1px 1px #0007,0 10px 22px -10px #000a !important}
+:root[data-materials] #rack::before,:root[data-materials] #rack::after{display:none !important}
+:root[data-materials] #rack>button.selected{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 8px 12px -3px #000b,0 0 0 2px var(--selection-edge,#c9a86a) !important}
+:root[data-materials] #dragGhost{box-shadow:0 2px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 14px 22px -6px #000c,0 4px 8px #0006 !important}
+/* Rack tiles stay proportional to board squares (about 1.6x) but never below a 46 px touch target. */
+#rack.rack{container-type:inline-size}
+#game #rack>button{justify-self:center;width:100%;max-width:max(46px,10.2cqi)}
+/* Lift while dragging and settle on drop. */
+#dragGhost{transition:box-shadow .12s ease}
+#board>.tile.settling{animation:tileSettle .22s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes tileSettle{from{transform:scale(1.12) translateY(-3px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#board>.tile.settling{animation:none}}
+#board>button.dropHover:not(.tile){outline:2px solid var(--target-edge,#e2c896);outline-offset:-2px}
+/* ===== Second-generation themes (data-material-v2) ============================
+   Labels and letters are carved into the bake in the same ink as the live text,
+   which stays in place for assistive technology with a transparent fill. The rack is drawn from the front:
+   ::before is the whole rack, ::after repeats its lower ledge above the tiles. */
+:root[data-board=ocean] .frame{--pad:clamp(9px,2.9vmin,28px);--space:clamp(1px,.2vmin,2px)}
+:root[data-material-v2][data-materials] #board>button:not(.tile):nth-child(n){-webkit-text-fill-color:transparent !important;text-shadow:none !important}
+:root[data-board=ocean][data-focus-play=true] #game[data-focus-eligible=true] .frame{--pad:clamp(7px,2.3vmin,22px)}
+:root[data-material-v2][data-materials] #board>.tile:nth-child(n),:root[data-material-v2][data-materials] #rack>button:nth-child(n),:root[data-material-v2][data-materials] #dragGhost{background:var(--tile-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;border-radius:10% !important}
+:root[data-material-v2] #board>.tile sub,:root[data-material-v2] #rack>button sub,:root[data-material-v2] #dragGhost sub{-webkit-text-fill-color:transparent !important}
+:root[data-material-v2] :is(#board>.tile,#rack>button,#dragGhost).unassignedBlank::before{border-color:var(--tile-ink) !important;opacity:.45}
+:root[data-material-v2] #rack{padding-inline:max(13px,3.4%) !important;background:none !important;box-shadow:none !important;position:relative;isolation:isolate}
+:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 1px #0008) drop-shadow(0 10px 12px #0007);pointer-events:none}
+:root[data-material-v2] #rack::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:auto;bottom:0;height:var(--ledge,20%);z-index:3;border:0;border-radius:0;background:var(--plate) 0 100%/100% auto no-repeat;pointer-events:none}
+/* Tile states differ in form as well as colour: a draft tile is lifted with a full ring, the last move carries a bar along its foot. */
+:root[data-material-v2] #board>.tile.draft{box-shadow:0 1px 0 var(--tile-edge-mat),0 6px 10px -1px #000c,0 0 0 2px var(--draft-ring,#fff6d8),0 0 0 3.5px #0009 !important}
+:root[data-material-v2] #board>.tile.recent{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,inset 0 -3px 0 var(--recent-bar,#d08a2c) !important}
+@media(forced-colors:active){:root[data-material-v2] :is(#board>button,#rack>button,#dragGhost),:root[data-material-v2] :is(#board,#rack) sub{-webkit-text-fill-color:CanvasText !important}}

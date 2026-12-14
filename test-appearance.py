@@ -189,8 +189,16 @@ with sync_playwright() as p:
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != ""
             assert all(v.isdigit() for v in page.locator("#rack sub, #board sub").all_text_contents())
             actual_geometry=geometry()
-            assert actual_geometry[-3:]==initial_geometry[-3:], (theme,actual_geometry,initial_geometry)
-            assert all(abs(a-b)<1 for a,b in zip(actual_geometry[:12],initial_geometry[:12])), (theme,actual_geometry,initial_geometry)
+            if theme=="ocean" and materials_on():
+                # Mesoamerican Jade has a wider carved frame and rack end posts by design: the outer
+                # board and rack keep their size, and squares and rack tiles may give up at most 5%.
+                assert actual_geometry[-1]==initial_geometry[-1], (theme,actual_geometry,initial_geometry)
+                assert all(abs(actual_geometry[i]-initial_geometry[i])<1 for i in (0,1,6)), (theme,actual_geometry,initial_geometry)
+                assert all(initial_geometry[i]*.95<=actual_geometry[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), (theme,actual_geometry,initial_geometry)
+                assert abs(actual_geometry[7]-initial_geometry[7])<4, (theme,actual_geometry,initial_geometry)
+            else:
+                assert actual_geometry[-3:]==initial_geometry[-3:], (theme,actual_geometry,initial_geometry)
+                assert all(abs(a-b)<1 for a,b in zip(actual_geometry[:12],initial_geometry[:12])), (theme,actual_geometry,initial_geometry)
             image=page.locator("#board").screenshot()
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
@@ -232,7 +240,7 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.dataset.board")=="glass"
         page.locator("#themePreview").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
-        assert page.locator("#theme-ocean").inner_text().strip()=="Jade"
+        assert page.locator("#theme-ocean").inner_text().strip()=="Mesoamerican Jade"
         page.locator("#theme-ocean").click()
         assert page.locator("#boardTheme").input_value()=="ocean"
         page.locator("#preferences button[aria-label='Close settings']").click()
