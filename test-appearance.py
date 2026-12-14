@@ -84,6 +84,38 @@ with sync_playwright() as p:
         assert page.locator("#focusLobby svg").count()==1
         assert page.locator("#focusToggle").get_attribute("aria-label")=="Expand board"
         assert page.locator("#rack").evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').top)>0")
+        # Exercise real swap tiles at tablet and phone widths, including Q/Z and blanks.
+        def check_swap():
+            page.locator("#swap").wait_for(state="visible",timeout=30000)
+            page.evaluate("""() => {
+                const original=state.rack.slice();
+                state.rack.splice(0,7,'Q','Z','A','?','M','I','W');
+                try { document.querySelector('#swap').click(); }
+                finally { state.rack.splice(0,state.rack.length,...original); }
+            }""")
+            page.locator("#exchange").wait_for(state="visible")
+            assert page.locator("#choices button").count()==7
+            def separation():
+                return page.locator("#choices button").evaluate_all("""(bs)=>bs.map(b=>{
+                    const r=document.createRange();r.selectNode(b.firstChild);
+                    const letter=r.getBoundingClientRect(),score=b.querySelector('sub').getBoundingClientRect(),tile=b.getBoundingClientRect();
+                    return {letter:letter.bottom,score:score.top,scoreBottom:score.bottom,tileBottom:tile.bottom,scoreLeft:score.left,scoreRight:score.right,tileLeft:tile.left,tileRight:tile.right}
+                })""")
+            for d in separation():
+                assert d["score"]>=d["letter"]-1 and d["scoreBottom"]<=d["tileBottom"]+1, d
+                assert d["scoreLeft"]>=d["tileLeft"]-1 and d["scoreRight"]<=d["tileRight"]+1, d
+            q=page.locator("#choices button").first
+            assert "ten" in q.get_attribute("class")
+            q.click()
+            assert "ten" in q.get_attribute("class") and "selected" in q.get_attribute("class")
+            for d in separation():
+                assert d["score"]>=d["letter"]-1, d
+            page.locator("#exchange").screenshot(path=str(out/(engine.name+"-swap-"+str(page.viewport_size["width"])+".png")))
+            page.locator("#exchange button").filter(has_text="Cancel").click()
+        check_swap()
+        page.set_viewport_size({"width":390,"height":844})
+        check_swap()
+        page.set_viewport_size({"width":1024,"height":1366})
         # Check the exact dimensions of the action row and rack, not a visual approximation.
         def check_actions():
             page.locator("#rack").wait_for(state="visible",timeout=30000)
