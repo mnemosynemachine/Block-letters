@@ -26,11 +26,14 @@ with sync_playwright() as p:
         page.reload()
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'light'")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
-        assert page.locator(".heroArt svg").is_visible()
-        assert page.locator(".heroIntro h2").inner_text()=="Tile & Error"
+        assert page.locator(".landingBrand img").is_visible()
+        assert page.locator(".hero").count()==0
+        assert page.locator(".landingWordmark").inner_text()=="Tile & Error"
+        assert page.locator("#authButton").is_visible() and page.locator("#guestSolo").is_visible()
         page.screenshot(path=str(out/(engine.name+"-landing-tablet.png")))
         page.set_viewport_size({"width":390,"height":844})
-        assert page.locator(".heroArt svg").is_visible()
+        assert page.locator(".landingBrand img").is_visible()
+        assert page.locator(".hero").count()==0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-landing-phone.png")))
         page.set_viewport_size({"width":1024,"height":1366})
@@ -187,6 +190,7 @@ with sync_playwright() as p:
         assert page.locator("#board").bounding_box()["width"]>original_board, (original_board,page.locator("#board").bounding_box())
         assert page.locator(".legend").count()==0
         check_actions()
+        assert abs(page.locator("#board").bounding_box()["width"]-page.locator("#rack").bounding_box()["width"])<1
         page.screenshot(path=str(out/(engine.name+"-focus-tablet.png")))
         page.set_viewport_size({"width":390,"height":844})
         check_actions()

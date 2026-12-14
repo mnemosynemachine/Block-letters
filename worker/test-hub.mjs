@@ -12,6 +12,28 @@ try{
  let response=await service.hub.fetch(new Request(base+'/healthz',{headers:{Origin:origin}}));assert.equal(response.status,200);assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);assert.equal(response.headers.get('Cache-Control'),'no-store');response=await service.hub.fetch(new Request(base+'/accounts.py'));assert.equal(response.status,404);
  const users=[];for(const name of ['PlayerA','PlayerB','PlayerC','PlayerD','Outsider'])users.push(await signup(name));await call({action:'signup',name:'playera',password:pw},'',400);await call({action:'login',name:'PlayerA',password:'Incorrect passphrase!'},'',400);
  const extraSession=(await call({action:'login',name:'PlayerA',password:pw})).session;await call({action:'logout'},extraSession);await call({action:'profile'},extraSession,401);
+ const A=users[0].session,B=users[1].session,C=users[2].session;
+ await call({action:'directory'},'',401);
+ assert.deepEqual((await call({action:'directory'},A)).rows.map(x=>x.name),['Outsider','PlayerB','PlayerC','PlayerD']);
+ await call({action:'friend_request',name:'PlayerA'},A,400);
+ await call({action:'friend_request',name:'PlayerB'},A);
+ await call({action:'friend_request',name:'PlayerB'},A,400);
+ assert.equal((await call({action:'profile'},B)).notifications,1);
+ await call({action:'friend_reply',name:'PlayerB',accept:true},A,400);
+ await call({action:'friend_reply',name:'PlayerA',accept:true},B);
+ assert.deepEqual((await call({action:'directory'},A)).rows[0],{name:'PlayerB',relation:'friend'});
+ assert.equal((await call({action:'profile'},B)).notifications,0);
+ assert.equal((await call({action:'player_profile',name:'PlayerA'},B)).relation,'friend');
+ assert.equal((await call({action:'player_profile'},A)).ratedGames,0);
+ await call({action:'friend_request',name:'PlayerC'},A);await call({action:'friend_reply',name:'PlayerA',accept:false},C);
+ assert.equal((await call({action:'social'},A)).requests.length,0);
+ const inviteRoom=await call({action:'create',size:2,speed:'casual'},A);
+ await call({action:'invite_send',name:'PlayerC',code:inviteRoom.code},A,400);
+ await call({action:'invite_send',name:'PlayerB',code:inviteRoom.code},A);
+ assert.equal((await call({action:'profile'},B)).notifications,1);
+ await call({action:'invite_reply',code:inviteRoom.code,accept:true},C,400);
+ const joined=await call({action:'invite_reply',code:inviteRoom.code,accept:true},B);
+ assert.equal(joined.game.players.length,2);assert.equal(joined.notifications,0);
  const a=await call({action:'create',size:4,speed:'tournament'},users[0].session);for(let i=1;i<4;i++)await call({action:'join',code:a.code},users[i].session);await call({action:'join',code:a.code},users[4].session,400);await call({action:'state',code:a.code,token:a.token},users[4].session,400);
  const states=[];for(let i=0;i<4;i++)states.push(await call({action:'state',code:a.code},users[i].session));assert(states.every(s=>s.rack.length===7&&s.bag===72));let s=states[0];assert(s.players.every(p=>p.length===2));assert(!('gameid' in s));assert(!('uid' in s));assert(!('oldRack' in s));
  const seat=s.turn,token=users[seat].session;const player=states[seat],letters=player.rack.map(c=>c==='?'?'a':c);await call({action:'play',code:a.code,rev:s.rev,move:[[0,letters[0]]]},token,400);
@@ -25,7 +47,7 @@ try{
  service.close();service=makeHub(path);s=await call({action:'state',code:a.code},token);assert.equal(s.review.id,reviewId);assert.equal(s.rack.length,5);for(let i=1;i<=3;i++)await call({action:'accept',code:a.code,rev:s.rev,reviewId},users[(seat+i)%4].session);s=await call({action:'state',code:a.code},token);assert.equal(s.rack.length,7);assert.equal(s.review,null);
  // Concurrent identical revision requests cannot both commit.
  const curr=users[s.turn].session,body={action:'pass',code:a.code,rev:s.rev};const r=await Promise.all([service.hub.fetch(new Request(base+'/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+curr},body:JSON.stringify(body)})),service.hub.fetch(new Request(base+'/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+curr},body:JSON.stringify(body)}))]);assert.deepEqual(r.map(x=>x.status).sort(),[200,400]);
- s=await call({action:'state',code:a.code},token);for(let i=0;i<5;i++)s=await call({action:'pass',code:a.code,rev:s.rev},users[s.turn].session);assert(s.over);const ranks=(await call({action:'standings'},token)).rows;assert.equal(ranks.length,4);assert(ranks.every(r=>r[2]===1));
+ s=await call({action:'state',code:a.code},token);for(let i=0;i<5;i++)s=await call({action:'pass',code:a.code,rev:s.rev},users[s.turn].session);assert(s.over);const ranks=(await call({action:'standings'},token)).rows;assert.equal(ranks.length,4);assert(ranks.every(r=>r[2]===1));assert.equal((await call({action:'player_profile'},A)).ratedGames,1);assert.equal(service.db.prepare('SELECT COUNT(*) n FROM ratings').get().n,4);
  // Verify persisted leaderboard is idempotent and excludes unranked games.
  service.close();service=makeHub(path);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);let c=await call({action:'create',size:2,speed:'casual'},users[0].session);await call({action:'join',code:c.code},users[1].session);c=await call({action:'state',code:c.code},users[0].session);for(let i=0;i<4;i++)c=await call({action:'pass',code:c.code,rev:c.rev},users[c.turn].session);assert(c.over);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);
  // Solo leaderboards are independent, authenticated, bounded and idempotent personal bests.
@@ -60,6 +82,9 @@ try{
  assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows.length,10);
  assert.equal(service.hub.soloStandings({difficulty:'hard'}).rows.length,10);assert.equal(service.hub.soloStandings({difficulty:'computer'}).rows.length,10);
  assert.equal(service.hub.standings(1).rows.length,10);
+ assert.equal(service.hub.directory({q:'Fixture'},1).rows.length,12);
+ for(let i=0;i<35;i++)db.prepare('INSERT INTO users(id,name,salt,verifier) VALUES(?,?,?,?)').run(200+i,'Directory'+String(i).padStart(2,'0'),'fixture','fixture');
+ const page1=service.hub.directory({q:'Directory'},1),page2=service.hub.directory({q:'Directory',after:page1.next},1);assert.equal(page1.rows.length,30);assert.equal(page2.rows.length,5);assert.equal(page2.next,null);assert.equal(new Set([...page1.rows,...page2.rows].map(x=>x.name)).size,35);
  assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows[0][2],611);
  console.log('All three leaderboard categories enforce the top-ten limit.');
  console.log('HTTP/SQLite: origin, body bounds, auth, room/rack isolation, WebSocket subscription, rollback, concurrency, persistence, ranking, and scheduled review passed.');

@@ -16,6 +16,7 @@ console.log('Actual Worker: v4.3 frontend, installable app assets and complete v
 const salt=randomBytes(4).toString('hex'),password='Runtime-test-'+randomBytes(14).toString('hex');
 const a=await call({action:'signup',name:'Alpha'+salt,password}),b=await call({action:'signup',name:'Beta'+salt,password});
 const login=await call({action:'login',name:a.name,password});await call({action:'logout'},login.session);await call({action:'profile'},login.session,401);
+await call({action:'friend_request',name:b.name},a.session);assert.equal((await call({action:'profile'},b.session)).notifications,1);await call({action:'friend_reply',name:a.name,accept:true},b.session);assert.equal((await call({action:'directory'},a.session)).rows[0].relation,'friend');
 let s=await call({action:'create',speed:'tournament',size:2},a.session);await call({action:'join',code:s.code},b.session);s=await call({action:'state',code:s.code},a.session);
 const users=[a,b],active=users[s.turn],other=users[1-s.turn],room=s.code;
 // A minimal RFC6455 test client using the real HTTP Upgrade and Origin header.
