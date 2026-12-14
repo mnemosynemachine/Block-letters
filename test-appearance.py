@@ -290,6 +290,17 @@ with sync_playwright() as p:
         board=page.locator("#board").bounding_box()
         sidebar=page.locator("#scoreHistory").bounding_box()
         assert board["x"]+board["width"]<=sidebar["x"]+1
+        assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
+        assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
+        for w,h in [(1024,1366),(1366,1024)]:
+            page.set_viewport_size({"width":w,"height":h})
+            board=page.locator("#board").bounding_box()
+            sidebar=page.locator("#scoreHistory").bounding_box()
+            expand=page.locator("#focusToggle").bounding_box()
+            assert abs(board["y"]-sidebar["y"])<=1, (board,sidebar)
+            assert abs(board["y"]+board["height"]-sidebar["y"]-sidebar["height"])<=1, (board,sidebar)
+            assert expand["y"]+expand["height"]<=board["y"]+1, (expand,board)
+        page.set_viewport_size({"width":844,"height":390})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=str(out/(engine.name+"-normal-landscape-phone.png")))
         page.set_viewport_size({"width":1024,"height":1366})
