@@ -1,6 +1,6 @@
 name: Jade review captures
 # Branch-only review screenshots for the Mesoamerican Jade iteration.
-# "after" is the pushed commit; "before" is the commit in tools/jade-baseline.txt.
+# "after" is the pushed commit; "before" is the earlier Jade pass, d173339.
 on:
   push:
     branches: [claude/board-redesign]
@@ -9,6 +9,7 @@ permissions:
 jobs:
   capture:
     strategy:
+      fail-fast: false
       matrix:
         side: [after, before]
     runs-on: ubuntu-24.04
@@ -24,7 +25,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           cp tools/capture-jade.py /tmp/capture-jade.py
           if [ "${{ matrix.side }}" = before ]; then
-            base=$(cat tools/jade-baseline.txt)
+            base=d17333915dee11deabb1a469e9ad2368faf4822f167e0df3796afe9f22267061
             git -c protocol.version=2 fetch --no-tags --depth=1 origin "$base"
             git checkout --detach FETCH_HEAD
           fi
