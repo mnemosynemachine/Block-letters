@@ -62,6 +62,7 @@ async function play(c,n=3){
 {
  const storage=new Map(),c=client(storage)
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'auto')
+ assert.equal(c.get('boardTheme').value,'classic')
  c.get('appearanceChoice').value='dark';c.get('boardTheme').value='classic';c.get('appearanceChoice').onchange()
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'dark')
  const reload=client(storage);assert.equal(reload.get('boardTheme').value,'classic');assert.equal(reload.get('appearanceChoice').value,'dark')
