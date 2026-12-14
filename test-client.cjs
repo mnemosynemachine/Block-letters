@@ -202,4 +202,27 @@ await y.get('play').onclick()
 assert.equal(y.state().review.words[0],'ATS')
 assert.equal(y.state().turn,(next+2)%4)
 console.log('Private shared-device challenge, draft preservation and off-turn forfeiture passed')
+
+{
+ const c=client();c.get('guestSolo').onclick();assert(c.get('auth').hidden);assert(!c.get('soloOptions').hidden)
+ c.get('difficulty').value='hard';c.get('format').value='casual'
+ c.run("houseWords=new Set(['AT','ATE','TEA','EAT','CAT','CATS','SCAT','QAT','QI']);startLocal();clearTimeout(botTimer);botTimer=null")
+ assert(c.state().solo);assert.equal(c.state().difficulty,'hard');assert.equal(c.state().me,0);assert(c.get('cover').hidden)
+ c.run("state.turn=1;state.rack=table.racks[1];state.rack.splice(0,7,...'CATSE??');clearDraft();render();clearTimeout(botTimer);botTimer=null")
+ assert(c.get('rack').hidden);assert.equal(c.get('rack').children.length,0)
+ for(const d of ['easy','medium','hard']){
+  const m=c.run("findBotMove(state,state.rack,table.lex,'"+d+"')")
+  assert(m&&m.move.some(([i])=>i===112));assert(m.words.split(' + ').every(w=>c.run("table.lex.has("+JSON.stringify(w)+")")))
+ }
+ c.run("botAct(state);clearTimeout(botTimer);botTimer=null")
+ assert(c.state().review&&c.state().review.actor===1);assert.equal(c.state().turn,0)
+ await c.get('accept').onclick();assert(!c.state().review);assert.equal(c.state().turn,0)
+ c.run("state.board.fill('');state.rack.splice(0,7,...'ZZABCDE');clearDraft();render()")
+ await c.send('play',{move:[[112,'Z'],[113,'Z']]})
+ c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
+ assert(!c.state().review);assert(!c.state().board[112]);assert(c.state().log.some(x=>x.includes('Challenge upheld')))
+ c.get('back').onclick()
+ assert(!c.state());c.get('guestExit').onclick();assert(!c.get('auth').hidden)
+ console.log('Guest solo, difficulty search, hidden computer rack and automatic challenge passed')
+}
 })()
