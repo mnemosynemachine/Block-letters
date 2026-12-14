@@ -286,12 +286,9 @@ def act(g,data,me):
             r['eligible'].remove(me)
             resolve(g,True)
         else:
-            ids=data.get('words')
-            check(isinstance(ids,list) and ids and all(type(i)==int and 0<=i<len(r['words']) for i in ids)
-                  and len(set(ids))==len(ids),'Select the words to check.')
             r['eligible'].remove(me)
             r['challenger']=me
-            r['chosen']=[r['words'][i] for i in ids]
+            r['chosen']=r['words'].copy()
             g['log'].insert(0,p['name']+' · Challenges '+' + '.join(r['chosen']))
             lex=house if g['dictionary']=='BL' else lexicons.get('NWL')
             if lex is None:
