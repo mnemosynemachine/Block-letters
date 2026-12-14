@@ -63,6 +63,10 @@ with sync_playwright() as p:
         assert page.locator("#rules").is_visible()
         page.mouse.click(2,2)
         assert not page.locator("#rules").is_visible()
+        page.locator("#appearance").click()
+        assert page.locator("#preferences").is_visible()
+        page.mouse.click(2,2)
+        assert not page.locator("#preferences").is_visible()
         page.locator("#guestSolo").click()
         assert page.locator(".entryBrand svg.brandSecondary[data-brand=editorial]").is_visible()
         assert page.locator("#difficulty").is_visible()
@@ -205,6 +209,7 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.dataset.board")=="glass"
         page.locator("#themePreview").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
+        assert page.locator("#theme-ocean").inner_text().strip()=="Jade"
         page.locator("#theme-ocean").click()
         assert page.locator("#boardTheme").input_value()=="ocean"
         page.locator("#preferences button[aria-label='Close settings']").click()

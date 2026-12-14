@@ -32,6 +32,18 @@ async function play(c,n=3){
 }
 (async()=>{
 {
+ const c=client()
+ for(const id of ['rules','preferences','leaders','personalStats','exchange','playerDirectory','wild','confirmDialog']){
+  const d=c.get(id);d.getBoundingClientRect=()=>({left:10,top:10,right:110,bottom:110});d.showModal()
+  const inside={target:d,clientX:50,clientY:50},outside={target:d,clientX:0,clientY:0}
+  d.onpointerdown(inside);d.onclick(inside);assert(d.open,id+' closed inside')
+  d.onpointerdown(inside);d.onclick(outside);assert(d.open,id+' closed after inside drag')
+  d.onpointerdown(outside);d.onclick(outside);assert(!d.open,id+' did not dismiss')
+ }
+ assert.equal(c.run("themeNames.ocean"),'Jade')
+ console.log('All modal backdrops dismiss safely; Jade preserves existing theme key.')
+}
+{
  const c=client(new Map(),'https://tile-and-error.mnemosynemachine.workers.dev/?utm_source=chatgpt.com&room=ABCD12#rules')
  assert.equal(c.run('location.href'),'https://tile-and-error.mnemosynemachine.workers.dev/?room=ABCD12#rules')
  assert.equal(c.run('incomingRoom'),'ABCD12')
