@@ -1,16 +1,16 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert')
 function client(storage=new Map()){
  const nodes={}
- function element(){return {children:[],value:'',append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){},showModal(){this.open=true},close(){this.open=false}}}
+ function element(){return {children:[],value:'',style:{},attrs:{},append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},closest(){return this},showModal(){this.open=true},close(){this.open=false}}}
  const get=id=>nodes[id]??=element()
  const html=fs.readFileSync('docs/index.html','utf8')
  get('tileData').textContent=html.split('type="application/json">')[1].split('</script>')[0]
  get('boardData').textContent=html.split('id="boardData" type="application/json">')[1].split('</script>')[0]
  get("dictionary").value="NWL"
- const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{createElement:element,getElementById:get},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
+ const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{hostname:'localhost'},crypto:require('crypto').webcrypto,document:{documentElement:element(),createElement:element,getElementById:get,elementFromPoint:()=>nodes.dropTarget},fetch:(path,opt)=>fetch(new URL(path,'http://127.0.0.1:8765/'),opt),setInterval(){},setTimeout,clearTimeout,AbortSignal,confirm:()=>true})
  vm.runInContext(fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0],ctx)
  ctx.testVocabulary=fs.readFileSync('docs/bot-vocabulary.txt','utf8');vm.runInContext('botRank=parseBotVocabulary(testVocabulary)',ctx)
- return {run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
+ return {drop:i=>{nodes.dropTarget=get('board').children[i]},run:src=>vm.runInContext(src,ctx),bag:()=>vm.runInContext('table.bag.concat(...table.racks).sort().join("")',ctx),get,send:ctx.send,state:()=>vm.runInContext('state',ctx)}
 }
 async function play(c,n=3){
  assert.equal(c.get("rack").children.length,7)
@@ -58,6 +58,26 @@ async function play(c,n=3){
  assert(b.run("!botExchange([... 'QQAZT??']).includes('?')&&botExchange([... 'QQAZT??']).length>0"))
  assert(b.run("rackLeaveValue(['A','E','S','T','?'])>rackLeaveValue(['Q','Q','Z','J','V'])"))
  console.log('Solo save recovery, privacy, corruption rejection and better rack management passed.')
+}
+{
+ const storage=new Map(),c=client(storage)
+ assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'auto')
+ c.get('appearanceChoice').value='dark';c.get('boardTheme').value='classic';c.get('appearanceChoice').onchange()
+ assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'dark')
+ const reload=client(storage);assert.equal(reload.get('boardTheme').value,'classic');assert.equal(reload.get('appearanceChoice').value,'dark')
+ c.get('guestSolo').onclick();c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
+ c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
+ const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
+ c.drop(112);b.onpointerdown(ev);b.onpointermove({...ev,clientX:50});b.onpointerup({...ev,clientX:50})
+ assert.equal(c.run('draft().length'),1);assert.equal(c.run('draft()[0][0]'),112)
+ c.get('rack').children[1].onclick();c.get('board').children[113].onclick()
+ await c.get('play').onclick();c.run("clearTimeout(botTimer);botTimer=null;botAct(state);clearTimeout(botTimer);botTimer=null")
+ assert.equal(c.state().stats[0].bestWord,'AT');assert.equal(c.state().stats[0].bestWordPoints,4)
+ await c.get('resign').onclick();assert(c.state().over);assert.equal(c.state().forfeit,0);assert(!c.get('postGame').hidden)
+ assert.equal(c.run("readStats().medium.losses"),1);c.run('render()');assert.equal(c.run("readStats().medium.losses"),1)
+ const id=c.state().localId;await c.get('rematch').onclick();assert(!c.state().over);assert.notEqual(c.state().localId,id);assert.equal(c.state().difficulty,'medium')
+ c.run("clearTimeout(botTimer);botTimer=null");c.get('back').onclick();c.get('guestExit').onclick()
+ console.log('Appearance persistence, pointer placement, confirmed word statistics, resignation, personal totals and rematch passed')
 }
 for(let size of [2,3,4]){
  const group=Array.from({length:size},client),a=group[0]
@@ -312,7 +332,7 @@ console.log('Private shared-device challenge, draft preservation and off-turn fo
  await c.get('soloPost').onclick();assert.equal(c.run('posted'),1)
  await c.get('soloView').onclick();assert.equal(c.get('rankCategory').value,'medium');assert(!c.get('soloRanks').hidden);assert.equal(c.get('soloRankRows').children.length,1)
  c.run("state.difficulty='easy';render()");assert(c.get('soloScoreBox').hidden)
- c.run("state.difficulty='computer';render()");assert(c.get('soloScoreBox').hidden)
+ c.run("state.difficulty='computer';render()");assert(!c.get('soloScoreBox').hidden)
  c.run("state.difficulty='hard';state.forfeit=0;render()");assert(c.get('soloScoreBox').hidden)
  console.log('Solo score UI: submission, duplicate prevention, category and eligibility passed')
 }
