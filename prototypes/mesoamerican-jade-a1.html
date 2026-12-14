@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tile & Error — Mesoamerican Jade Prototype A1</title>
+<style>
+  :root {
+    --jade-base: #D0E8D8;
+    --jade-mid: #B9DCC7;
+    --jade-deep: #A5CEB7;
+    --jade-accent: #83BCA5;
+    --ivory: #F5F0E6;
+    --shadow: rgba(40, 60, 50, 0.25);
+  }
+  body {
+    margin: 0;
+    background: #1a1a1a;
+    color: #eee;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 { font-weight: 300; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .subtitle { opacity: 0.7; margin-bottom: 24px; font-size: 14px; }
+  .studio {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .board-container {
+    position: relative;
+    width: min(90vw, 640px);
+    aspect-ratio: 1;
+    background: linear-gradient(145deg, #2a3a30, #1a2a22);
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .frame {
+    position: absolute;
+    inset: 8px;
+    border-radius: 8px;
+    background:
+      linear-gradient(135deg, var(--jade-mid) 0%, var(--jade-base) 40%, var(--jade-deep) 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255,255,255,0.3),
+      inset 0 -2px 6px rgba(0,0,0,0.2),
+      0 4px 12px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+  .frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect fill='%23B9DCC7' width='120' height='120'/><path d='M10 10h30v10h-10v10h-10V20h-10z M70 10h30v10h-10v10h-10V20h-10z M10 70h30v10h-10v10h-10V80h-10z M70 70h30v10h-10v10h-10V80h-10z' fill='%23A5CEB7' opacity='0.6'/></svg>");
+    background-size: 80px;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+  }
+  .grid {
+    position: absolute;
+    inset: 36px;
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    grid-template-rows: repeat(15, 1fr);
+    gap: 2px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 4px;
+  }
+  .cell {
+    background: linear-gradient(160deg, var(--jade-base), var(--jade-mid));
+    border-radius: 2px;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), inset 0 -1px 2px rgba(0,0,0,0.15);
+    position: relative;
+  }
+  .cell.bonus { background: linear-gradient(160deg, #C8E0D4, #A8D0BC); }
+  .cell.bonus::after {
+    content: attr(data-bonus);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 600;
+    color: #2a4a3a;
+    letter-spacing: 0.5px;
+  }
+  .tile {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(145deg, #F8F4EC, #E8E0D4);
+    border-radius: 4px;
+    box-shadow:
+      0 2px 4px rgba(0,0,0,0.3),
+      inset 0 1px 0 rgba(255,255,255,0.6),
+      inset 0 -1px 2px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Times New Roman', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: #3a3a3a;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s ease;
+    z-index: 10;
+  }
+  .tile:active { cursor: grabbing; transform: scale(1.05); }
+  .tile .points {
+    position: absolute;
+    bottom: 2px;
+    right: 3px;
+    font-size: 7px;
+    opacity: 0.7;
+  }
+  .rack {
+    margin-top: 24px;
+    width: min(90vw, 640px);
+    height: 72px;
+    background: linear-gradient(180deg, var(--jade-deep), #6a9a88);
+    border-radius: 6px 6px 12px 12px;
+    position: relative;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.2);
+  }
+  .rack-ledge {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 18px;
+    background: linear-gradient(180deg, #5a8a78, #4a7a68);
+    border-radius: 0 0 8px 8px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+  }
+  .rack-back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 54px;
+    background: linear-gradient(180deg, var(--jade-mid), var(--jade-deep));
+    border-radius: 6px 6px 0 0;
+    box-shadow: inset 0 -2px 4px rgba(0,0,0,0.15);
+  }
+  .rack-ends {
+    position: absolute;
+    top: 8px;
+    width: 28px;
+    height: 48px;
+    background: linear-gradient(90deg, #7aaa98, #5a8a78);
+    border-radius: 4px;
+  }
+  .rack-ends.left { left: -6px; transform: perspective(40px) rotateY(15deg); }
+  .rack-ends.right { right: -6px; transform: perspective(40px) rotateY(-15deg); }
+  .controls {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    background: #333;
+    color: #eee;
+    border: 1px solid #555;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover { background: #444; }
+  .notes {
+    max-width: 640px;
+    margin-top: 32px;
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0.8;
+  }
+</style>
+</head>
+<body>
+  <h1>MESOAMERICAN JADE — A1</h1>
+  <div class="subtitle">Pale luminous seafoam jadeite · sculptural geometric carving · carved stone rack</div>
+
+  <div class="studio">
+    <div>
+      <div class="board-container">
+        <div class="frame"></div>
+        <div class="grid" id="grid"></div>
+      </div>
+      <div class="rack">
+        <div class="rack-back"></div>
+        <div class="rack-ends left"></div>
+        <div class="rack-ends right"></div>
+        <div class="rack-ledge"></div>
+        <div id="rack-tiles" style="position:absolute;inset:8px 12px 20px 12px;display:flex;gap:6px;align-items:flex-end;justify-content:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="scatterTiles()">Place Sample Tiles</button>
+    <button onclick="clearTiles()">Clear</button>
+    <button onclick="toggleView()">Toggle Close-up</button>
+  </div>
+
+  <div class="notes">
+    <strong>Prototype A1 — Restrained pale seafoam jade with sculptural geometric carving.</strong><br>
+    Physical construction: thick jade frame with subtle geometric relief pattern (SVG mosaic overlay), flush-inlaid playing surface with soft dimensional boundaries, carved stone rack with proper supporting ledge, raised backrest, and sculptural ends.<br>
+    Material: milky celadon / luminous seafoam jadeite with soft internal clouding, polished edges, and restrained subsurface character. Ivory porcelain tiles with engraved-style lettering.<br>
+    This is a self-contained interactive preview. Tiles are draggable. Geometry and lighting are CSS-based with generated material references. Full WebGL/PBR integration and additional variants (A2 mosaic, A3 monumental) follow.
+  </div>
+
+<script>
+const BONUS = {
+  '0,0':'TW','0,7':'TW','0,14':'TW',
+  '7,0':'TW','7,14':'TW',
+  '14,0':'TW','14,7':'TW','14,14':'TW',
+  '1,1':'DL','1,5':'DL','1,9':'DL','1,13':'DL',
+  '5,1':'DL','5,5':'DL','5,9':'DL','5,13':'DL',
+  '9,1':'DL','9,5':'DL','9,9':'DL','9,13':'DL',
+  '13,1':'DL','13,5':'DL','13,9':'DL','13,13':'DL',
+  '2,2':'TL','2,6':'TL','2,8':'TL','2,12':'TL',
+  '6,2':'TL','6,6':'TL','6,8':'TL','6,12':'TL',
+  '8,2':'TL','8,6':'TL','8,8':'TL','8,12':'TL',
+  '12,2':'TL','12,6':'TL','12,8':'TL','12,12':'TL',
+  '3,3':'DW','3,11':'DW',
+  '11,3':'DW','11,11':'DW',
+  '7,7':'★'
+};
+
+const grid = document.getElementById('grid');
+const rackTiles = document.getElementById('rack-tiles');
+
+function buildGrid() {
+  grid.innerHTML = '';
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const key = `${r},${c}`;
+      if (BONUS[key]) {
+        cell.classList.add('bonus');
+        cell.dataset.bonus = BONUS[key];
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function makeTile(letter, points) {
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  tile.innerHTML = `${letter}<span class="points">${points}</span>`;
+  tile.draggable = true;
+  tile.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/plain', 'tile');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  return tile;
+}
+
+function scatterTiles() {
+  clearTiles();
+  const sample = [['A',1],['E',1],['I',1],['O',1],['U',1],['R',1],['S',1],['T',1],['L',1],['N',1]];
+  sample.forEach(([l,p], i) => {
+    const tile = makeTile(l, p);
+    if (i < 7) {
+      rackTiles.appendChild(tile);
+    } else {
+      const cells = grid.children;
+      const idx = 7*15 + 3 + (i-7);
+      if (cells[idx]) {
+        tile.style.position = 'absolute';
+        tile.style.left = '50%';
+        tile.style.top = '50%';
+        tile.style.transform = 'translate(-50%,-50%)';
+        cells[idx].appendChild(tile);
+      }
+    }
+  });
+}
+
+function clearTiles() {
+  rackTiles.innerHTML = '';
+  document.querySelectorAll('.tile').forEach(t => t.remove());
+}
+
+let closeup = false;
+function toggleView() {
+  closeup = !closeup;
+  const container = document.querySelector('.board-container');
+  container.style.width = closeup ? 'min(95vw, 900px)' : 'min(90vw, 640px)';
+}
+
+buildGrid();
+scatterTiles();
+</script>
+</body>
+</html>
