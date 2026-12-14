@@ -1,0 +1,45 @@
+name: Jade review captures
+# Branch-only review screenshots for the Mesoamerican Jade iteration.
+# "after" is the pushed commit; "before" is the commit in tools/jade-baseline.txt.
+on:
+  push:
+    branches: [claude/board-redesign]
+permissions:
+  contents: read
+jobs:
+  capture:
+    strategy:
+      matrix:
+        side: [after, before]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          cp tools/capture-jade.py /tmp/capture-jade.py
+          if [ "${{ matrix.side }}" = before ]; then
+            base=$(cat tools/jade-baseline.txt)
+            git -c protocol.version=2 fetch --no-tags --depth=1 origin "$base"
+            git checkout --detach FETCH_HEAD
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Capture
+        run: |
+          python -m http.server 8766 --bind 127.0.0.1 --directory docs &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ > /dev/null && break; sleep 1; done
+          python /tmp/capture-jade.py "jade-${{ matrix.side }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jade-${{ matrix.side }}
+          path: jade-${{ matrix.side }}/
