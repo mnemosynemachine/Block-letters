@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tile &amp; Error · Rendering Lab 001 · Mesoamerican Jade</title>
+<meta name="claude:search" content="An interactive prototype of a carved jade word-game board, rendered offline as a 3D model and composited with live letter tiles. Drag ivory porcelain tiles from a sculpted jade rack onto a 15 by 15 grid with turquoise, obsidian, conch and spondylus bonus inlays. A rendering experiment for a crossword-style tile game.">
 <style>
 :root{--bg:#e9e8e3;--ink:#29332e;--muted:#68736d;--accent:#2f6f62;--engrave:#3f4944}
-@media (prefers-color-scheme:dark){:root{--bg:#1b201e;--ink:#e6ece8;--muted:#9aa7a0;--accent:#8fd0bf}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b201e;--ink:#e6ece8;--muted:#9aa7a0;--accent:#8fd0bf}}
+:root[data-theme=dark]{--bg:#1b201e;--ink:#e6ece8;--muted:#9aa7a0;--accent:#8fd0bf}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(120% 80% at 30% 0%,color-mix(in srgb,var(--bg) 70%,#fff) 0%,var(--bg) 60%)}
