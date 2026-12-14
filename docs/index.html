@@ -239,7 +239,7 @@ for(const points of [...new Set(Object.values(tileValues))].sort((a,b)=>a-b)){
  list.textContent=Object.entries(tiles).filter(([,t])=>t[1]===points).map(([c,[count]])=>(c==='?'?'Blank':c)+' ×'+count).join(' · ')
  row.append(title);row.append(list);document.getElementById('tileList').append(row)
 }
-const SERVER_URL = ""; // Set this to your multiplayer server origin on GitHub Pages.
+const SERVER_URL = location.hostname === "mnemosynemachine.github.io" ? "https://block-letters.mnemosynemachine.workers.dev" : ""; // Published frontend only; self-hosted and local tests use same origin.
 const API=SERVER_URL.replace(/\/$/,'')
 const hosted=location.hostname.endsWith('.github.io')||location.protocol==='file:'
 // A preview uses the same line and bonus rules as the online referee.
