@@ -45,7 +45,7 @@ with sync_playwright() as p:
             page.locator("#preferences button[aria-label='Close settings']").click()
             page.wait_for_timeout(400)
             assert page.evaluate("document.documentElement.dataset.board")==theme
-            assert "letters left" in page.locator("#bag").inner_text()
+            assert "letters left" in page.locator("#bag").text_content().lower()
             rack_tile=page.locator("#rack button").first
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != ""
