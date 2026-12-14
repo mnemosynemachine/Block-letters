@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import {glicko} from './hub.mjs';
+const baseRating={rating:1500,rd:350,vol:.06,games:0,updated:1,peak:1500};
+const win=glicko(baseRating,[{...baseRating,actual:1}],1),loss=glicko(baseRating,[{...baseRating,actual:0}],1),tie=glicko(baseRating,[{...baseRating,actual:.5}],1);
+assert(Math.abs(win.rating-1662.31)<.1);assert(Math.abs(loss.rating-1337.69)<.1);assert.equal(tie.rating,1500);assert(win.rd<350);
+assert(Math.abs(glicko(baseRating,Array.from({length:3},()=>({...baseRating,actual:1})),1).rating-win.rating)<1e-8);
+
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -47,7 +53,7 @@ try{
  service.close();service=makeHub(path);s=await call({action:'state',code:a.code},token);assert.equal(s.review.id,reviewId);assert.equal(s.rack.length,5);for(let i=1;i<=3;i++)await call({action:'accept',code:a.code,rev:s.rev,reviewId},users[(seat+i)%4].session);s=await call({action:'state',code:a.code},token);assert.equal(s.rack.length,7);assert.equal(s.review,null);
  // Concurrent identical revision requests cannot both commit.
  const curr=users[s.turn].session,body={action:'pass',code:a.code,rev:s.rev};const r=await Promise.all([service.hub.fetch(new Request(base+'/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+curr},body:JSON.stringify(body)})),service.hub.fetch(new Request(base+'/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+curr},body:JSON.stringify(body)}))]);assert.deepEqual(r.map(x=>x.status).sort(),[200,400]);
- s=await call({action:'state',code:a.code},token);for(let i=0;i<5;i++)s=await call({action:'pass',code:a.code,rev:s.rev},users[s.turn].session);assert(s.over);const ranks=(await call({action:'standings'},token)).rows;assert.equal(ranks.length,4);assert(ranks.every(r=>r[2]===1));assert.equal((await call({action:'player_profile'},A)).ratedGames,1);assert.equal(service.db.prepare('SELECT COUNT(*) n FROM ratings').get().n,4);
+ s=await call({action:'state',code:a.code},token);for(let i=0;i<5;i++)s=await call({action:'pass',code:a.code,rev:s.rev},users[s.turn].session);assert(s.over);const ranks=(await call({action:'standings'},token)).rows;assert.equal(ranks.length,4);assert(ranks.every(r=>r[2]===1));assert.equal((await call({action:'player_profile'},A)).ratedGames,1);assert.equal(service.db.prepare('SELECT COUNT(*) n FROM ratings_v2').get().n,4);
  // Verify persisted leaderboard is idempotent and excludes unranked games.
  service.close();service=makeHub(path);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);let c=await call({action:'create',size:2,speed:'casual'},users[0].session);await call({action:'join',code:c.code},users[1].session);c=await call({action:'state',code:c.code},users[0].session);for(let i=0;i<4;i++)c=await call({action:'pass',code:c.code,rev:c.rev},users[c.turn].session);assert(c.over);assert.deepEqual((await call({action:'standings'},token)).rows,ranks);
  // Solo leaderboards are independent, authenticated, bounded and idempotent personal bests.
@@ -78,7 +84,7 @@ try{
   db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'medium',600+i,200,'standard');
   db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'hard',500+i,200,'standard');
   db.prepare('INSERT INTO solo_bests VALUES(?,?,?,?,?)').run(id,'computer',700+i,200,'standard');
-  db.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run('fixture'+i,id,800+i,1,0)}
+  db.prepare('INSERT INTO results VALUES(?,?,?,?,?)').run('fixture'+i,id,800+i,1,0);db.prepare('INSERT INTO ratings_v2 VALUES(?,?,?,?,?,?,?)').run(id,1500+i,200,.06,1,1,1500+i)}
  assert.equal(service.hub.soloStandings({difficulty:'medium'}).rows.length,10);
  assert.equal(service.hub.soloStandings({difficulty:'hard'}).rows.length,10);assert.equal(service.hub.soloStandings({difficulty:'computer'}).rows.length,10);
  assert.equal(service.hub.standings(1).rows.length,10);
