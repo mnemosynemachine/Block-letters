@@ -39,9 +39,17 @@ with sync_playwright() as p:
         page.locator("#soloStart").click()
         page.locator("#confirmYes").click()
         page.locator("#board button").first.wait_for(timeout=30000)
+        def geometry():
+            return page.evaluate("""() => {
+                const board=document.querySelector('#board'), tile=board.querySelector('button'), rack=document.querySelector('#rack'), rt=rack.querySelector('button');
+                const b=board.getBoundingClientRect(), t=tile.getBoundingClientRect(), r=rack.getBoundingClientRect(), u=rt.getBoundingClientRect();
+                return [b.width,b.height,t.x-b.x,t.y-b.y,t.width,t.height,r.width,r.height,u.x-r.x,u.y-r.y,u.width,u.height,getComputedStyle(board).padding,getComputedStyle(board).gap,getComputedStyle(tile).borderRadius]
+            }""")
+        page.locator("#rack").wait_for(state="visible",timeout=30000)
+        initial_geometry=geometry()
         def board_style(theme):
             page.locator("#appearance").click()
-            page.locator("#boardTheme").select_option(theme)
+            page.locator("#theme-"+theme).click()
             page.locator("#preferences button[aria-label='Close settings']").click()
             page.wait_for_timeout(400)
             assert page.evaluate("document.documentElement.dataset.board")==theme
@@ -49,6 +57,10 @@ with sync_playwright() as p:
             rack_tile=page.locator("#rack button").first
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != ""
+            assert all(v.isdigit() for v in page.locator("#rack sub, #board sub").all_text_contents())
+            actual_geometry=geometry()
+            assert actual_geometry[-3:]==initial_geometry[-3:], (theme,actual_geometry,initial_geometry)
+            assert all(abs(a-b)<1 for a,b in zip(actual_geometry[:12],initial_geometry[:12])), (theme,actual_geometry,initial_geometry)
             image=page.locator("#board").screenshot()
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
@@ -58,6 +70,54 @@ with sync_playwright() as p:
         white=board_style("marble")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
+        page.locator("#appearance").click()
+        page.locator("#theme-bamboo").hover()
+        assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
+        assert page.locator("#boardTheme").input_value()=="black-marble"
+        page.locator("#themePreview").hover()
+        assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
+        page.locator("#theme-ocean").click()
+        assert page.locator("#boardTheme").input_value()=="ocean"
+        page.locator("#preferences button[aria-label='Close settings']").click()
+        assert page.evaluate("document.documentElement.dataset.board")=="ocean"
+        assert page.locator("footer .footerMeta .creditsLink").count()==1
+        assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusLobby","sound","focusToggle","focusSettings"]
+        assert page.locator("#focusLobby svg").count()==1
+        assert page.locator("#focusToggle").get_attribute("aria-label")=="Expand board"
+        assert page.locator("#rack").evaluate("(e)=>parseFloat(getComputedStyle(e,'::before').top)>0")
+        # Exercise real swap tiles at tablet and phone widths, including Q/Z and blanks.
+        def check_swap():
+            page.locator("#swap").wait_for(state="visible",timeout=30000)
+            page.evaluate("""() => {
+                const original=state.rack.slice();
+                state.rack.splice(0,7,'Q','Z','A','?','M','I','W');
+                try { document.querySelector('#swap').click(); }
+                finally { state.rack.splice(0,state.rack.length,...original); }
+            }""")
+            page.locator("#exchange").wait_for(state="visible")
+            assert page.locator("#choices button").count()==7
+            assert page.locator("#choices sub").all_text_contents()==["10","10","1","0","3","1","4"]
+            def separation():
+                return page.locator("#choices button").evaluate_all("""(bs)=>bs.map(b=>{
+                    const r=document.createRange();r.selectNode(b.firstChild);
+                    const letter=r.getBoundingClientRect(),score=b.querySelector('sub').getBoundingClientRect(),tile=b.getBoundingClientRect();
+                    return {letter:letter.bottom,score:score.top,scoreBottom:score.bottom,tileBottom:tile.bottom,scoreLeft:score.left,scoreRight:score.right,tileLeft:tile.left,tileRight:tile.right}
+                })""")
+            for d in separation():
+                assert d["score"]>=d["letter"]-1 and d["scoreBottom"]<=d["tileBottom"]+1, d
+                assert d["scoreLeft"]>=d["tileLeft"]-1 and d["scoreRight"]<=d["tileRight"]+1, d
+            q=page.locator("#choices button").first
+            assert "ten" in q.get_attribute("class")
+            q.click()
+            assert "ten" in q.get_attribute("class") and "selected" in q.get_attribute("class")
+            for d in separation():
+                assert d["score"]>=d["letter"]-1, d
+            page.locator("#exchange").screenshot(path=str(out/(engine.name+"-swap-"+str(page.viewport_size["width"])+".png")))
+            page.locator("#exchange button").filter(has_text="Cancel").click()
+        check_swap()
+        page.set_viewport_size({"width":390,"height":844})
+        check_swap()
+        page.set_viewport_size({"width":1024,"height":1366})
         # Check the exact dimensions of the action row and rack, not a visual approximation.
         def check_actions():
             page.locator("#rack").wait_for(state="visible",timeout=30000)
@@ -85,7 +145,7 @@ with sync_playwright() as p:
         check_actions()
         page.screenshot(path=str(out/(engine.name+"-focus-phone.png")))
         page.locator("#focusSettings").click()
-        page.locator("#boardTheme").select_option("dark")
+        page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
         assert page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
         assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"

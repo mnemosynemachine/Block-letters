@@ -15,7 +15,7 @@ function client(storage=new Map()){
 async function play(c,n=3){
  assert.equal(c.get("rack").children.length,7)
  assert.equal(c.get('board').children.length,225)
- assert(c.get('rack').children.every(b=>/^₿\d+$/.test(b.children[0].textContent)))
+ assert(c.get('rack').children.every(b=>/^\d+$/.test(b.children[0].textContent)))
  for(let i=0;i<n;i++){
   c.get('rack').children[i].onclick()
   c.get('board').children[112-i].onclick()
@@ -79,6 +79,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'bamboo')
+ c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');c.get('theme-ocean').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('theme-terracotta').onblur();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
  const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Block%20Letters%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,3)
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()
@@ -88,7 +89,7 @@ async function play(c,n=3){
  c.get('identity').onclick();assert(c.get('personalStats').open);c.get('personalStats').close()
  c.get('difficulty').value='medium';c.get('format').value='casual';await c.get('soloStart').onclick()
  c.get('appearance').onclick();assert(!c.get('boardPreferences').hidden);c.get('preferences').close()
- assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'false');c.get('focusToggle').onclick();assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'true');assert.equal(c.get('focusToggle').textContent,'Exit focus');assert.equal(client(storage).run("document.documentElement.getAttribute('data-focus-play')"),'true');c.get('focusToggle').onclick();assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'false');assert.equal(c.get('game').getAttribute('data-focus-eligible'),'true');assert(!html.includes('<div class="legend">'));assert(html.includes('id="undo" title="Return unsubmitted letters to the rack">Undo</button>'))
+ assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'false');c.get('focusToggle').onclick();assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'true');assert.equal(c.get('focusToggle').getAttribute('aria-label'),'Exit focus');assert.equal(client(storage).run("document.documentElement.getAttribute('data-focus-play')"),'true');c.get('focusToggle').onclick();assert.equal(c.run("document.documentElement.getAttribute('data-focus-play')"),'false');assert.equal(c.get('game').getAttribute('data-focus-eligible'),'true');assert(!html.includes('<div class="legend">'));assert(html.includes('id="undo" title="Return unsubmitted letters to the rack">Undo</button>'))
  assert.equal(c.get('bag').textContent,'86 letters left · 0/4 passes');c.run('const originalBagForLabel=state.bag;state.bag=1;render()');assert(c.get('bag').textContent.startsWith('1 letter left · '));c.run('state.bag=originalBagForLabel;render()')
  c.run("clearTimeout(botTimer);botTimer=null;state.turn=0;state.rack=table.racks[0];state.rack.splice(0,7,...'ATHELLO');render()")
  const b=c.get('rack').children[0],ev={pointerId:1,button:0,clientX:10,clientY:10,preventDefault(){}}
