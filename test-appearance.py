@@ -85,7 +85,7 @@ with sync_playwright() as p:
         page.locator("#soloStart").click()
         page.locator("#board button").first.wait_for(timeout=30000)
         assert page.locator("header .brandWordmark[data-brand=editorial]").is_visible()
-        page.locator("#back").click()
+        page.locator("#focusLobby").click()
         page.locator("#soloStart").click()
         page.locator("#confirmDialog").wait_for()
         page.locator("#confirmNo").click()
@@ -264,6 +264,16 @@ with sync_playwright() as p:
         # Freeze no state: wait for the computer to complete its initial turn if necessary.
         page.locator("#rack").wait_for(state="visible",timeout=30000)
         check_actions()
+        # Assigned blanks must have the same typography and point placement as ordinary tiles.
+        page.evaluate("""() => { const board=document.querySelector('#board'); const assigned=tile('board','t','tile',()=>{}), regular=tile('board','T','tile',()=>{}); assigned.id='blankAudit';regular.id='normalAudit';board.append(assigned,regular); }""")
+        assigned=page.locator("#blankAudit")
+        regular=page.locator("#normalAudit")
+        assert assigned.locator("sub").inner_text()=="0"
+        assert regular.locator("sub").inner_text()=="1"
+        for prop in ("fontFamily","fontStyle","fontSize","paddingBottom","textDecorationLine"):
+            assert assigned.evaluate("(e,p)=>getComputedStyle(e)[p]",prop)==regular.evaluate("(e,p)=>getComputedStyle(e)[p]",prop),prop
+        page.evaluate("document.querySelector('#blankAudit').remove();document.querySelector('#normalAudit').remove()")
+        assert not page.locator("#back").is_visible()
         # The editorial wordmark is never full-bleed or clipped by a viewport edge.
         assert page.locator("#focusToggle .iconExpand path").get_attribute("d")=="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
         for w,h in [(320,740),(390,844),(844,390),(1024,1366),(1366,1024)]:
