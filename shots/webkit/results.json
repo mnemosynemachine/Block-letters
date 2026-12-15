@@ -253,15 +253,5 @@
    "tiles": 225
   }
  },
- "failures": [
-  "webkit ipad alhambra seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 495.71875, 565.953125, 121.625], 'board': [22, 78, 585.953125, 405.71875], 'attached': True, 'vw': 1024}",
-  "webkit ipad jade seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 503.375, 565.953125, 110.421875], 'board': [22, 78, 585.953125, 413.375], 'attached': True, 'vw': 1024}",
-  "webkit ipad murano seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 500.59375, 565.953125, 110.09375], 'board': [22, 78, 585.953125, 410.59375], 'attached': True, 'vw': 1024}",
-  "webkit ipad maison seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 499.90625, 565.953125, 109.8125], 'board': [22, 78, 585.953125, 409.90625], 'attached': True, 'vw': 1024}",
-  "webkit ipad foundry seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 515.984375, 565.953125, 106.90625], 'board': [22, 78, 585.953125, 425.984375], 'attached': True, 'vw': 1024}",
-  "webkit ipad basilica seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 505.28125, 565.953125, 103.71875], 'board': [22, 78, 585.953125, 415.28125], 'attached': True, 'vw': 1024}",
-  "webkit ipad metropolis seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 500.703125, 565.953125, 110.015625], 'board': [22, 78, 585.953125, 410.703125], 'attached': True, 'vw': 1024}",
-  "webkit ipad cabinetmaker seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 496.5, 565.953125, 111.75], 'board': [22, 78, 585.953125, 406.5], 'attached': True, 'vw': 1024}",
-  "webkit ipad circuit seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 496.328125, 565.953125, 116.25], 'board': [22, 78, 585.953125, 406.328125], 'attached': True, 'vw': 1024}"
- ]
+ "failures": []
 }
