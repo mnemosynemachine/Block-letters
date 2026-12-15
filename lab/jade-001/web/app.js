@@ -11,9 +11,14 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison'];
+const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry'];
 // Board themes (006+) share Jade 005's pipeline; each has its own title and legend.
 const THEMES = {
+  foundry: {title: 'Tile &amp; Error · Foundry', words: [['FORGE', 'F8', 'across'], ['STEEL', 'J5', 'down']], rack: 'RIVETS?', legend: [['linear-gradient(135deg,#e7a58f,#b8705c)', 'Rose gold square, engraved gear: triple word'],
+    ['repeating-linear-gradient(160deg,#2b2c30 0 3px,#a9abaf 3px 5px)', 'Damascus steel square, engraved diamond: double word'],
+    ['linear-gradient(135deg,#d9b25a,#8a4f2a,#6b3a8f,#2b5fb8)', 'Heat-tinted titanium square, engraved squares: triple letter'],
+    ['radial-gradient(circle at 30% 40%,#c8703f 0 18%,#3f8f78 22%)', 'Verdigris copper square: double letter'],
+    ['repeating-radial-gradient(circle,#d8dce4 0 1px,#1f3f8a 1px 4px)', 'Guilloché rosette (H8): start, double word']]},
   maison: {title: 'Tile &amp; Error · Maison Marble', words: [['MARBLE', 'E8', 'across'], ['GILT', 'I6', 'down']], rack: 'PLINTH?',
     legend: [['#7a1a1c', 'Rosso marble, three gold squares: triple word'], ['#2f7a55', 'Malachite, two gold squares: double word'],
     ['#22409a', 'Sodalite, three gold lozenges: triple letter'], ['#111', 'Nero marble, two gold lozenges: double letter'], ['#e7a9ae', 'Rhodochrosite with gold star (H8): start, double word']]},
