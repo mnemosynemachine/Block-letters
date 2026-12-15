@@ -11,9 +11,19 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry', 'basilica'];
+const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry', 'basilica', 'metropolis', 'cabinetmaker', 'circuit'];
 // Board themes (006+) share Jade 005's pipeline; each has its own title and legend.
 const THEMES = {
+  metropolis: {title: 'Tile &amp; Error · Metropolis', words: [['DECO', 'F8', 'across'], ['JEWEL', 'G7', 'down'], ['OPAL', 'D11', 'across']], rack: 'QUARTZ?', legend: [['#c2402f', 'Coral square, brass stepped tower: triple word'], ['linear-gradient(135deg,#f4f0ea,#d9e4ef,#f1dfe6)', 'Mother-of-pearl square, brass fan: double word'],
+    ['#1f7a45', 'Green guilloché enamel square, brass chevrons: triple letter'], ['#b8873a', 'Brushed brass square, black diamond: double letter'], ['radial-gradient(#c9a24a 30%,#f4f0ea 32%)', 'Pearl square with brass star (H8): start, double word']]},
+  cabinetmaker: {title: 'Tile &amp; Error · Cabinetmaker', words: [['WALNUT', 'F8', 'across'], ['CHISEL', 'H3', 'down']], rack: 'BUREAU?', legend: [
+    ['linear-gradient(45deg,#8a2a10 25%,#b4421b 25% 50%,#8a2a10 50% 75%,#b4421b 75%)', 'Quartered padauk square: triple word'],
+    ['radial-gradient(circle at 30% 40%,#a0642c,#4a2a14 45%,#7a4a22 70%,#3a2010)', 'Burl walnut square: double word'],
+    ['linear-gradient(#111,#111) padding-box,#d8cba8', 'Ebony square with holly lines: triple letter'],
+    ['linear-gradient(90deg,#6d6a63,#8d8a82,#6d6a63)', 'Harewood (silver sycamore) square: double letter'],
+    ['conic-gradient(#efe6cc 0 25%,#1c1612 0 50%,#efe6cc 0 75%,#1c1612 0)', 'Compass rose (H8): start, double word']]},
+  circuit: {title: 'Tile &amp; Error · Circuit', words: [['SILICON', 'E8', 'across'], ['CHIP', 'I8', 'down']], rack: 'BINARY?', legend: [['#b8121a', 'Red light panel, three engraved bars: triple word'], ['#7b55da', 'Violet light panel, two bars: double word'],
+    ['#14c8cc', 'Cyan light panel, three square pads: triple letter'], ['linear-gradient(135deg,#1d6b2c,#c9a04a)', 'Green circuit board, two gold pads: double letter'], ['#b9b9bd', 'Milled chip (H8): start, double word']]},
   basilica: {title: 'Tile &amp; Error · Basilica', words: [['CHAPEL', 'F8', 'across'], ['VAULT', 'H7', 'down']], rack: 'GOTHIC?', legend: [['#6b1830', 'Porphyry square, gilt quatrefoil: triple word'], ['#1f3a8a', 'Lapis square, gilt cross: double word'],
     ['#5f8a55', 'Verde antico square, gilt trefoil: triple letter'], ['linear-gradient(135deg,#a8741f,#f1c766,#a8741f)', 'Gold mosaic square: double letter'], ['#1f3a8a', 'Lapis square, gilt rosette (H8): start, double word']]},
   foundry: {title: 'Tile &amp; Error · Foundry', words: [['FORGE', 'F8', 'across'], ['STEEL', 'J5', 'down']], rack: 'RIVETS?', legend: [['linear-gradient(135deg,#e7a58f,#b8705c)', 'Rose gold square, engraved gear: triple word'],
