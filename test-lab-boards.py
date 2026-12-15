@@ -106,6 +106,12 @@ def touch_drag(page, engine_name, native_touch, sx, sy, tx, ty):
 def my_turn(page):
     page.wait_for_function("()=>{const r=document.getElementById('rack');return r&&!r.hidden&&r.children.length>=7&&typeof state!=='undefined'&&state&&state.turn===0}", timeout=30000)
 
+def wait_true(page, js, timeout=1500):
+    try:
+        page.wait_for_function(js, timeout=timeout); return True
+    except Exception:
+        return False
+
 def check(cond, what):
     if not cond:
         failures.append(what); print("FAIL", what, flush=True)
@@ -161,13 +167,16 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                 # Drag a rack tile to a square, then tap-to-place; undo after each.
                 drops = []
                 for cell in (112, 7, 105, 119, 217):
+                    page.evaluate("()=>{selected=-1;render()}")
+                    wait_true(page, "()=>!document.querySelector('#board>.tile.draft')")
                     x, y = page.evaluate("i=>__lab.cellCenter(i)", cell)
                     src = page.locator("#rack>button:not(.blank)").nth(1).bounding_box()
                     page.mouse.move(src["x"] + src["width"] / 2, src["y"] + src["height"] / 2)
                     page.mouse.down()
+                    page.wait_for_timeout(40)
                     for s in range(1, 9):
                         page.mouse.move(src["x"] + src["width"] / 2 + (x - src["x"] - src["width"] / 2) * s / 8, src["y"] + src["height"] / 2 + (y - src["y"] - src["height"] / 2) * s / 8)
-                    check(page.evaluate("()=>__lab.sprite(document.getElementById('dragGhost'))"), f"{tag}: invisible mouse drag ghost")
+                    check(wait_true(page, "()=>__lab.sprite(document.getElementById('dragGhost'))"), f"{tag}: invisible mouse drag ghost")
                     page.mouse.up()
                     placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                     if placed == [cell]:
@@ -215,11 +224,11 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                         if not page.locator("#undo").is_disabled():
                             page.locator("#undo").click()
                 # Exercise a real blank selection and its visible letter, not only the game state.
-                page.evaluate("()=>{state.rack[0]='?';render()}")
+                page.evaluate("()=>{selected=-1;state.rack[0]='?';render()}")
                 page.locator("#rack>button").nth(0).click()
                 x,y = page.evaluate("i=>__lab.cellCenter(i)",112)
                 page.mouse.click(x,y)
-                check(page.locator("#wild").is_visible(), f"{tag}: blank picker did not open")
+                check(wait_true(page, "()=>{const w=document.getElementById('wild');return !!w&&w.checkVisibility?.()!==false&&w.offsetParent!==null||!!w?.open}"), f"{tag}: blank picker did not open")
                 if page.locator("#wild").is_visible():
                     letter = "Z" if view == "seated" else "A"
                     page.locator("#letters button").filter(has_text=letter).click()
