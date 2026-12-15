@@ -34,4 +34,7 @@ chromium ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap
 chromium ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-36 board/view/size/engine runs, 0 failures
+FAIL chromium ipad jade overhead: tap with a tile selected placed []
+FAIL chromium ipad jade overhead: tag shown while placing
+FAIL chromium ipad jade overhead: hover tag too early
+36 board/view/size/engine runs, 3 failures

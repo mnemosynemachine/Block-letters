@@ -253,5 +253,9 @@
    "tiles": 225
   }
  },
- "failures": []
+ "failures": [
+  "chromium ipad jade overhead: tap with a tile selected placed []",
+  "chromium ipad jade overhead: tag shown while placing",
+  "chromium ipad jade overhead: hover tag too early"
+ ]
 }
