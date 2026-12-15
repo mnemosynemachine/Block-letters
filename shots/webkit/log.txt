@@ -1,37 +1,167 @@
+FAIL webkit phone alhambra overhead: invisible dropped tile at 112
+FAIL webkit phone alhambra overhead: invisible dropped tile at 7
+FAIL webkit phone alhambra overhead: invisible dropped tile at 105
+FAIL webkit phone alhambra overhead: invisible dropped tile at 119
+FAIL webkit phone alhambra overhead: invisible dropped tile at 217
+FAIL webkit phone alhambra overhead: invisible tapped tile
+FAIL webkit phone alhambra overhead: invisible touch-dropped tile
 webkit phone alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone alhambra seated: invisible dropped tile at 7
 webkit phone alhambra seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone jade overhead: invisible dropped tile at 112
+FAIL webkit phone jade overhead: invisible dropped tile at 7
+FAIL webkit phone jade overhead: invisible dropped tile at 105
+FAIL webkit phone jade overhead: invisible dropped tile at 119
+FAIL webkit phone jade overhead: invisible dropped tile at 217
+FAIL webkit phone jade overhead: invisible tapped tile
+FAIL webkit phone jade overhead: invisible touch-dropped tile
 webkit phone jade overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone jade seated: invisible dropped tile at 7
 webkit phone jade seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone murano overhead: invisible dropped tile at 112
+FAIL webkit phone murano overhead: invisible dropped tile at 7
+FAIL webkit phone murano overhead: invisible dropped tile at 105
+FAIL webkit phone murano overhead: invisible dropped tile at 119
+FAIL webkit phone murano overhead: invisible dropped tile at 217
+FAIL webkit phone murano overhead: invisible tapped tile
 webkit phone murano overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone murano seated: invisible dropped tile at 7
 webkit phone murano seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone maison overhead: invisible dropped tile at 112
+FAIL webkit phone maison overhead: invisible dropped tile at 7
+FAIL webkit phone maison overhead: invisible dropped tile at 105
+FAIL webkit phone maison overhead: invisible dropped tile at 119
+FAIL webkit phone maison overhead: invisible dropped tile at 217
+FAIL webkit phone maison overhead: invisible tapped tile
 webkit phone maison overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone maison seated: invisible dropped tile at 7
 webkit phone maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone foundry overhead: invisible dropped tile at 112
+FAIL webkit phone foundry overhead: invisible dropped tile at 7
+FAIL webkit phone foundry overhead: invisible dropped tile at 105
+FAIL webkit phone foundry overhead: invisible dropped tile at 119
+FAIL webkit phone foundry overhead: invisible dropped tile at 217
+FAIL webkit phone foundry overhead: invisible tapped tile
 webkit phone foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone foundry seated: invisible dropped tile at 7
 webkit phone foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone basilica overhead: invisible dropped tile at 112
+FAIL webkit phone basilica overhead: invisible dropped tile at 7
+FAIL webkit phone basilica overhead: invisible dropped tile at 105
+FAIL webkit phone basilica overhead: invisible dropped tile at 119
+FAIL webkit phone basilica overhead: invisible dropped tile at 217
+FAIL webkit phone basilica overhead: invisible tapped tile
 webkit phone basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone basilica seated: invisible dropped tile at 7
 webkit phone basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone metropolis overhead: invisible dropped tile at 112
+FAIL webkit phone metropolis overhead: invisible dropped tile at 7
+FAIL webkit phone metropolis overhead: invisible dropped tile at 105
+FAIL webkit phone metropolis overhead: invisible dropped tile at 119
+FAIL webkit phone metropolis overhead: invisible dropped tile at 217
+FAIL webkit phone metropolis overhead: invisible tapped tile
 webkit phone metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone metropolis seated: invisible dropped tile at 7
 webkit phone metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone cabinetmaker overhead: invisible dropped tile at 112
+FAIL webkit phone cabinetmaker overhead: invisible dropped tile at 7
+FAIL webkit phone cabinetmaker overhead: invisible dropped tile at 105
+FAIL webkit phone cabinetmaker overhead: invisible dropped tile at 119
+FAIL webkit phone cabinetmaker overhead: invisible dropped tile at 217
+FAIL webkit phone cabinetmaker overhead: invisible tapped tile
 webkit phone cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone cabinetmaker seated: invisible dropped tile at 7
 webkit phone cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone circuit overhead: invisible dropped tile at 112
+FAIL webkit phone circuit overhead: invisible dropped tile at 7
+FAIL webkit phone circuit overhead: invisible dropped tile at 105
+FAIL webkit phone circuit overhead: invisible dropped tile at 119
+FAIL webkit phone circuit overhead: invisible dropped tile at 217
+FAIL webkit phone circuit overhead: invisible tapped tile
 webkit phone circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone circuit seated: invisible dropped tile at 7
 webkit phone circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad alhambra overhead: invisible dropped tile at 112
+FAIL webkit ipad alhambra overhead: invisible dropped tile at 7
+FAIL webkit ipad alhambra overhead: invisible dropped tile at 105
+FAIL webkit ipad alhambra overhead: invisible dropped tile at 119
+FAIL webkit ipad alhambra overhead: invisible dropped tile at 217
+FAIL webkit ipad alhambra overhead: invisible tapped tile
+FAIL webkit ipad alhambra overhead: invisible touch-dropped tile
 webkit ipad alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad alhambra seated: invisible dropped tile at 7
 webkit ipad alhambra seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad jade overhead: invisible dropped tile at 112
+FAIL webkit ipad jade overhead: invisible dropped tile at 7
+FAIL webkit ipad jade overhead: invisible dropped tile at 105
+FAIL webkit ipad jade overhead: invisible dropped tile at 119
+FAIL webkit ipad jade overhead: invisible dropped tile at 217
+FAIL webkit ipad jade overhead: invisible tapped tile
+FAIL webkit ipad jade overhead: invisible touch-dropped tile
 webkit ipad jade overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad jade seated: invisible dropped tile at 7
 webkit ipad jade seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad murano overhead: invisible dropped tile at 112
+FAIL webkit ipad murano overhead: invisible dropped tile at 7
+FAIL webkit ipad murano overhead: invisible dropped tile at 105
+FAIL webkit ipad murano overhead: invisible dropped tile at 119
+FAIL webkit ipad murano overhead: invisible dropped tile at 217
+FAIL webkit ipad murano overhead: invisible tapped tile
 webkit ipad murano overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad murano seated: invisible dropped tile at 7
 webkit ipad murano seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad maison overhead: invisible dropped tile at 112
+FAIL webkit ipad maison overhead: invisible dropped tile at 7
+FAIL webkit ipad maison overhead: invisible dropped tile at 105
+FAIL webkit ipad maison overhead: invisible dropped tile at 119
+FAIL webkit ipad maison overhead: invisible dropped tile at 217
+FAIL webkit ipad maison overhead: invisible tapped tile
 webkit ipad maison overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad maison seated: invisible dropped tile at 7
 webkit ipad maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad foundry overhead: invisible dropped tile at 112
+FAIL webkit ipad foundry overhead: invisible dropped tile at 7
+FAIL webkit ipad foundry overhead: invisible dropped tile at 105
+FAIL webkit ipad foundry overhead: invisible dropped tile at 119
+FAIL webkit ipad foundry overhead: invisible dropped tile at 217
+FAIL webkit ipad foundry overhead: invisible tapped tile
 webkit ipad foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad foundry seated: invisible dropped tile at 7
 webkit ipad foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad basilica overhead: invisible dropped tile at 112
+FAIL webkit ipad basilica overhead: invisible dropped tile at 7
+FAIL webkit ipad basilica overhead: invisible dropped tile at 105
+FAIL webkit ipad basilica overhead: invisible dropped tile at 119
+FAIL webkit ipad basilica overhead: invisible dropped tile at 217
+FAIL webkit ipad basilica overhead: invisible tapped tile
 webkit ipad basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad basilica seated: invisible dropped tile at 7
 webkit ipad basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad metropolis overhead: invisible dropped tile at 112
+FAIL webkit ipad metropolis overhead: invisible dropped tile at 7
+FAIL webkit ipad metropolis overhead: invisible dropped tile at 105
+FAIL webkit ipad metropolis overhead: invisible dropped tile at 119
+FAIL webkit ipad metropolis overhead: invisible dropped tile at 217
+FAIL webkit ipad metropolis overhead: invisible tapped tile
 webkit ipad metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad metropolis seated: invisible dropped tile at 7
 webkit ipad metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad cabinetmaker overhead: invisible dropped tile at 112
+FAIL webkit ipad cabinetmaker overhead: invisible dropped tile at 7
+FAIL webkit ipad cabinetmaker overhead: invisible dropped tile at 105
+FAIL webkit ipad cabinetmaker overhead: invisible dropped tile at 119
+FAIL webkit ipad cabinetmaker overhead: invisible dropped tile at 217
+FAIL webkit ipad cabinetmaker overhead: invisible tapped tile
 webkit ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad cabinetmaker seated: invisible dropped tile at 7
 webkit ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad circuit overhead: invisible dropped tile at 112
+FAIL webkit ipad circuit overhead: invisible dropped tile at 7
+FAIL webkit ipad circuit overhead: invisible dropped tile at 105
+FAIL webkit ipad circuit overhead: invisible dropped tile at 119
+FAIL webkit ipad circuit overhead: invisible dropped tile at 217
+FAIL webkit ipad circuit overhead: invisible tapped tile
 webkit ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit ipad circuit seated: invisible dropped tile at 7
 webkit ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-36 board/view/size/engine runs, 0 failures
+36 board/view/size/engine runs, 130 failures
