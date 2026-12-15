@@ -28,6 +28,19 @@ function homography([x0,y0],[x1,y1],[x2,y2],[x3,y3]){
  return [x1-x0+g*x1,x3-x0+h*x3,x0,y1-y0+g*y1,y3-y0+h*y3,y0,g,h]
 }
 const apply=([a,b,c,d,e,f,g,h],u,v)=>{const w=g*u+h*v+1;return [(a*u+b*v+c)/w,(d*u+e*v+f)/w]}
+// Return null for legacy boards; -1 for a painted border or out-of-grid drop.
+function cellAt(x,y){
+ if(!current||!root.dataset.lab)return null
+ const b=$('board'),r=b.getBoundingClientRect(),reg=current.reg.board
+ if(!r.width||!r.height)return -1
+ const k=r.width/reg.size[0],px=(x-r.left)/k,py=(y-r.top)/k
+ const G=reg.grid,[a,b1,c,d,e,f,g,h]=homography(G.tl,G.tr,G.br,G.bl)
+ const A=a-px*g,B=b1-px*h,C=d-py*g,D=e-py*h,det=A*D-B*C
+ if(Math.abs(det)<1e-9)return -1
+ const u=((px-c)*D-B*(py-f))/det,v=(A*(py-f)-(px-c)*C)/det
+ if(!Number.isFinite(u)||!Number.isFinite(v)||u<0||u>=1||v<0||v>=1)return -1
+ return Math.floor(v*15)*15+Math.floor(u*15)
+}
 
 function css(reg,b,v,half){
  const B=reg.board,R=reg.rack,G=B.grid,H=homography(G.tl,G.tr,G.br,G.bl),T=B.tile,attached=!!reg.layout?.attached
@@ -97,7 +110,19 @@ async function load(){
  const g=++generation
  hideTag();closeLegend()
  if(board==='off'){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();return}
- let reg;try{reg=await fetchReg(board,view)}catch{if(g===generation){delete root.dataset.lab;syncUi()}return}
+ const requestedBoard=board,requestedView=view
+ let reg;try{
+  reg=await fetchReg(requestedBoard,requestedView)
+  await Promise.all(['tiles','rack_tiles'].map(key=>new Promise((resolve,reject)=>{
+   const image=new Image(),timeout=setTimeout(()=>reject(Error('Tile atlas timed out')),12000)
+   image.onload=()=>{clearTimeout(timeout);image.naturalWidth?resolve():reject(Error('Empty tile atlas'))}
+   image.onerror=()=>{clearTimeout(timeout);reject(Error('Tile atlas unavailable'))}
+   image.src=url(requestedBoard,requestedView,reg.web[key])
+  })))
+ }catch(error){
+  if(g===generation){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();console.warn('Painted board unavailable; classic rendering retained',error)}
+  return
+ }
  if(g!==generation)return
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='labBoardStyle';document.head.append(styleEl)}
  current={board,view,reg};res=''
@@ -148,7 +173,7 @@ function wireBoard(){
  bd.addEventListener('click',e=>{
   if(!current)return
   const cell=e.target.closest?.('#board>[data-cell]'),k=bonusOf(cell)
-  if(swallowClick){swallowClick=false;if(k){e.stopPropagation();e.preventDefault()}return}
+  if(swallowClick){swallowClick=false;if(k&&!tileHeld()){e.stopPropagation();e.preventDefault();return}}
   if(!k||tileHeld()||e.detail===0)return
   e.stopPropagation();e.preventDefault()
   if(lastClose.cell===cell&&performance.now()-lastClose.t<450)return
@@ -239,17 +264,21 @@ html[data-lab] #board::before{all:unset!important;content:""!important;position:
 html[data-lab] #board::after{content:none!important}
 html[data-lab] #board>button{all:unset!important;position:absolute!important;left:0!important;top:0!important;width:100px!important;height:100px!important;box-sizing:border-box!important;transform-origin:0 0!important;color:transparent!important;font-size:0!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important;user-select:none!important;-webkit-user-select:none!important;touch-action:manipulation!important}
 html[data-lab] #board>button::before,html[data-lab] #board>button::after{content:none!important}
+/* Preserve native pointer capture for movable draft tiles. Empty squares remain scrollable. */
+html[data-lab] #board>button.tile.draft{touch-action:none!important;cursor:grab!important}
 html[data-lab] #board>button sub{display:none!important}
 html[data-lab] #board>button.target:not(.tile){background:rgba(255,236,176,.2)!important;box-shadow:inset 0 0 0 4px rgba(255,232,160,.9),inset 0 0 14px rgba(255,214,120,.55)!important}
 html[data-lab] #board>button.draftOption:not(.tile){background:rgba(255,255,255,.07)!important}
 html[data-lab] #board>button:focus-visible{outline:5px solid #fff!important;outline-offset:-5px!important}
 html[data-lab][data-lab-labels] #board>button:is(.bTW,.bDW,.bTL,.bDL):not(.tile){display:grid!important;place-items:center!important;color:#fffdf8!important;font:800 26px/1 system-ui,-apple-system,sans-serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 6px rgba(0,0,0,.45)!important}
-html[data-lab] #board>button.tile::before,html[data-lab] #rack>button::before{all:unset!important;content:""!important;position:absolute!important;pointer-events:none!important;z-index:-1!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
+html[data-lab] #board>button.tile::before,html[data-lab] #rack>button::before{all:unset!important;content:""!important;position:absolute!important;pointer-events:none!important;z-index:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
 html[data-lab] #board>button.tile.assignedBlank,html[data-lab] #rack>button.assignedBlank{display:grid!important;place-items:center!important;color:#3a2f26!important;font:700 58px/1 Georgia,serif!important}
 html[data-lab] #board>button.draft::before{filter:drop-shadow(0 0 5px rgba(140,205,255,.95))!important}
 html[data-lab] #board>button.recent::before{filter:drop-shadow(0 0 5px rgba(255,214,120,.85))!important}
 html[data-lab] #rack{all:unset!important;display:block!important;position:relative!important;box-sizing:border-box!important;width:calc(var(--lab-bw,100%) * var(--lab-rack-share))!important;max-width:100%!important;margin:6px auto 0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;isolation:isolate!important}
 html[data-lab][data-lab-view=seated] #rack{margin-top:var(--lab-lift,0px)!important}
+/* The legacy desktop tray reserves 20px for row labels. Painted seated boards hide those labels and must share the rack's full grid track. */
+html[data-lab][data-lab-view=seated]:not([data-focus-play=true]) #game #rackStage{margin-left:0!important}
 html[data-lab] #rack[hidden]{display:none!important}
 html[data-lab] #rack::before{content:none!important}
 html[data-lab] #rack::after{all:unset!important;content:""!important;position:absolute!important;inset:0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;pointer-events:none!important;z-index:20!important}
@@ -259,8 +288,8 @@ html[data-lab] #rack>button.assignedBlank{font-size:120px!important}
 html[data-lab] #rack>button.used::before{opacity:0!important}
 html[data-lab] #rack>button.selected::before{translate:0 -34px!important;filter:drop-shadow(0 0 9px rgba(255,222,150,.95))!important}
 html[data-lab] #rack>button:focus-visible{outline:6px solid #fff!important;outline-offset:4px!important;border-radius:10px!important}
-html[data-lab] #dragGhost{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:transparent!important;height:auto!important;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
-html[data-lab] #dragGhost::before{content:""!important;position:absolute!important;inset:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
+html[data-lab] #dragGhost{pointer-events:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:transparent!important;height:auto!important;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+html[data-lab] #dragGhost::before{pointer-events:none!important;content:""!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;opacity:1!important;z-index:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
 html[data-lab] #dragGhost sub{display:none!important}
 html[data-lab] #dragGhost.assignedBlank{color:#3a2f26!important;font-family:Georgia,serif!important}
 html[data-lab] #rackStage{display:flex!important;flex-direction:column!important}
@@ -319,7 +348,7 @@ function init(){
  addEventListener('resize',measure)
  load()
 }
-window.labBoards={boards:BOARDS.map(b=>b[0]),get state(){return {board,view,labels,ready:!!current&&current.board===board&&current.view===view,res}},choose,registration:()=>current?.reg,homography,apply,
+window.labBoards={boards:BOARDS.map(b=>b[0]),get state(){return {board,view,labels,ready:!!current&&current.board===board&&current.view===view,res}},choose,registration:()=>current?.reg,homography,apply,cellAt,
  images:()=>current?['board','rack','rack_front'].map(k=>url(current.board,current.view,current.reg.web[res==='half'?k+'_half':k])).concat(['tiles','rack_tiles'].map(k=>url(current.board,current.view,current.reg.web[k])),[url(current.board,'','legend.webp')]):[]}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()
 })()

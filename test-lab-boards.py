@@ -35,12 +35,17 @@ window.__lab = {
       for(const [fu,fv] of pts){const [x,y]=G.toClient((c+fu)/15,(r+fv)/15);const e=document.elementFromPoint(x,y)?.closest?.('#board>[data-cell]');
         if(!e||e.getAttribute('data-cell')!==String(i)){bad.push([i,fu,fv,Math.round(x),Math.round(y),e?.getAttribute('data-cell')??null]);break}}}
     return bad},
+  sprite(el){
+    if(!el)return false;
+    const own=getComputedStyle(el),s=getComputedStyle(el,'::before');
+    return own.visibility==='visible'&&own.display!=='none'&&Number(own.opacity)>0&&s.content!=='none'&&s.backgroundImage!=='none'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&Number(s.opacity)>0&&s.visibility==='visible';
+  },
   tiles(){const G=this.geo(),bad=[];const tiles=[...document.querySelectorAll('#board>.tile')];
     for(const t of tiles){const i=+t.getAttribute('data-cell'),q=t.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
       const [u,v]=G.inv((cx-G.r.left)/G.k,(cy-G.r.top)/G.k),cell=Math.floor(15*v)*15+Math.floor(15*u);
       const top=document.elementFromPoint(cx,cy)?.closest?.('#board>[data-cell]');
       const fx=getComputedStyle(t).getPropertyValue('--fx'),sp=getComputedStyle(t,'::before'),sw=parseFloat(sp.width),img=sp.backgroundImage;
-      if(cell!==i||top!==t||fx===''||!(Math.abs(sw-G.reg.board.tile.size[0])<1)||!img.includes('tiles'))bad.push([i,cell,top?.getAttribute('data-cell')??null,fx,sw,img.slice(-24)])}
+      if(cell!==i||top!==t||fx===''||!this.sprite(t)||!(Math.abs(sw-G.reg.board.tile.size[0])<1)||!img.includes('tiles'))bad.push([i,cell,top?.getAttribute('data-cell')??null,fx,sw,img.slice(-24)])}
     return {count:tiles.length,bad}},
   rack(){const reg=labBoards.registration(),R=reg.rack,rk=document.getElementById('rack'),rr=rk.getBoundingClientRect(),s=rr.width/R.size[0];
     const f=R.tile.face,fx=(Math.min(...f.map(p=>p[0]))+Math.max(...f.map(p=>p[0])))/2,fy=(Math.min(...f.map(p=>p[1]))+Math.max(...f.map(p=>p[1])))/2,bad=[];
@@ -48,7 +53,7 @@ window.__lab = {
     kids.forEach((b,n)=>{const q=b.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
       const ex=rr.left+(R.slots[n][0]+fx)*s,ey=rr.top+(R.slots[n][1]+fy)*s,top=document.elementFromPoint(cx,cy);
       const sp=getComputedStyle(b,'::before'),sw=parseFloat(sp.width);
-      if(Math.abs(cx-ex)>1.5||Math.abs(cy-ey)>1.5||top!==b||!(Math.abs(sw-R.tile.size[0])<1)||!sp.backgroundImage.includes('rack-tiles'))bad.push([n,Math.round(cx-ex),Math.round(cy-ey),top?.id||top?.tagName,sw])});
+      if(Math.abs(cx-ex)>1.5||Math.abs(cy-ey)>1.5||top!==b||!this.sprite(b)||!(Math.abs(sw-R.tile.size[0])<1)||!sp.backgroundImage.includes('rack-tiles'))bad.push([n,Math.round(cx-ex),Math.round(cy-ey),top?.id||top?.tagName,sw])});
     const b=document.getElementById('board'),br=b.getBoundingClientRect();
     return {count:kids.length,bad,rack:[rr.left,rr.top,rr.width,rr.height],board:[br.left,br.top,br.width,br.height],attached:!!reg.layout.attached,vw:document.documentElement.clientWidth}},
 };
@@ -56,9 +61,35 @@ window.__lab = {
 
 def wait_ready(page, board, view):
     page.wait_for_function("([b,v])=>labBoards.state.ready&&labBoards.state.board===b&&labBoards.state.view===v", arg=[board, view], timeout=20000)
-    page.evaluate("()=>Promise.all(labBoards.images().map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=u})))")
+    page.evaluate("()=>Promise.all(labBoards.images().map(u=>new Promise((r,reject)=>{const i=new Image();i.onload=()=>i.naturalWidth?r():reject(Error(u));i.onerror=()=>reject(Error(u));i.src=u})))")
     page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     page.wait_for_timeout(120)
+
+def touch_drag(page, engine_name, native_touch, sx, sy, tx, ty):
+    if engine_name == "chromium" and native_touch:
+        cdp = page.context.new_cdp_session(page)
+        try:
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": sx, "y": sy, "id": 1}]})
+            for step in range(1, 9):
+                q = step/8
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": sx+(tx-sx)*q, "y": sy+(ty-sy)*q, "id": 1}]})
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        finally:
+            cdp.detach()
+    else:
+        page.evaluate("""([sx,sy,tx,ty])=>{
+          const source=document.elementFromPoint(sx,sy);
+          if(!source)throw Error('touch source unavailable');
+          const send=(type,x,y,active)=>{
+            const t={identifier:1,target:source,clientX:x,clientY:y};
+            const e=new Event(type,{bubbles:true,cancelable:true});
+            Object.defineProperties(e,{touches:{value:active?[t]:[]},changedTouches:{value:[t]}});
+            source.dispatchEvent(e);
+          };
+          send('touchstart',sx,sy,true);
+          for(let i=1;i<=8;i++)send('touchmove',sx+(tx-sx)*i/8,sy+(ty-sy)*i/8,true);
+          send('touchend',tx,ty,false);
+        }""",[sx,sy,tx,ty])
 
 def my_turn(page):
     page.wait_for_function("()=>{const r=document.getElementById('rack');return r&&!r.hidden&&r.children.length>=7&&typeof state!=='undefined'&&state&&state.turn===0}", timeout=30000)
@@ -87,7 +118,9 @@ with sync_playwright() as p:
                 page.evaluate("()=>{const d=document.getElementById('difficulty');d.value='easy';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('soloStart').click()}")
                 page.locator("#board button").first.wait_for(timeout=30000)
                 my_turn(page)
-                page.evaluate("()=>{state.board.fill('');state.last=[];render()}")
+                # Geometry tests require a deterministic rack. Blank selection is tested
+                # separately below, so random blanks cannot block all following checks.
+                page.evaluate("()=>{state.board.fill('');state.last=[];state.rack.splice(0,state.rack.length,...'ABCDEFG');render()}")
             except Exception as e:
                 check(False, f"{engine_name} {size_name}: could not start a solo game: {str(e)[:300]}")
                 page.screenshot(path=str(out / f"error-{engine_name}-{size_name}-start.png"))
@@ -126,10 +159,12 @@ with sync_playwright() as p:
                             page.mouse.down()
                             for s in range(1, 9):
                                 page.mouse.move(src["x"] + src["width"] / 2 + (x - src["x"] - src["width"] / 2) * s / 8, src["y"] + src["height"] / 2 + (y - src["y"] - src["height"] / 2) * s / 8)
+                            check(page.evaluate("()=>__lab.sprite(document.getElementById('dragGhost'))"), f"{tag}: invisible mouse drag ghost")
                             page.mouse.up()
                             placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                             if placed == [cell]:
                                 drops.append(cell)
+                                check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: invisible dropped tile at {cell}")
                             else:
                                 check(False, f"{tag}: drag to {cell} placed {placed}")
                             if not page.locator("#undo").is_disabled():
@@ -141,8 +176,33 @@ with sync_playwright() as p:
                         placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                         res["tap"] = placed == [52]
                         check(placed == [52], f"{tag}: tap-to-place on 52 placed {placed}")
+                        check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: invisible tapped tile")
                         if not page.locator("#undo").is_disabled():
                             page.locator("#undo").click()
+                        # Native touch input in Chromium; DOM touch-event sequences in WebKit
+                        # (Playwright has no WebKit native swipe API). Verify both directions.
+                        if board in ("alhambra", "jade"):
+                            source = page.locator("#rack>button").nth(0).bounding_box()
+                            sx, sy = source["x"] + source["width"]/2, source["y"] + source["height"]/2
+                            tx, ty = page.evaluate("i=>__lab.cellCenter(i)", 112)
+                            touch_drag(page, engine_name, touch, sx, sy, tx, ty)
+                            page.wait_for_timeout(100)
+                            placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                            check(placed == [112], f"{tag}: touch drag placement got {placed}")
+                            check(page.evaluate("()=>document.getElementById('dragGhost').hidden && document.documentElement.getAttribute('data-tile-drag')!=='true'"), f"{tag}: touch left a stuck ghost")
+                            if placed == [112]:
+                                check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: invisible touch-dropped tile")
+                                source = page.locator("#board>[data-cell='112']").bounding_box()
+                                touch_drag(page, engine_name, touch, source["x"]+source["width"]/2, source["y"]+source["height"]/2, sx, sy)
+                                check(page.evaluate("()=>!document.querySelector('#board>.tile.draft')"), f"{tag}: touch return to rack failed")
+                            if not page.locator("#undo").is_disabled():
+                                page.locator("#undo").click()
+                            if touch:
+                                page.touchscreen.tap(sx, sy)
+                                page.touchscreen.tap(tx, ty)
+                                check(page.evaluate("()=>!!document.querySelector('#board>[data-cell=\\\"112\\\"].draft')"), f"{tag}: native touch tap-to-place failed")
+                                if not page.locator("#undo").is_disabled():
+                                    page.locator("#undo").click()
                         # A tile on every square.
                         page.evaluate("()=>{window.__saved=state.board.slice();const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(let i=0;i<225;i++)state.board[i]=i%31===30?'e':L[i%26];render()}")
                         page.wait_for_timeout(50)
