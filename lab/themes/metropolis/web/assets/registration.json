@@ -1,0 +1,369 @@
+{
+ "attached": true,
+ "elev_deg": 60.0,
+ "grid_intrusions": [],
+ "board": {
+  "size": [
+   1737,
+   1217
+  ],
+  "tilt_deg": 30.0,
+  "grid": {
+   "tl": [
+    346.588,
+    121.458
+   ],
+   "tr": [
+    1369.412,
+    121.458
+   ],
+   "br": [
+    1509.404,
+    1069.107
+   ],
+   "bl": [
+    206.596,
+    1069.107
+   ]
+  },
+  "inlays": {},
+  "tile": {
+   "size": [
+    98,
+    94
+   ],
+   "offset": [
+    -8.105000000000018,
+    -17.355999999999995
+   ],
+   "face": [
+    [
+     6.655999999999949,
+     -0.8529999999999518
+    ],
+    [
+     69.13400000000001,
+     -0.8529999999999518
+    ],
+    [
+     69.54999999999995,
+     50.31899999999996
+    ],
+    [
+     6.240000000000009,
+     50.31899999999996
+    ]
+   ],
+   "ref_cell": [
+    75.78999999999996,
+    62.264999999999986
+   ],
+   "letters": true,
+   "perspective": true
+  }
+ },
+ "rack": {
+  "size": [
+   1737,
+   341
+  ],
+  "elevation_deg": 60.0,
+  "slots": [
+   [
+    470.752,
+    225.292
+   ],
+   [
+    599.834,
+    225.292
+   ],
+   [
+    728.917,
+    225.292
+   ],
+   [
+    858.0,
+    225.292
+   ],
+   [
+    987.083,
+    225.292
+   ],
+   [
+    1116.166,
+    225.292
+   ],
+   [
+    1245.248,
+    225.292
+   ]
+  ],
+  "ledge_top": 234.838,
+  "tile": {
+   "size": [
+    144,
+    140
+   ],
+   "offset": [
+    -69.0,
+    -127.29199999999992
+   ],
+   "face": [
+    [
+     -49.00400000000002,
+     -103.98399999999992
+    ],
+    [
+     49.00400000000002,
+     -103.98399999999992
+    ],
+    [
+     49.00400000000002,
+     -5.975999999999885
+    ],
+    [
+     -49.00400000000002,
+     -5.975999999999885
+    ]
+   ]
+  }
+ },
+ "bytes": {
+  "board.webp": 331620,
+  "board.avif": 134524,
+  "board@1x.webp": 128732,
+  "board@1x.avif": 57045,
+  "rack-back.webp": 66504,
+  "rack-back.avif": 22522,
+  "rack-back@1x.webp": 25340,
+  "rack-back@1x.avif": 10033,
+  "rack-front.webp": 14874,
+  "rack-front.avif": 8240,
+  "rack-front@1x.webp": 6324,
+  "rack-front@1x.avif": 4367,
+  "tile-A.webp": 3252,
+  "tile-A.avif": 1983,
+  "tile-A@1x.webp": 1538,
+  "tile-A@1x.avif": 1444,
+  "tile-B.webp": 3350,
+  "tile-B.avif": 1998,
+  "tile-B@1x.webp": 1534,
+  "tile-B@1x.avif": 1442,
+  "tile-C.webp": 3322,
+  "tile-C.avif": 1997,
+  "tile-C@1x.webp": 1530,
+  "tile-C@1x.avif": 1430,
+  "tile-D.webp": 3360,
+  "tile-D.avif": 1971,
+  "tile-D@1x.webp": 1494,
+  "tile-D@1x.avif": 1434,
+  "tile-E.webp": 3238,
+  "tile-E.avif": 1924,
+  "tile-E@1x.webp": 1488,
+  "tile-E@1x.avif": 1413,
+  "tile-F.webp": 3160,
+  "tile-F.avif": 1934,
+  "tile-F@1x.webp": 1502,
+  "tile-F@1x.avif": 1430,
+  "tile-G.webp": 3322,
+  "tile-G.avif": 2019,
+  "tile-G@1x.webp": 1502,
+  "tile-G@1x.avif": 1446,
+  "tile-H.webp": 3196,
+  "tile-H.avif": 1932,
+  "tile-H@1x.webp": 1516,
+  "tile-H@1x.avif": 1423,
+  "tile-I.webp": 3224,
+  "tile-I.avif": 1904,
+  "tile-I@1x.webp": 1502,
+  "tile-I@1x.avif": 1405,
+  "tile-J.webp": 3172,
+  "tile-J.avif": 1956,
+  "tile-J@1x.webp": 1512,
+  "tile-J@1x.avif": 1416,
+  "tile-K.webp": 3292,
+  "tile-K.avif": 1990,
+  "tile-K@1x.webp": 1518,
+  "tile-K@1x.avif": 1442,
+  "tile-L.webp": 3236,
+  "tile-L.avif": 1904,
+  "tile-L@1x.webp": 1488,
+  "tile-L@1x.avif": 1402,
+  "tile-M.webp": 3492,
+  "tile-M.avif": 2073,
+  "tile-M@1x.webp": 1602,
+  "tile-M@1x.avif": 1461,
+  "tile-N.webp": 3334,
+  "tile-N.avif": 1966,
+  "tile-N@1x.webp": 1536,
+  "tile-N@1x.avif": 1443,
+  "tile-O.webp": 3308,
+  "tile-O.avif": 1981,
+  "tile-O@1x.webp": 1548,
+  "tile-O@1x.avif": 1431,
+  "tile-P.webp": 3320,
+  "tile-P.avif": 1964,
+  "tile-P@1x.webp": 1526,
+  "tile-P@1x.avif": 1429,
+  "tile-Q.webp": 3412,
+  "tile-Q.avif": 2067,
+  "tile-Q@1x.webp": 1560,
+  "tile-Q@1x.avif": 1446,
+  "tile-R.webp": 3288,
+  "tile-R.avif": 1957,
+  "tile-R@1x.webp": 1518,
+  "tile-R@1x.avif": 1436,
+  "tile-S.webp": 3352,
+  "tile-S.avif": 2008,
+  "tile-S@1x.webp": 1510,
+  "tile-S@1x.avif": 1444,
+  "tile-T.webp": 3256,
+  "tile-T.avif": 1912,
+  "tile-T@1x.webp": 1492,
+  "tile-T@1x.avif": 1397,
+  "tile-U.webp": 3346,
+  "tile-U.avif": 1962,
+  "tile-U@1x.webp": 1514,
+  "tile-U@1x.avif": 1439,
+  "tile-V.webp": 3276,
+  "tile-V.avif": 1953,
+  "tile-V@1x.webp": 1526,
+  "tile-V@1x.avif": 1435,
+  "tile-W.webp": 3426,
+  "tile-W.avif": 2048,
+  "tile-W@1x.webp": 1614,
+  "tile-W@1x.avif": 1461,
+  "tile-X.webp": 3422,
+  "tile-X.avif": 2023,
+  "tile-X@1x.webp": 1532,
+  "tile-X@1x.avif": 1451,
+  "tile-Y.webp": 3268,
+  "tile-Y.avif": 1958,
+  "tile-Y@1x.webp": 1506,
+  "tile-Y@1x.avif": 1447,
+  "tile-Z.webp": 3380,
+  "tile-Z.avif": 2000,
+  "tile-Z@1x.webp": 1520,
+  "tile-Z@1x.avif": 1428,
+  "tile-_.webp": 2928,
+  "tile-_.avif": 1843,
+  "tile-_@1x.webp": 1382,
+  "tile-_@1x.avif": 1300,
+  "rack-tile-A.webp": 3684,
+  "rack-tile-A.avif": 1983,
+  "rack-tile-A@1x.webp": 1852,
+  "rack-tile-A@1x.avif": 1504,
+  "rack-tile-B.webp": 3746,
+  "rack-tile-B.avif": 2044,
+  "rack-tile-B@1x.webp": 1830,
+  "rack-tile-B@1x.avif": 1500,
+  "rack-tile-C.webp": 3720,
+  "rack-tile-C.avif": 2075,
+  "rack-tile-C@1x.webp": 1772,
+  "rack-tile-C@1x.avif": 1499,
+  "rack-tile-D.webp": 3762,
+  "rack-tile-D.avif": 2026,
+  "rack-tile-D@1x.webp": 1804,
+  "rack-tile-D@1x.avif": 1502,
+  "rack-tile-E.webp": 3584,
+  "rack-tile-E.avif": 1958,
+  "rack-tile-E@1x.webp": 1768,
+  "rack-tile-E@1x.avif": 1470,
+  "rack-tile-F.webp": 3560,
+  "rack-tile-F.avif": 1988,
+  "rack-tile-F@1x.webp": 1788,
+  "rack-tile-F@1x.avif": 1493,
+  "rack-tile-G.webp": 3800,
+  "rack-tile-G.avif": 2066,
+  "rack-tile-G@1x.webp": 1830,
+  "rack-tile-G@1x.avif": 1517,
+  "rack-tile-H.webp": 3670,
+  "rack-tile-H.avif": 1992,
+  "rack-tile-H@1x.webp": 1780,
+  "rack-tile-H@1x.avif": 1492,
+  "rack-tile-I.webp": 3388,
+  "rack-tile-I.avif": 1886,
+  "rack-tile-I@1x.webp": 1646,
+  "rack-tile-I@1x.avif": 1434,
+  "rack-tile-J.webp": 3568,
+  "rack-tile-J.avif": 1961,
+  "rack-tile-J@1x.webp": 1790,
+  "rack-tile-J@1x.avif": 1481,
+  "rack-tile-K.webp": 3740,
+  "rack-tile-K.avif": 2049,
+  "rack-tile-K@1x.webp": 1808,
+  "rack-tile-K@1x.avif": 1514,
+  "rack-tile-L.webp": 3454,
+  "rack-tile-L.avif": 1900,
+  "rack-tile-L@1x.webp": 1678,
+  "rack-tile-L@1x.avif": 1449,
+  "rack-tile-M.webp": 4028,
+  "rack-tile-M.avif": 2128,
+  "rack-tile-M@1x.webp": 1998,
+  "rack-tile-M@1x.avif": 1564,
+  "rack-tile-N.webp": 3644,
+  "rack-tile-N.avif": 1981,
+  "rack-tile-N@1x.webp": 1854,
+  "rack-tile-N@1x.avif": 1484,
+  "rack-tile-O.webp": 3748,
+  "rack-tile-O.avif": 2028,
+  "rack-tile-O@1x.webp": 1822,
+  "rack-tile-O@1x.avif": 1525,
+  "rack-tile-P.webp": 3648,
+  "rack-tile-P.avif": 2007,
+  "rack-tile-P@1x.webp": 1788,
+  "rack-tile-P@1x.avif": 1487,
+  "rack-tile-Q.webp": 3960,
+  "rack-tile-Q.avif": 2094,
+  "rack-tile-Q@1x.webp": 1978,
+  "rack-tile-Q@1x.avif": 1550,
+  "rack-tile-R.webp": 3734,
+  "rack-tile-R.avif": 1976,
+  "rack-tile-R@1x.webp": 1832,
+  "rack-tile-R@1x.avif": 1509,
+  "rack-tile-S.webp": 3674,
+  "rack-tile-S.avif": 2036,
+  "rack-tile-S@1x.webp": 1844,
+  "rack-tile-S@1x.avif": 1522,
+  "rack-tile-T.webp": 3440,
+  "rack-tile-T.avif": 1931,
+  "rack-tile-T@1x.webp": 1676,
+  "rack-tile-T@1x.avif": 1433,
+  "rack-tile-U.webp": 3706,
+  "rack-tile-U.avif": 1974,
+  "rack-tile-U@1x.webp": 1840,
+  "rack-tile-U@1x.avif": 1492,
+  "rack-tile-V.webp": 3686,
+  "rack-tile-V.avif": 2012,
+  "rack-tile-V@1x.webp": 1830,
+  "rack-tile-V@1x.avif": 1487,
+  "rack-tile-W.webp": 4006,
+  "rack-tile-W.avif": 2097,
+  "rack-tile-W@1x.webp": 2024,
+  "rack-tile-W@1x.avif": 1552,
+  "rack-tile-X.webp": 3808,
+  "rack-tile-X.avif": 2114,
+  "rack-tile-X@1x.webp": 1852,
+  "rack-tile-X@1x.avif": 1540,
+  "rack-tile-Y.webp": 3710,
+  "rack-tile-Y.avif": 2045,
+  "rack-tile-Y@1x.webp": 1890,
+  "rack-tile-Y@1x.avif": 1511,
+  "rack-tile-Z.webp": 3782,
+  "rack-tile-Z.avif": 2004,
+  "rack-tile-Z@1x.webp": 1882,
+  "rack-tile-Z@1x.avif": 1499,
+  "rack-tile-_.webp": 3210,
+  "rack-tile-_.avif": 1827,
+  "rack-tile-_@1x.webp": 1528,
+  "rack-tile-_@1x.avif": 1379,
+  "tile.webp": 2928,
+  "tile.avif": 1843,
+  "tile@1x.webp": 1382,
+  "tile@1x.avif": 1300,
+  "rack-tile.webp": 3210,
+  "rack-tile.avif": 1827,
+  "rack-tile@1x.webp": 1528,
+  "rack-tile@1x.avif": 1379
+ }
+}
