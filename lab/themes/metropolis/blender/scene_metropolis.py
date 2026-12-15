@@ -47,8 +47,28 @@ rep("def enamel_material():\n", "def enamel_material():\n    if 'enamel' in HOOK
 block = open(os.path.join(HERE, 'metropolis_block.py')).read()
 rep("for k_ in ('cell', 'lattice', 'relief'):", block + "\nfor k_ in ('cell', 'lattice', 'relief'):")
 
+# --save-blend <file.blend>: after the pass has built its scene, pack every image and save it (David: keep the 3D work).
+# --no-render: build only (with --save-blend, saves the scene without spending render time).
+SAVE = sys.argv[sys.argv.index('--save-blend') + 1] if '--save-blend' in sys.argv else None
+if '--no-render' in sys.argv:
+    rep("def render(path):\n", "def render(path):\n    return\n")
+
 if '--theme' not in sys.argv:
     sys.argv += ['--theme', 'metropolis']
 sys.argv = [SHARED] + sys.argv[1:]
 g = {'__name__': '__main__', '__file__': SHARED}
 exec(compile(src, SHARED, 'exec'), g)
+if SAVE:
+    import bpy
+    if '--demo-tiles' in sys.argv:   # the page's demo position: DECO / JEWEL / OPAL on the board, QUARTZ + blank in the rack
+        for word, c, r, dc, dr in (('DECO', 5, 7, 1, 0), ('JEWEL', 6, 6, 0, 1), ('OPAL', 3, 10, 1, 0)):
+            for k, ch in enumerate(word):
+                if (word == 'JEWEL' and k == 1) or (word == 'OPAL' and k == 3):
+                    continue          # shared squares already hold DECO's E and JEWEL's L
+                x, y = g['cell_center'](c + k * dc, r + k * dr)
+                out, fills = g['engraved_tile'](ch, g['VALUES'][ch]); g['place_tile'](out, fills, (x, y, -g['WELL']))
+        for i, ch in enumerate('QUARTZ_'):
+            g['rack_tile4'](i, ch)
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(SAVE), compress=True)
+    print('SAVED', SAVE)
