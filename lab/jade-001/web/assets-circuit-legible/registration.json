@@ -1,0 +1,254 @@
+{
+ "attached": false,
+ "view": "legible",
+ "grid_intrusions": [],
+ "board": {
+  "size": [
+   1739,
+   1692
+  ],
+  "overlap": 0,
+  "crossings_fixed": 6976,
+  "tilt_deg": null,
+  "camera": "orthographic, tilted from overhead (tools/viewhook TE_VIEW=board)",
+  "grid": {
+   "tl": [
+    162.901,
+    169.108
+   ],
+   "tr": [
+    1547.099,
+    169.108
+   ],
+   "br": [
+    1547.099,
+    1469.828
+   ],
+   "bl": [
+    162.901,
+    1469.828
+   ]
+  },
+  "inlays": {},
+  "tile": {
+   "size": [
+    112,
+    112
+   ],
+   "offset": [
+    -6.860000000000014,
+    -12.11099999999999
+   ],
+   "face": [
+    [
+     8.30499999999995,
+     3.3859999999999673
+    ],
+    [
+     83.97500000000002,
+     3.3859999999999673
+    ],
+    [
+     83.97500000000002,
+     74.49199999999996
+    ],
+    [
+     8.30499999999995,
+     74.49199999999996
+    ]
+   ],
+   "ref_cell": [
+    92.27999999999997,
+    86.71500000000003
+   ],
+   "letters": true,
+   "perspective": false
+  }
+ },
+ "rack": {
+  "size": [
+   1757,
+   578
+  ],
+  "camera": "orthographic, low frontal (tools/viewhook TE_VIEW=rack)",
+  "slots": [
+   [
+    294.013,
+    436.127
+   ],
+   [
+    489.342,
+    436.127
+   ],
+   [
+    684.671,
+    436.127
+   ],
+   [
+    880.0,
+    436.127
+   ],
+   [
+    1075.329,
+    436.127
+   ],
+   [
+    1270.658,
+    436.127
+   ],
+   [
+    1465.987,
+    436.127
+   ]
+  ],
+  "ledge_top": 420.765,
+  "tile": {
+   "size": [
+    202,
+    187
+   ],
+   "offset": [
+    -98.0,
+    -151.127
+   ],
+   "face": [
+    [
+     -74.15300000000002,
+     -133.43900000000002
+    ],
+    [
+     74.15300000000002,
+     -133.43900000000002
+    ],
+    [
+     74.15300000000002,
+     -7.668999999999983
+    ],
+    [
+     -74.15300000000002,
+     -7.668999999999983
+    ]
+   ]
+  }
+ },
+ "bytes": {
+  "board.webp": 444002,
+  "board@1x.webp": 137504,
+  "tile-A.webp": 3920,
+  "tile-A@1x.webp": 1648,
+  "tile-B.webp": 4030,
+  "tile-B@1x.webp": 1622,
+  "tile-C.webp": 4022,
+  "tile-C@1x.webp": 1644,
+  "tile-D.webp": 4012,
+  "tile-D@1x.webp": 1658,
+  "tile-E.webp": 3908,
+  "tile-E@1x.webp": 1604,
+  "tile-F.webp": 3870,
+  "tile-F@1x.webp": 1600,
+  "tile-G.webp": 4032,
+  "tile-G@1x.webp": 1688,
+  "tile-H.webp": 3992,
+  "tile-H@1x.webp": 1636,
+  "tile-I.webp": 3722,
+  "tile-I@1x.webp": 1546,
+  "tile-J.webp": 3848,
+  "tile-J@1x.webp": 1570,
+  "tile-K.webp": 4070,
+  "tile-K@1x.webp": 1634,
+  "tile-L.webp": 3762,
+  "tile-L@1x.webp": 1584,
+  "tile-M.webp": 4104,
+  "tile-M@1x.webp": 1718,
+  "tile-N.webp": 3980,
+  "tile-N@1x.webp": 1652,
+  "tile-O.webp": 4036,
+  "tile-O@1x.webp": 1698,
+  "tile-P.webp": 3908,
+  "tile-P@1x.webp": 1596,
+  "tile-Q.webp": 4338,
+  "tile-Q@1x.webp": 1756,
+  "tile-R.webp": 4008,
+  "tile-R@1x.webp": 1638,
+  "tile-S.webp": 4008,
+  "tile-S@1x.webp": 1672,
+  "tile-T.webp": 3832,
+  "tile-T@1x.webp": 1636,
+  "tile-U.webp": 3938,
+  "tile-U@1x.webp": 1614,
+  "tile-V.webp": 3940,
+  "tile-V@1x.webp": 1608,
+  "tile-W.webp": 4090,
+  "tile-W@1x.webp": 1688,
+  "tile-X.webp": 4130,
+  "tile-X@1x.webp": 1688,
+  "tile-Y.webp": 3912,
+  "tile-Y@1x.webp": 1612,
+  "tile-Z.webp": 4054,
+  "tile-Z@1x.webp": 1694,
+  "tile-_.webp": 3374,
+  "tile-_@1x.webp": 1460,
+  "tile.webp": 3374,
+  "tile@1x.webp": 1460,
+  "rack-back.webp": 44156,
+  "rack-back@1x.webp": 18088,
+  "rack-front.webp": 30320,
+  "rack-front@1x.webp": 11882,
+  "rack-tile-A.webp": 3358,
+  "rack-tile-A@1x.webp": 1950,
+  "rack-tile-B.webp": 3508,
+  "rack-tile-B@1x.webp": 2004,
+  "rack-tile-C.webp": 3574,
+  "rack-tile-C@1x.webp": 2030,
+  "rack-tile-D.webp": 3472,
+  "rack-tile-D@1x.webp": 1986,
+  "rack-tile-E.webp": 3322,
+  "rack-tile-E@1x.webp": 1936,
+  "rack-tile-F.webp": 3290,
+  "rack-tile-F@1x.webp": 1880,
+  "rack-tile-G.webp": 3592,
+  "rack-tile-G@1x.webp": 2030,
+  "rack-tile-H.webp": 3360,
+  "rack-tile-H@1x.webp": 1920,
+  "rack-tile-I.webp": 3074,
+  "rack-tile-I@1x.webp": 1762,
+  "rack-tile-J.webp": 3380,
+  "rack-tile-J@1x.webp": 1882,
+  "rack-tile-K.webp": 3530,
+  "rack-tile-K@1x.webp": 2020,
+  "rack-tile-L.webp": 3168,
+  "rack-tile-L@1x.webp": 1814,
+  "rack-tile-M.webp": 3712,
+  "rack-tile-M@1x.webp": 2112,
+  "rack-tile-N.webp": 3348,
+  "rack-tile-N@1x.webp": 1958,
+  "rack-tile-O.webp": 3528,
+  "rack-tile-O@1x.webp": 2018,
+  "rack-tile-P.webp": 3400,
+  "rack-tile-P@1x.webp": 1922,
+  "rack-tile-Q.webp": 3974,
+  "rack-tile-Q@1x.webp": 2258,
+  "rack-tile-R.webp": 3390,
+  "rack-tile-R@1x.webp": 1968,
+  "rack-tile-S.webp": 3528,
+  "rack-tile-S@1x.webp": 1978,
+  "rack-tile-T.webp": 3204,
+  "rack-tile-T@1x.webp": 1844,
+  "rack-tile-U.webp": 3306,
+  "rack-tile-U@1x.webp": 1860,
+  "rack-tile-V.webp": 3412,
+  "rack-tile-V@1x.webp": 1942,
+  "rack-tile-W.webp": 3680,
+  "rack-tile-W@1x.webp": 2078,
+  "rack-tile-X.webp": 3760,
+  "rack-tile-X@1x.webp": 2078,
+  "rack-tile-Y.webp": 3446,
+  "rack-tile-Y@1x.webp": 1928,
+  "rack-tile-Z.webp": 3536,
+  "rack-tile-Z@1x.webp": 2068,
+  "rack-tile-_.webp": 2868,
+  "rack-tile-_@1x.webp": 1622,
+  "rack-tile.webp": 2868,
+  "rack-tile@1x.webp": 1622
+ }
+}

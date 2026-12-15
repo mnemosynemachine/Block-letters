@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seam import feather
 from gridfix import fix_crossings
 board, rack = (Image.open(os.path.join(src, n + '.webp')) for n in ('board', 'rack-back'))
-if not reg['board'].get('overlap') and board.height == reg['board']['size'][1]:   # packaged before the seam fix
+if reg.get('attached', True) and not reg['board'].get('overlap') and board.height == reg['board']['size'][1]:   # packaged before the seam fix
     board, rack, reg['board']['overlap'] = feather(board, rack)
 if not reg['board'].get('crossings_fixed'):                                        # packaged before the speck fix
     board, n = fix_crossings(board, reg['board']['grid']); reg['board']['crossings_fixed'] = n
