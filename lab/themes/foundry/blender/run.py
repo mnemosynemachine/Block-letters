@@ -6,6 +6,7 @@ The shared scene.py is read from disk, six small theme hooks are inserted in mem
 exact line and asserted to match exactly once, so a change upstream fails loudly instead of silently), and
 the result is executed as if it were scene.py itself (same __file__, so fonts and relative paths resolve).
 All Foundry materials and geometry are in foundry.py next to this file.
+Extra flags: --save-blend <file.blend> saves the built scene with textures packed; --no-render skips Cycles.
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +29,15 @@ hook("    if THEME != 'jade':   # glass and other themes", "    if THEME == 'fou
 hook("def build_rack():\n", "    if THEME == 'foundry':\n        return fd_rack()\n", before=False)
 hook("    fl.is_shadow_catcher = True\n", "    if THEME == 'foundry':\n        fd_lights(floor_z)\n", before=False)
 
+# --no-render: build the scene and write its JSON but skip Cycles (used with --save-blend)
+hook("def render(path):\n", "    if '--no-render' in sys.argv:\n        print('SKIP RENDER', path); return\n", before=False)
+SAVE = sys.argv[sys.argv.index('--save-blend') + 1] if '--save-blend' in sys.argv else None
+
 sys.argv = [SCENE] + sys.argv[1:]
 g = {'__name__': '__main__', '__file__': SCENE}
 exec(compile(src, SCENE, 'exec'), g)
+if SAVE:   # keep the built 3D scene (textures packed) so it never has to be rebuilt
+    import bpy
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(SAVE), compress=True)
+    print('SAVED', SAVE)
