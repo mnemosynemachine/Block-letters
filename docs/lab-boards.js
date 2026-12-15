@@ -96,7 +96,7 @@ function attach(){
 async function load(){
  const g=++generation
  hideTag();closeLegend()
- if(board==='off'){current=null;delete root.dataset.lab;delete root.dataset.labView;styleEl&&(styleEl.textContent='');syncUi();return}
+ if(board==='off'){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();return}
  let reg;try{reg=await fetchReg(board,view)}catch{if(g===generation){delete root.dataset.lab;syncUi()}return}
  if(g!==generation)return
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='labBoardStyle';document.head.append(styleEl)}

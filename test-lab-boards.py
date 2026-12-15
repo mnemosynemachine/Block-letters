@@ -81,118 +81,128 @@ with sync_playwright() as p:
             page.wait_for_function("labBoards.state.ready", timeout=20000)
             state = page.evaluate("labBoards.state")
             check(state["board"] == "alhambra" and state["view"] == "overhead", f"{engine_name} {size_name}: default is {state}")
-            page.evaluate("guestMode=true;mode('solo')")
-            page.locator("#difficulty").select_option("easy")
-            page.locator("#format").select_option("casual")
-            page.locator("#soloStart").click()
-            page.locator("#board button").first.wait_for(timeout=30000)
-            my_turn(page)
-            page.evaluate("()=>{state.board.fill('');state.last=[];render()}")
+            try:
+                page.evaluate("guestMode=true;mode('solo')")
+                page.evaluate("()=>{const d=document.getElementById('difficulty');d.value='easy';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('soloStart').click()}")
+                page.locator("#board button").first.wait_for(timeout=30000)
+                my_turn(page)
+                page.evaluate("()=>{state.board.fill('');state.last=[];render()}")
+            except Exception as e:
+                check(False, f"{engine_name} {size_name}: could not start a solo game: {str(e)[:300]}")
+                page.screenshot(path=str(out / f"error-{engine_name}-{size_name}-start.png"))
+                page.close(); continue
             for board in page.evaluate("labBoards.boards"):
                 for view in ("overhead", "seated"):
                     tag = f"{engine_name} {size_name} {board} {view}"
-                    page.evaluate("([b,v])=>labBoards.choose(b,v)", [board, view])
-                    wait_ready(page, board, view)
-                    page.evaluate("document.getElementById('board').scrollIntoView({block:'start'})")
-                    page.wait_for_timeout(60)
-                    # Make the whole board visible for hit tests (a fixed header must not cover it).
-                    page.evaluate("()=>{const r=document.getElementById('board').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)window.scrollBy(0,r.top-Math.max(0,(innerHeight-r.height)/2))}")
-                    page.wait_for_timeout(60)
-                    res = {}
-                    bad = page.evaluate("__lab.squares()")
-                    res["squares"] = 225 - len(bad)
-                    check(not bad, f"{tag}: squares hit wrong cell {bad[:5]}")
-                    rack = page.evaluate("__lab.rack()")
-                    res["rack"] = rack["count"] - len(rack["bad"])
-                    check(rack["count"] == 7 and not rack["bad"], f"{tag}: rack {rack['count']} tiles, bad {rack['bad']}")
-                    bl, bt, bw, bh = rack["board"]; rl, rt, rw, rh = rack["rack"]
-                    check(bl >= -0.5 and bl + bw <= rack["vw"] + 0.5 and rl >= -0.5 and rl + rw <= rack["vw"] + 0.5, f"{tag}: board or rack wider than the screen {rack}")
-                    if rack["attached"]:
-                        check(abs(rt - (bt + bh)) < 1 and abs(rw - bw) < 1 and abs(rl - bl) < 1, f"{tag}: seated rack not directly under the board {rack}")
-                    else:
-                        check(rt >= bt + bh - 1, f"{tag}: overhead rack overlaps the board {rack}")
-                    page.screenshot(path=str(out / f"{engine_name}-{size_name}-{board}-{view}.png"))
-                    # Drag a rack tile to a square, then tap-to-place; undo after each.
-                    drops = []
-                    for cell in (112, 7, 105, 119, 217):
-                        x, y = page.evaluate("i=>__lab.cellCenter(i)", cell)
-                        src = page.locator("#rack>button").nth(1).bounding_box()
-                        page.mouse.move(src["x"] + src["width"] / 2, src["y"] + src["height"] / 2)
-                        page.mouse.down()
-                        for s in range(1, 9):
-                            page.mouse.move(src["x"] + src["width"] / 2 + (x - src["x"] - src["width"] / 2) * s / 8, src["y"] + src["height"] / 2 + (y - src["y"] - src["height"] / 2) * s / 8)
-                        page.mouse.up()
-                        placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
-                        if placed == [cell]:
-                            drops.append(cell)
+                    try:
+                        page.evaluate("([b,v])=>labBoards.choose(b,v)", [board, view])
+                        wait_ready(page, board, view)
+                        page.evaluate("document.getElementById('board').scrollIntoView({block:'start'})")
+                        page.wait_for_timeout(60)
+                        # Make the whole board visible for hit tests (a fixed header must not cover it).
+                        page.evaluate("()=>{const r=document.getElementById('board').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)window.scrollBy(0,r.top-Math.max(0,(innerHeight-r.height)/2))}")
+                        page.wait_for_timeout(60)
+                        res = {}
+                        bad = page.evaluate("__lab.squares()")
+                        res["squares"] = 225 - len(bad)
+                        check(not bad, f"{tag}: squares hit wrong cell {bad[:5]}")
+                        rack = page.evaluate("__lab.rack()")
+                        res["rack"] = rack["count"] - len(rack["bad"])
+                        check(rack["count"] == 7 and not rack["bad"], f"{tag}: rack {rack['count']} tiles, bad {rack['bad']}")
+                        bl, bt, bw, bh = rack["board"]; rl, rt, rw, rh = rack["rack"]
+                        check(bl >= -0.5 and bl + bw <= rack["vw"] + 0.5 and rl >= -0.5 and rl + rw <= rack["vw"] + 0.5, f"{tag}: board or rack wider than the screen {rack}")
+                        if rack["attached"]:
+                            check(abs(rt - (bt + bh)) < 1 and abs(rw - bw) < 1 and abs(rl - bl) < 1, f"{tag}: seated rack not directly under the board {rack}")
                         else:
-                            check(False, f"{tag}: drag to {cell} placed {placed}")
+                            check(rt >= bt + bh - 1, f"{tag}: overhead rack overlaps the board {rack}")
+                        page.screenshot(path=str(out / f"{engine_name}-{size_name}-{board}-{view}.png"))
+                        # Drag a rack tile to a square, then tap-to-place; undo after each.
+                        drops = []
+                        for cell in (112, 7, 105, 119, 217):
+                            x, y = page.evaluate("i=>__lab.cellCenter(i)", cell)
+                            src = page.locator("#rack>button").nth(1).bounding_box()
+                            page.mouse.move(src["x"] + src["width"] / 2, src["y"] + src["height"] / 2)
+                            page.mouse.down()
+                            for s in range(1, 9):
+                                page.mouse.move(src["x"] + src["width"] / 2 + (x - src["x"] - src["width"] / 2) * s / 8, src["y"] + src["height"] / 2 + (y - src["y"] - src["height"] / 2) * s / 8)
+                            page.mouse.up()
+                            placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                            if placed == [cell]:
+                                drops.append(cell)
+                            else:
+                                check(False, f"{tag}: drag to {cell} placed {placed}")
+                            if not page.locator("#undo").is_disabled():
+                                page.locator("#undo").click()
+                        res["drops"] = len(drops)
+                        page.locator("#rack>button").nth(2).click()
+                        x, y = page.evaluate("i=>__lab.cellCenter(i)", 52)
+                        page.mouse.click(x, y)
+                        placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                        res["tap"] = placed == [52]
+                        check(placed == [52], f"{tag}: tap-to-place on 52 placed {placed}")
                         if not page.locator("#undo").is_disabled():
                             page.locator("#undo").click()
-                    res["drops"] = len(drops)
-                    page.locator("#rack>button").nth(2).click()
-                    x, y = page.evaluate("i=>__lab.cellCenter(i)", 52)
-                    page.mouse.click(x, y)
-                    placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
-                    res["tap"] = placed == [52]
-                    check(placed == [52], f"{tag}: tap-to-place on 52 placed {placed}")
-                    if not page.locator("#undo").is_disabled():
-                        page.locator("#undo").click()
-                    # A tile on every square.
-                    page.evaluate("()=>{window.__saved=state.board.slice();const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(let i=0;i<225;i++)state.board[i]=i%31===30?'e':L[i%26];render()}")
-                    page.wait_for_timeout(50)
-                    tiles = page.evaluate("__lab.tiles()")
-                    res["tiles"] = tiles["count"] - len(tiles["bad"])
-                    check(tiles["count"] == 225 and not tiles["bad"], f"{tag}: tiles {tiles['count']}, off-square {tiles['bad'][:5]}")
-                    if size_name == "ipad" and engine_name == "chromium":
-                        page.screenshot(path=str(out / f"{engine_name}-{size_name}-{board}-{view}-full.png"))
-                    page.evaluate("()=>{state.board.splice(0,225,...window.__saved);render()}")
-                    results[tag] = res
-                    print(tag, json.dumps(res), flush=True)
+                        # A tile on every square.
+                        page.evaluate("()=>{window.__saved=state.board.slice();const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(let i=0;i<225;i++)state.board[i]=i%31===30?'e':L[i%26];render()}")
+                        page.wait_for_timeout(50)
+                        tiles = page.evaluate("__lab.tiles()")
+                        res["tiles"] = tiles["count"] - len(tiles["bad"])
+                        check(tiles["count"] == 225 and not tiles["bad"], f"{tag}: tiles {tiles['count']}, off-square {tiles['bad'][:5]}")
+                        if size_name == "ipad" and engine_name == "chromium":
+                            page.screenshot(path=str(out / f"{engine_name}-{size_name}-{board}-{view}-full.png"))
+                        page.evaluate("()=>{state.board.splice(0,225,...window.__saved);render()}")
+                        results[tag] = res
+                        print(tag, json.dumps(res), flush=True)
+                    except Exception as e:
+                        check(False, f"{tag}: {type(e).__name__}: {str(e)[:300]}")
+                        page.screenshot(path=str(out / f"error-{engine_name}-{size_name}-{board}-{view}.png"))
             # Bonus tag and legend (Alhambra and two more boards, both views).
             for board in ("alhambra", "jade", "murano"):
                 for view in ("overhead", "seated"):
                     tag = f"{engine_name} {size_name} {board} {view}"
-                    page.evaluate("([b,v])=>labBoards.choose(b,v)", [board, view])
-                    wait_ready(page, board, view)
-                    page.evaluate("()=>{const r=document.getElementById('board').getBoundingClientRect();window.scrollBy(0,r.top-Math.max(0,(innerHeight-r.height)/2))}")
-                    page.wait_for_timeout(60)
-                    x, y = page.evaluate("i=>__lab.cellCenter(i)", 16)  # B2, double word
-                    page.mouse.click(x, y)
-                    page.wait_for_timeout(260)
-                    shown = page.evaluate("()=>{const t=document.getElementById('labTag');return t&&!t.hidden&&t.classList.contains('show')?t.textContent:''}")
-                    check(shown.startswith("Double word"), f"{tag}: tag on B2 showed {shown!r}")
-                    rack = page.locator("#rack").bounding_box(); tg = page.locator("#labTag").bounding_box()
-                    check(tg and tg["y"] + tg["height"] <= rack["y"], f"{tag}: tag covers the rack {tg} {rack}")
-                    if engine_name == "chromium":
-                        clip = {"x": max(0, tg["x"] - 60), "y": max(0, tg["y"] - 30), "width": min(viewport["width"] - max(0, tg["x"] - 60), tg["width"] + 120), "height": 180}
-                        page.screenshot(path=str(out / f"tag-{size_name}-{board}-{view}.png"), clip=clip)
-                    nx, ny = page.evaluate("i=>__lab.cellCenter(i)", 17)  # C2, plain square
-                    page.mouse.click(nx, ny)
-                    page.wait_for_timeout(260)
-                    check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag did not close on the next tap")
-                    # With a tile selected, a tap on a bonus square places the tile (no tag).
-                    page.locator("#rack>button").nth(0).click()
-                    page.mouse.click(x, y)
-                    placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
-                    check(placed == [16], f"{tag}: tap with a tile selected placed {placed}")
-                    check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag shown while placing")
-                    if not page.locator("#undo").is_disabled():
-                        page.locator("#undo").click()
-                    if not touch:
-                        cx, cy = page.evaluate("i=>__lab.cellCenter(i)", 0)  # A1, triple word
-                        page.mouse.move(cx, cy); page.wait_for_timeout(500)
-                        check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: hover tag too early")
-                        page.wait_for_timeout(800)
-                        shown = page.evaluate("()=>document.getElementById('labTag').textContent")
-                        check(page.evaluate("()=>!document.getElementById('labTag').hidden") and shown.startswith("Triple word"), f"{tag}: hover tag {shown!r}")
-                        page.mouse.move(nx, ny); page.wait_for_timeout(260)
-                    page.locator("#labKey").click()
-                    check(page.locator("#labLegend").is_visible(), f"{tag}: legend did not open")
-                    if engine_name == "chromium":
-                        page.screenshot(path=str(out / f"legend-open-{size_name}-{board}-{view}.png"))
-                    page.locator("#labKey").click()
-                    check(not page.locator("#labLegend").is_visible(), f"{tag}: legend did not close")
+                    try:
+                        page.evaluate("([b,v])=>labBoards.choose(b,v)", [board, view])
+                        wait_ready(page, board, view)
+                        page.evaluate("()=>{const r=document.getElementById('board').getBoundingClientRect();window.scrollBy(0,r.top-Math.max(0,(innerHeight-r.height)/2))}")
+                        page.wait_for_timeout(60)
+                        x, y = page.evaluate("i=>__lab.cellCenter(i)", 16)  # B2, double word
+                        page.mouse.click(x, y)
+                        page.wait_for_timeout(260)
+                        shown = page.evaluate("()=>{const t=document.getElementById('labTag');return t&&!t.hidden&&t.classList.contains('show')?t.textContent:''}")
+                        check(shown.startswith("Double word"), f"{tag}: tag on B2 showed {shown!r}")
+                        rack = page.locator("#rack").bounding_box(); tg = page.locator("#labTag").bounding_box()
+                        check(tg and tg["y"] + tg["height"] <= rack["y"], f"{tag}: tag covers the rack {tg} {rack}")
+                        if engine_name == "chromium":
+                            clip = {"x": max(0, tg["x"] - 60), "y": max(0, tg["y"] - 30), "width": min(viewport["width"] - max(0, tg["x"] - 60), tg["width"] + 120), "height": 180}
+                            page.screenshot(path=str(out / f"tag-{size_name}-{board}-{view}.png"), clip=clip)
+                        nx, ny = page.evaluate("i=>__lab.cellCenter(i)", 17)  # C2, plain square
+                        page.mouse.click(nx, ny)
+                        page.wait_for_timeout(260)
+                        check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag did not close on the next tap")
+                        # With a tile selected, a tap on a bonus square places the tile (no tag).
+                        page.locator("#rack>button").nth(0).click()
+                        page.mouse.click(x, y)
+                        placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                        check(placed == [16], f"{tag}: tap with a tile selected placed {placed}")
+                        check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag shown while placing")
+                        if not page.locator("#undo").is_disabled():
+                            page.locator("#undo").click()
+                        if not touch:
+                            cx, cy = page.evaluate("i=>__lab.cellCenter(i)", 0)  # A1, triple word
+                            page.mouse.move(cx, cy); page.wait_for_timeout(500)
+                            check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: hover tag too early")
+                            page.wait_for_timeout(800)
+                            shown = page.evaluate("()=>document.getElementById('labTag').textContent")
+                            check(page.evaluate("()=>!document.getElementById('labTag').hidden") and shown.startswith("Triple word"), f"{tag}: hover tag {shown!r}")
+                            page.mouse.move(nx, ny); page.wait_for_timeout(260)
+                        page.locator("#labKey").click()
+                        check(page.locator("#labLegend").is_visible(), f"{tag}: legend did not open")
+                        if engine_name == "chromium":
+                            page.screenshot(path=str(out / f"legend-open-{size_name}-{board}-{view}.png"))
+                        page.locator("#labKey").click()
+                        check(not page.locator("#labLegend").is_visible(), f"{tag}: legend did not close")
+                    except Exception as e:
+                        check(False, f"{tag}: tag/legend {type(e).__name__}: {str(e)[:300]}")
             # Labels off by default; the settings switch turns them on.
             check(page.evaluate("()=>!document.documentElement.dataset.labLabels"), f"{engine_name} {size_name}: labels on by default")
             check(not errors, f"{engine_name} {size_name}: page errors {errors[:3]}")
