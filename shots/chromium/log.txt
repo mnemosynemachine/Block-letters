@@ -1,0 +1,46 @@
+chromium phone alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone alhambra seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone jade overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone jade seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone murano overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone murano seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone maison overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium phone circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad alhambra seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 495.71875, 565.953125, 121.625], 'board': [22, 78, 585.953125, 405.71875], 'attached': True, 'vw': 1024}
+chromium ipad alhambra seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad jade overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad jade seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 503.375, 565.953125, 110.421875], 'board': [22, 78, 585.953125, 413.375], 'attached': True, 'vw': 1024}
+chromium ipad jade seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad murano overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad murano seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 500.59375, 565.953125, 110.09375], 'board': [22, 78, 585.953125, 410.59375], 'attached': True, 'vw': 1024}
+chromium ipad murano seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad maison overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad maison seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 499.90625, 565.953125, 109.8125], 'board': [22, 78, 585.953125, 409.90625], 'attached': True, 'vw': 1024}
+chromium ipad maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad foundry seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 515.984375, 565.953125, 106.90625], 'board': [22, 78, 585.953125, 425.984375], 'attached': True, 'vw': 1024}
+chromium ipad foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad basilica seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 505.28125, 565.953125, 103.71875], 'board': [22, 78, 585.953125, 415.28125], 'attached': True, 'vw': 1024}
+chromium ipad basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad metropolis seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 500.703125, 565.953125, 110.015625], 'board': [22, 78, 585.953125, 410.703125], 'attached': True, 'vw': 1024}
+chromium ipad metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad cabinetmaker seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 496.5, 565.953125, 111.75], 'board': [22, 78, 585.953125, 406.5], 'attached': True, 'vw': 1024}
+chromium ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+chromium ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad circuit seated: seated rack not directly under the board {'count': 7, 'bad': [], 'rack': [42, 496.328125, 565.953125, 116.25], 'board': [22, 78, 585.953125, 406.328125], 'attached': True, 'vw': 1024}
+chromium ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+36 board/view/size/engine runs, 9 failures
