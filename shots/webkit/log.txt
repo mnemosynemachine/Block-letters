@@ -1,198 +1,37 @@
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible touch-dropped tile
-FAIL webkit phone alhambra overhead: assigned blank letter invisible
-FAIL webkit phone alhambra overhead: moved blank lost its letter
 webkit phone alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone alhambra seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/alhambra/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone alhambra seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible touch-dropped tile
-FAIL webkit phone jade overhead: assigned blank letter invisible
-FAIL webkit phone jade overhead: moved blank lost its letter
 webkit phone jade overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone jade seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"oards/jade/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone jade seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone murano overhead: assigned blank letter invisible
-FAIL webkit phone murano overhead: moved blank lost its letter
 webkit phone murano overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone murano seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/murano/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone murano seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone maison overhead: assigned blank letter invisible
-FAIL webkit phone maison overhead: moved blank lost its letter
 webkit phone maison overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone maison seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/maison/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone foundry overhead: assigned blank letter invisible
-FAIL webkit phone foundry overhead: moved blank lost its letter
 webkit phone foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone foundry seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"ds/foundry/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone basilica overhead: assigned blank letter invisible
-FAIL webkit phone basilica overhead: moved blank lost its letter
 webkit phone basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone basilica seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/basilica/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone metropolis overhead: moved blank lost its letter
 webkit phone metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone metropolis seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"metropolis/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone cabinetmaker overhead: assigned blank letter invisible
-FAIL webkit phone cabinetmaker overhead: moved blank lost its letter
 webkit phone cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone cabinetmaker seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"binetmaker/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit phone circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit phone circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit phone circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit phone circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit phone circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit phone circuit overhead: assigned blank letter invisible
-FAIL webkit phone circuit overhead: moved blank lost its letter
 webkit phone circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit phone circuit seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"ds/circuit/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit phone circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad alhambra overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"alhambra/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible touch-dropped tile
-FAIL webkit ipad alhambra overhead: moved blank lost its letter
 webkit ipad alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad alhambra seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/alhambra/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad alhambra seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad jade overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/jade/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible touch-dropped tile
-FAIL webkit ipad jade overhead: assigned blank letter invisible
-FAIL webkit ipad jade overhead: moved blank lost its letter
 webkit ipad jade overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad jade seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"oards/jade/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad jade seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad murano overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/murano/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad murano overhead: assigned blank letter invisible
-FAIL webkit ipad murano overhead: moved blank lost its letter
 webkit ipad murano overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad murano seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/murano/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad murano seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad maison overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/maison/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad maison overhead: assigned blank letter invisible
-FAIL webkit ipad maison overhead: moved blank lost its letter
 webkit ipad maison overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad maison seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"rds/maison/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad foundry overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/foundry/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad foundry overhead: assigned blank letter invisible
-FAIL webkit ipad foundry overhead: moved blank lost its letter
 webkit ipad foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad foundry seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"ds/foundry/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad basilica overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"basilica/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad basilica overhead: moved blank lost its letter
 webkit ipad basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad basilica seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"s/basilica/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad metropolis overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"tropolis/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad metropolis overhead: moved blank lost its letter
 webkit ipad metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad metropolis seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"metropolis/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad cabinetmaker overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"netmaker/overhead/tiles.webp\")","w":"143.890625px","h":"145.890625px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad cabinetmaker overhead: assigned blank letter invisible
-FAIL webkit ipad cabinetmaker overhead: moved blank lost its letter
 webkit ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad cabinetmaker seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"binetmaker/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 112
-FAIL webkit ipad circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
-FAIL webkit ipad circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 105
-FAIL webkit ipad circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 119
-FAIL webkit ipad circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible dropped tile at 217
-FAIL webkit ipad circuit overhead: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"/circuit/overhead/tiles.webp\")","w":"144px","h":"145.96875px","bop":"","bvis":"visible"} invisible tapped tile
-FAIL webkit ipad circuit overhead: assigned blank letter invisible
-FAIL webkit ipad circuit overhead: moved blank lost its letter
 webkit ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad circuit seated: {"cls":"tile draft","vis":"visible","disp":"block","op":"1","content":"\"\"","img":"ds/circuit/seated/tiles.webp\")","w":"146.96875px","h":"139.96875px","bop":"","bvis":"visible"} invisible dropped tile at 7
 webkit ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-36 board/view/size/engine runs, 161 failures
+36 board/view/size/engine runs, 0 failures
