@@ -1749,6 +1749,9 @@ if THEME == 'maison':
             parts['ends'].append(p)
         return parts
 
+    if '--skip-render' in args:   # used with --save-blend: build the scene and save it without rendering again
+        def render(path):
+            print('SKIP RENDER', path)
     _engraved_tile_jade = engraved_tile
     def engraved_tile(letter, value):
         out, fills = _engraved_tile_jade(letter, value)
@@ -2103,3 +2106,9 @@ elif PASS.startswith('rack'):
 with open(os.path.join(OUT, f'{PASS}_{VIEW}.json' if not PASS.startswith('rack') else f'{PASS}.json'), 'w') as f:
     json.dump(reg, f, indent=1)
 print('DONE', PASS, VIEW)
+SAVE = opt('--save-blend', '')   # Maison: keep the built 3D scene (textures packed) so it never has to be rebuilt
+if SAVE:
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(SAVE), compress=True)
+    print('SAVED', SAVE)
+
