@@ -278,7 +278,9 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                 page.wait_for_timeout(260)
                 check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag did not close on the next tap")
                 # With a tile selected, a tap on a bonus square places the tile (no tag).
+                page.evaluate("()=>{selected=-1;render()}")
                 page.locator("#rack>button:not(.blank)").nth(0).click()
+                check(page.evaluate("()=>!!document.querySelector('#rack>button.selected')"), f"{tag}: rack tile did not select")
                 page.mouse.click(x, y)
                 placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                 check(placed == [16], f"{tag}: tap with a tile selected placed {placed}")

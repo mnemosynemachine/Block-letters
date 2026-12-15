@@ -176,7 +176,7 @@ function hideTag(){
 // The hover tag only shows for the square the pointer is really on now; a board redraw can leave a stale :hover.
 const lastPointer={x:-1,y:-1}
 const underPointer=cell=>document.elementFromPoint(lastPointer.x,lastPointer.y)?.closest?.('#board>[data-cell]')===cell
-const tileHeld=()=>!!document.querySelector('#rack>button.selected')||root.getAttribute('data-tile-drag')==='true'
+const tileHeld=()=>{try{if(typeof selected==='number'&&selected>=0)return true}catch{}return !!document.querySelector('#rack>button.selected')||root.getAttribute('data-tile-drag')==='true'}
 const dragging=()=>root.getAttribute('data-tile-drag')==='true'
 function wireBoard(){
  const bd=$('board');if(!bd||bd.dataset.labWired)return;bd.dataset.labWired='1'
