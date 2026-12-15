@@ -60,7 +60,7 @@ d.rectangle([0, 150, RW - 1, RH - 1], fill=EDGE + (255,))
 front.save(out / "rack-front.webp", lossless=True)
 
 reg = {
-    "theme": "ocean",
+    # No "theme": the skin dresses whichever board theme is chosen (a known theme name here would limit it to that one).
     "note": "Synthetic test skin from tools/make-test-skin.py; not art.",
     "board": {"size": [BW, BH], "grid": {"tl": [M, M], "tr": [M + G, M], "br": [M + G, M + G], "bl": [M, M + G]},
               "tile": {"size": [110, 118], "offset": [-5, -6]}},

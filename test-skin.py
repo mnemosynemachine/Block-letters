@@ -48,7 +48,7 @@ pending={};assigned={};selected=-1;s.last=[];
 if(kind==='letters'){put(2,1,'ABCDEFGHIJKLM');put(4,1,'NOPQRSTUVWXYZ');put(6,1,'jADE');}
 s.rack=['T','I','L','E','?','S','K'];s.turn=0;s.review=null;s.over=false;render();}"""
 
-def start(browser, query):
+def start(browser, query, theme="ocean"):
     # A fresh page (and storage) for each step, so a saved game or an earlier skin cannot carry over.
     page = browser.new_page(viewport={"width": 1024, "height": 1366}, color_scheme="dark")
     page.on("console", lambda m: m.type == "error" and print("console", m.text[:200]))
@@ -58,15 +58,15 @@ def start(browser, query):
     page.locator("#format").select_option("casual")
     page.locator("#soloStart").click()
     page.locator("#board button").first.wait_for(timeout=30000)
-    page.evaluate("t=>{el('boardTheme').value=t;previewBoardTheme(t);el('boardTheme').dispatchEvent(new Event('change'))}", "ocean")
+    page.evaluate("t=>{el('boardTheme').value=t;previewBoardTheme(t);el('boardTheme').dispatchEvent(new Event('change'))}", theme)
     return page
 
-def settle(page, skin=False):
+def settle(page, skin=False, theme="ocean"):
     page.evaluate("async()=>{if(typeof MaterialPaint!=='undefined')await MaterialPaint.paint()}")
     if skin:
         page.wait_for_function("document.documentElement.dataset.skin||document.documentElement.dataset.skinError", timeout=60000)
     else:
-        page.wait_for_function("document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials==='ocean'", timeout=120000)
+        page.wait_for_function("document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials===t", arg=theme, timeout=120000)
     page.wait_for_timeout(300)
 
 def check_squares(page, label):
@@ -102,6 +102,15 @@ with sync_playwright() as p:
         assert all(abs(g[i] - ref[i]) < 1 for i in range(12)), ("skin changed the layout", g, ref)
         check_squares(page, "skin")
         page.screenshot(path=str(out / (engine.name + "-skin-letters.png")))
+        # The same skin on another theme (skins are theme-agnostic): that theme's own layout, untouched.
+        page.close(); page = start(browser, "?skin=&jade=a", "classic"); page.evaluate(STAGE, "letters"); settle(page, theme="classic")
+        ref_classic = page.evaluate(GEOMETRY)
+        page.close(); page = start(browser, "?jade=a&skin=" + SKIN, "classic"); page.evaluate(STAGE, "letters"); settle(page, skin=True)
+        assert page.evaluate("Materials.skinState.applied"), page.evaluate("Materials.skinState")
+        g = page.evaluate(GEOMETRY)
+        assert all(abs(g[i] - ref_classic[i]) < 1 for i in range(12)), ("skin changed the classic layout", g, ref_classic)
+        check_squares(page, "skin on classic")
+        page.close(); page = start(browser, "?jade=a&skin=" + SKIN); page.evaluate(STAGE, "letters"); settle(page, skin=True)
         if synthetic:
             # Every square of the render sits under the game's square: sample 3 px inside each corner of all 225.
             page.evaluate(STAGE, "empty"); page.wait_for_timeout(300)

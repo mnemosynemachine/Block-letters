@@ -431,7 +431,7 @@ function readSkin(reg,base){
   row=[(sl[0][0]-pitch/2)/rw,(sl[0][1]+f[0][1])/rh,(sl[6][0]+pitch/2)/rw,(sl[0][1]+f[2][1])/rh]
   rep.rack={width:n(rw/(pitch*7)),face:[n(fw),n(fh)],faceRatio:n(fw/fh)}}
  const tile=(kind,c)=>base+(kind==='rack'?'rack-tile-':'tile-')+c+'.webp'
- return {base,errors:err,report:rep,theme:reg.theme||'ocean',board:field&&{src:base+'board.webp',size:b.size,field,tile:b.tile,pitch:rep.pitch},
+ return {base,errors:err,report:rep,theme:reg.theme||'',board:field&&{src:base+'board.webp',size:b.size,field,tile:b.tile,pitch:rep.pitch},
   rack:row&&{back:base+'rack-back.webp',front:base+'rack-front.webp',size:r.size,row,tile:r.tile,slots:sl},tile}}
 let skinJob=null
 function skin(){
@@ -541,12 +541,13 @@ const MaterialPaint=(()=>{
  const SKIN_VARS=['--skin-board','--skin-board-x','--skin-board-y','--skin-board-w','--skin-board-h','--skin-below','--skin-rack-back','--skin-rack-front','--skin-rack-x','--skin-rack-y','--skin-rack-w','--skin-rack-h','--skin-board-atlas','--skin-rack-atlas','--st-x','--st-y','--st-w','--st-h','--rt-x','--rt-y','--rt-w','--rt-h']
  function clearSkin(){const root=document.documentElement;if(!root.hasAttribute('data-skin'))return
   root.removeAttribute('data-skin');root.removeAttribute('data-skin-wide');SKIN_VARS.forEach(v=>root.style.removeProperty(v))}
- async function paintSkin(name,B,R,pad,gap,cell,wanted){
+ async function paintSkin(name,t,B,R,pad,gap,cell,wanted){
   const root=document.documentElement,sk=await Materials.skin()
   if(!wanted())return true
   const fail=msg=>{Materials.skinState={base:Materials.skinBase,applied:false,errors:[].concat(msg),report:sk&&sk.report||{}};root.dataset.skinError=Materials.skinState.errors.join('; ');clearSkin();return false}
   if(!sk||sk.errors.length)return fail(sk?sk.errors:'no skin')
-  if(sk.theme!==name){clearSkin();return false}
+  // A skin that names one of the game's themes dresses only that theme; one that names none (or a theme of its own) dresses any.
+  if(sk.theme&&sk.theme!==name&&MaterialThemes[sk.theme]){clearSkin();return false}
   const [board,back,front,ba,ra]=await Promise.all([Materials.photo(sk.board.src),Materials.photo(sk.rack.back),Materials.photo(sk.rack.front),skinAtlasFor(sk,'board'),skinAtlasFor(sk,'rack')])
   if(!wanted())return true
   const missing=[!board&&'board.webp',!back&&'rack-back.webp',!front&&'rack-front.webp',...(ba.missing||[]),...(ra.missing||[])].filter(Boolean)
@@ -570,7 +571,9 @@ const MaterialPaint=(()=>{
   // Rack tiles: the sprite's face fills the tile button; in percent, so it follows the button at any size.
   const rf=sk.rack.tile.face,ro=sk.rack.tile.offset,fW=rf[1][0]-rf[0][0],fH=rf[2][1]-rf[0][1],pc=v=>(Math.round(v*1e4)/100)+'%'
   set('--skin-rack-atlas','url("'+ra.url+'")');set('--rt-x',pc((ro[0]-rf[0][0])/fW));set('--rt-y',pc((ro[1]-rf[0][1])/fH));set('--rt-w',pc(ra.w/fW));set('--rt-h',pc(ra.h/fH))
-  ;['data-materials','data-material-v2','data-material-stone','data-jade-c','data-jade-board-layer','data-jade-rack-layer'].forEach(a=>root.removeAttribute(a))
+  // The theme's own layout stays (its v2 rack box, padding and tile sizes); only its drawn surfaces give way to the renders.
+  ;['data-materials','data-material-stone','data-jade-c','data-jade-board-layer','data-jade-rack-layer'].forEach(a=>root.removeAttribute(a))
+  root.toggleAttribute('data-material-v2',!!(t&&t.v2));if(t&&t.variantC)root.dataset.jadeVariant='a'
   root.removeAttribute('data-skin-error');root.setAttribute('data-skin',sk.base)
   Materials.skinState={base:sk.base,applied:true,errors:[],report:sk.report}
   return true}
@@ -578,11 +581,14 @@ const MaterialPaint=(()=>{
   queued=0
   const gen=++generation,root=document.documentElement,name=root.dataset.board;let t=MaterialThemes[name]
   const B=el('board'),R=el('rack')
+  // A drop-in skin is the whole look of whichever theme is chosen (or of the one it names); it needs no WebGL.
+  if(Materials.skinBase&&B.clientWidth){const cs=getComputedStyle(B),pad=parseFloat(cs.paddingLeft)||0,gap=parseFloat(cs.columnGap)||0
+   const done=await paintSkin(name,t,B,R,pad,gap,(B.clientWidth-2*pad-14*gap)/15,()=>gen===generation);if(done||gen!==generation)return}
+  else clearSkin()
   if(!Materials.ok){root.removeAttribute('data-materials');root.setAttribute('data-material-engine','off');return}
   if(!t||!B.clientWidth){if(!t)root.removeAttribute('data-materials');return}
   const wanted=()=>gen===generation,cs=getComputedStyle(B),W=B.clientWidth,Hh=B.clientHeight
   const pad=parseFloat(cs.paddingLeft)||0,gap=parseFloat(cs.columnGap)||0,cell=(W-2*pad-14*gap)/15,k=kfor(W)
-  if(Materials.skinBase){const done=await paintSkin(name,B,R,pad,gap,cell,wanted);if(done||!wanted())return}else clearSkin()
   Materials.setBonus(bonusMap())
   const geoB={grid:[pad,pad,cell+gap,cell],frame:[Math.max(4,W*.012),Math.max(3,pad*.62),Math.max(1.2,cell*.05),t.drop*Math.max(.6,cell*.025)],pocket:[t.depth*Math.max(.6,cell*.035),Math.max(.7,cell*t.chamfer),cell*.08,t.style||0]}
   const bonusKey=Array.from(bonusMap()).join('')
