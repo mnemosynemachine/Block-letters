@@ -12,11 +12,14 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gridfix import fix_crossings
 BSRC, RSRC, DST = sys.argv[1:4]
+K = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0   # optional downscale, e.g. game-export renders -> preview size
 os.makedirs(DST, exist_ok=True)
 J = lambda d, n: json.load(open(os.path.join(d, n)))
 sizes = {}
 
 def save(im, name, quality=86):
+    if K != 1.0:
+        im = im.resize((max(1, round(im.width * K)), max(1, round(im.height * K))), Image.LANCZOS)
     for t, tag in ((1.0, ''), (0.5, '@1x')):
         out = im if t == 1.0 else im.resize((max(1, round(im.width * t)), max(1, round(im.height * t))), Image.LANCZOS)
         p = os.path.join(DST, f'{name}{tag}.webp')
@@ -83,6 +86,14 @@ reg['rack'] = {'size': [X1 - X0, Y1 - Y0], 'camera': 'orthographic, low frontal 
 for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_':
     save(Image.open(os.path.join(RSRC, f'rack-tile-{c}.png')), f'rack-tile-{c}', quality=90)
 save(Image.open(os.path.join(RSRC, 'rack-tile-_.png')), 'rack-tile', quality=90)
+def scaled(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool): return round(v * K, 3)
+    if isinstance(v, list): return [scaled(x) for x in v]
+    if isinstance(v, dict): return {k: (x if k in ('crossings_fixed', 'overlap', 'tilt_deg', 'letters', 'perspective', 'camera') else scaled(x)) for k, x in v.items()}
+    return v
+if K != 1.0:
+    reg['board'] = scaled(reg['board']); reg['rack'] = scaled(reg['rack'])
+    reg['board']['size'] = [round(x) for x in reg['board']['size']]; reg['rack']['size'] = [round(x) for x in reg['rack']['size']]
 reg['bytes'] = sizes
 json.dump(reg, open(os.path.join(DST, 'registration.json'), 'w'), indent=1)
 print('board', board.size, 'rack', reg['rack']['size'], 'intrusions', S['grid_intrusions'], 'crossings', CROSS)
