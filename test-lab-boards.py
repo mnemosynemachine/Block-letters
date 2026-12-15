@@ -149,6 +149,38 @@ def check_picker_gaps(page):
     page.keyboard.press("Escape")
     page.locator("#preferences").wait_for(state="hidden")
 
+def check_board_retry(browser):
+    page = browser.new_page(viewport={"width":390,"height":844}, service_workers="block")
+    page.set_default_timeout(15000)
+    try:
+        # A legacy preference and a failed initial download must never expose Walnut.
+        page.add_init_script("localStorage.setItem('tile-error:lab-board','off')")
+        first = "**/boards/alhambra/overhead/tiles.webp"
+        page.route(first, lambda route: route.abort())
+        page.goto(base)
+        page.click("#guestSolo")
+        page.click("#soloStart")
+        page.wait_for_selector("#boardRetry")
+        assert not page.locator("#board").is_visible() and not page.locator("#rack").is_visible()
+        page.unroute(first)
+        page.click("#boardRetry")
+        my_turn(page)
+        wait_ready(page, "alhambra", "overhead")
+        page.evaluate("""()=>{clearDraft();state.board.fill('');state.rack[0]='?';selected=0;render();chooseBlank(112);assignBlank('Z')}""")
+        assert page.evaluate("draft()[0][1]==='z'")
+        # Keep the painted surface, its hit geometry and the draft on failure.
+        next_asset = "**/boards/jade/seated/rack-tiles.webp"
+        page.route(next_asset, lambda route: route.abort())
+        page.evaluate("labBoards.choose('jade','seated')")
+        page.wait_for_selector("#boardRetry")
+        assert page.evaluate("document.documentElement.dataset.lab==='alhambra' && labBoards.state.ready && draft()[0][1]==='z'")
+        page.unroute(next_asset)
+        page.click("#boardRetry")
+        wait_ready(page, "jade", "seated")
+        assert page.evaluate("draft()[0][1]==='z' && document.getElementById('boardNotice').hidden")
+    finally:
+        page.close()
+
 def run_size(browser, engine_name, size_name, viewport, dpr, touch):
     page = browser.new_page(viewport=viewport, device_scale_factor=dpr, has_touch=touch)
     errors = []
@@ -292,7 +324,14 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                         page.mouse.move(nx,ny,steps=8)
                         check(wait_true(page, f"()=>__lab.blankLetter(document.getElementById('dragGhost'),'{letter}')"), f"{tag}: assigned blank drag letter invisible")
                         page.mouse.up()
-                        check(wait_true(page, f"()=>draft().some(([i,c])=>i===113&&c==='{letter.lower()}')&&__lab.blankLetter(document.querySelector('#board>.tile.draft'),'{letter}')"), f"{tag}: moved blank lost its letter")
+                        moved = wait_true(page, f"()=>draft().some(([i,c])=>i===113&&c==='{letter.lower()}')&&__lab.blankLetter(document.querySelector('#board>.tile.draft'),'{letter}')")
+                        if not moved:
+                            detail = page.evaluate("""([x,y])=>{
+                              const t=document.querySelector('#board>.tile.draft')
+                              return {draft:draft(), projected:labBoards.cellAt(x,y), tile:t?.dataset.cell,
+                                      letter:t?.dataset.labLetter, sprite:__lab.spriteWhy(t)}
+                            }""", [nx,ny])
+                            check(False, f"{tag}: expected blank {letter} at 113, got {detail}")
                 if page.locator("#wild").is_visible():
                     page.locator("#wildCancel").click()
                 if not page.locator("#undo").is_disabled():
@@ -375,6 +414,7 @@ with sync_playwright() as p:
     for engine_name in engines:
         engine = getattr(p, engine_name)
         browser = engine.launch()
+        check_board_retry(browser)
         for size_name, viewport, dpr, touch in SIZES:
             # A headless WebKit page can crash on a CI runner. Start that size again
             # once in a fresh browser; a second crash counts as a failure.

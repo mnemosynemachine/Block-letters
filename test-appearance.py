@@ -26,7 +26,8 @@ with sync_playwright() as p:
         _new_page=browser.new_page
         def classic_page(**kw):
             pg=_new_page(**kw)
-            pg.route("**/lab-boards.js*", lambda route: route.abort())
+            # Isolate the legacy geometry fixture from the production loading screen.
+            pg.route("**/lab-boards.js*", lambda route: route.fulfill(content_type="text/javascript", body="document.documentElement.dataset.lab='fixture';document.getElementById('boardNotice').hidden=true"))
             return pg
         browser.new_page=classic_page
         page=browser.new_page(viewport={"width":1024,"height":1366},color_scheme="dark")

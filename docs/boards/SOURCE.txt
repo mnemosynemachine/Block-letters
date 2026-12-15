@@ -1,4 +1,4 @@
-Board art from the Rendering Lab (branch claude/rendering-lab, commit 97be13c, folder lab/game-export),
+Board art from the Rendering Lab (branch claude/rendering-lab, commit f0d01c0, folder lab/game-export),
 copied with tools/import-lab-boards.py: PNG re-encoded as WebP (quality 86, alpha kept), half-size copies added, tile sprites
 packed into one picture per set, and the four bonus squares of each board cut out for the legend, plus a small picture of each board for the picker. Nothing else is changed.
 Made by the Lab's Blender pipeline from materials supplied by David (Grok-generated textures); see lab/game-export/README.md

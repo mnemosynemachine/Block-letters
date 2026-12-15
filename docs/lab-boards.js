@@ -12,11 +12,11 @@ const BONUS={TW:['Triple word','Word score ×3',0],DW:['Double word','Word score
 const KEY='tile-error:lab-board',VIEW_KEY='tile-error:lab-view',LABEL_KEY='tile-error:bonus-labels'
 const root=document.documentElement,$=id=>document.getElementById(id)
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}}
-let board=store.get(KEY);if(!NAMES[board])board='alhambra'
+let board=store.get(KEY);if(!Object.hasOwn(NAMES,board))board='alhambra'
 let view=store.get(VIEW_KEY)==='seated'?'seated':'overhead'
 let labels=store.get(LABEL_KEY)==='1'
 let current=null,res='',styleEl=null,generation=0
-const regs=new Map(),fetchReg=(b,v)=>{const k=b+'/'+v;if(!regs.has(k))regs.set(k,fetch(new URL('boards/'+k+'/registration.json?v=4.6.6',location.href)).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{regs.delete(k);throw e}));return regs.get(k)}
+const regs=new Map(),fetchReg=(b,v)=>{const k=b+'/'+v;if(!regs.has(k))regs.set(k,fetch(new URL('boards/'+k+'/registration.json?v=4.6.7',location.href),{signal:globalThis.AbortSignal?.timeout?.(15000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{regs.delete(k);throw e}));return regs.get(k)}
 const url=(b,v,f)=>new URL('boards/'+b+'/'+(v?v+'/':'')+f,location.href).href
 const n=x=>+(+x).toFixed(4),m=x=>+(+x).toPrecision(9)
 
@@ -120,30 +120,44 @@ function attach(){
 async function load(requestedBoard=board){
  const g=++generation
  hideTag();closeLegend()
- if(board==='off'){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();return}
+ if(requestedBoard===board){
+  $('boardNotice').hidden=!!current
+  $('boardMessage').textContent='Loading board…'
+  $('boardRetry').hidden=true
+ }
  const requestedView=view
  let reg;try{
   reg=await fetchReg(requestedBoard,requestedView)
   if(g!==generation)return
   const resources=['tiles','rack_tiles']
-  if(requestedBoard!==board){
-   const half=$('board').offsetWidth*(devicePixelRatio||1)<=reg.board.size[0]*.55
+  {
+   const half=($('board').offsetWidth||innerWidth)*(devicePixelRatio||1)<=reg.board.size[0]*.55
    for(const key of ['board','rack','rack_front'])resources.push(half?key+'_half':key)
   }
   await Promise.all(resources.map(key=>new Promise((resolve,reject)=>{
-   const image=new Image(),timeout=setTimeout(()=>reject(Error('Tile atlas timed out')),12000)
-   image.onload=()=>{clearTimeout(timeout);image.naturalWidth?resolve():reject(Error('Empty tile atlas'))}
-   image.onerror=()=>{clearTimeout(timeout);reject(Error('Tile atlas unavailable'))}
+   const image=new Image(),timeout=setTimeout(()=>reject(Error('Board asset timed out')),12000)
+   image.onload=()=>{clearTimeout(timeout);image.naturalWidth?resolve():reject(Error('Empty board asset'))}
+   image.onerror=()=>{clearTimeout(timeout);reject(Error('Board asset unavailable'))}
    image.src=url(requestedBoard,requestedView,reg.web[key])
   })))
  }catch(error){
-  if(g===generation&&requestedBoard===board){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();console.warn('Painted board unavailable; classic rendering retained',error)}
+  if(g===generation&&requestedBoard===board){
+   // A failed selection must not replace the last usable set or change its hit map.
+   if(current){
+    board=current.board;view=current.view;store.set(KEY,board);store.set(VIEW_KEY,view)
+   }
+   $('boardMessage').textContent='Could not load '+NAMES[requestedBoard]+'.'
+   $('boardRetry').onclick=()=>choose(requestedBoard,requestedView)
+   $('boardRetry').hidden=false;$('boardNotice').hidden=false
+   syncUi();console.warn('Board load failed',error)
+  }
   return
  }
  if(g!==generation)return
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='labBoardStyle';document.head.append(styleEl)}
  showBoard({board:requestedBoard,view:requestedView,reg})
  if(requestedBoard!==board)return
+ $('boardNotice').hidden=true
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1500))
  idle(()=>{const other=view==='seated'?'overhead':'seated';fetchReg(board,other).then(o=>{if(current?.board!==board)return;for(const k of ['board','rack','rack_front'])new Image().src=url(board,other,o.web[res==='half'?k+'_half':k]);for(const k of ['tiles','rack_tiles'])new Image().src=url(board,other,o.web[k])}).catch(()=>{})})
 }
@@ -177,6 +191,7 @@ function preview(id){
  },160)
 }
 function choose(b,v=view){
+ if(!Object.hasOwn(NAMES,b))b='alhambra'
  clearTimeout(boardPreviewTimer)
  previewing=false;saved=null
  board=b;view=v;store.set(KEY,b);store.set(VIEW_KEY,v);load()
@@ -295,7 +310,7 @@ function buildUi(){
   picker.onfocusout=e=>{if(!picker.contains(e.relatedTarget))endPreview()}
   $('preferences').addEventListener('close',endPreview)
   window.addEventListener('blur',endPreview)
-  box.querySelectorAll('[data-lab-view]').forEach(b=>b.onclick=()=>choose(board==='off'?'alhambra':board,b.dataset.labView))
+  box.querySelectorAll('[data-lab-view]').forEach(b=>b.onclick=()=>choose(board,b.dataset.labView))
   $('labBonusLabels').onchange=e=>{labels=e.target.checked;store.set(LABEL_KEY,labels?'1':'0');syncUi()}
  }
  syncUi()

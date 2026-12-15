@@ -140,7 +140,7 @@
  },
  "source": {
   "branch": "claude/rendering-lab",
-  "commit": "97be13c",
+  "commit": "f0d01c0",
   "folder": "lab/game-export/murano/seated"
  },
  "web": {
