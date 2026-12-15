@@ -1,0 +1,161 @@
+{
+ "theme": "basilica",
+ "view": "seated",
+ "camera": {
+  "board_and_rack": "one perspective camera, 60.0 deg above the table (seated player)"
+ },
+ "px_per_square": 128.0,
+ "grid_intrusions": [],
+ "hit_test": "H = homography mapping unit square (0,0),(1,0),(1,1),(0,1) to board.grid tl,tr,br,bl; cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)",
+ "layout": {
+  "attached": true,
+  "board_layout_height": 2076.64,
+  "overlap": 12.0,
+  "note": "one picture split in two: draw rack.png directly under the board at y = board_layout_height, same scale as the board; board.png runs `overlap` px further down (feathered seam) under the rack"
+ },
+ "board": {
+  "image": "board.png",
+  "size": [
+   2930,
+   2089
+  ],
+  "grid": {
+   "tl": [
+    583.54,
+    191.76
+   ],
+   "tr": [
+    2310.97,
+    191.76
+   ],
+   "br": [
+    2547.4,
+    1792.23
+   ],
+   "bl": [
+    347.11,
+    1792.23
+   ]
+  },
+  "tile": {
+   "size": [
+    146.97,
+    139.98
+   ],
+   "offset_from_cell_tl": [
+    -6.49,
+    -22.64
+   ],
+   "face": [
+    [
+     11.24,
+     -1.44
+    ],
+    [
+     116.76,
+     -1.44
+    ],
+    [
+     117.46,
+     84.98
+    ],
+    [
+     10.54,
+     84.98
+    ]
+   ],
+   "ref_cell": [
+    128.0,
+    105.16
+   ]
+  },
+  "tile_scaling": "perspective: the sprite was rendered on the centre square H8; for square i scale it by (projected width / ref_cell[0], projected height / ref_cell[1]) of that square, origin at its top-left"
+ },
+ "rack": {
+  "image": "rack.png",
+  "front_image": "rack-front.png",
+  "size": [
+   2930,
+   537
+  ],
+  "slots": [
+   [
+    793.23,
+    345.85
+   ],
+   [
+    1011.24,
+    345.85
+   ],
+   [
+    1229.25,
+    345.85
+   ],
+   [
+    1447.25,
+    345.85
+   ],
+   [
+    1665.26,
+    345.85
+   ],
+   [
+    1883.26,
+    345.85
+   ],
+   [
+    2101.27,
+    345.85
+   ]
+  ],
+  "ledge_top": 361.97,
+  "tile": {
+   "size": [
+    220.96,
+    218.96
+   ],
+   "offset_from_slot": [
+    -107.48,
+    -206.87
+   ],
+   "face": [
+    [
+     -82.76,
+     -175.62
+    ],
+    [
+     82.76,
+     -175.62
+    ],
+    [
+     82.76,
+     -10.09
+    ],
+    [
+     -82.76,
+     -10.09
+    ]
+   ]
+  }
+ },
+ "source": {
+  "branch": "claude/rendering-lab",
+  "commit": "97be13c",
+  "folder": "lab/game-export/basilica/seated"
+ },
+ "web": {
+  "board": "board.webp",
+  "board_half": "board-half.webp",
+  "rack": "rack.webp",
+  "rack_half": "rack-half.webp",
+  "rack_front": "rack-front.webp",
+  "rack_front_half": "rack-front-half.webp",
+  "tiles": "tiles.webp",
+  "rack_tiles": "rack-tiles.webp",
+  "atlas": [
+   9,
+   6
+  ],
+  "note": "atlas order: A-Z, 26 assigned blanks, unassigned blank; every cell is the Lab's sprite size"
+ }
+}

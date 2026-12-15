@@ -1,0 +1,214 @@
+"""Rendering Lab boards: every board, both views, phone and iPad sizes, Chromium and WebKit.
+
+For each board and view it checks, in a real browser:
+- all 225 squares: five points inside each painted square (centre and near each corner) hit that square's button;
+- tiles: with a tile on every square, each tile's centre maps back (inverse homography) to its own square and is not covered;
+- rack: each of the seven tiles sits on its slot and is the element under its centre; seated racks sit directly under the board;
+- drag and drop from the rack, and tap-to-place, land on the intended square;
+- the board and rack fit the screen width.
+Screenshots go to lab-screenshots/. Run against the static docs directory (see .github/workflows/lab-boards.yml).
+"""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import json, os, sys
+
+base = os.environ.get("BLOCK_LETTERS_TEST_URL", "http://127.0.0.1:8766/")
+out = Path("lab-screenshots"); out.mkdir(exist_ok=True)
+engines = os.environ.get("LAB_ENGINES", "chromium,webkit").split(",")
+SIZES = [("phone", {"width": 390, "height": 844}, 3, True), ("ipad", {"width": 1024, "height": 1366}, 2, False)]
+failures = []
+results = {}
+
+HELPERS = r"""
+window.__lab = {
+  inv(H){const [a,b,c,d,e,f,g,h]=H;const m=[[a,b,c],[d,e,f],[g,h,1]];
+    const A=m[0][0],B=m[0][1],C=m[0][2],D=m[1][0],E=m[1][1],F=m[1][2],G=m[2][0],Hh=m[2][1],I=m[2][2];
+    const det=A*(E*I-F*Hh)-B*(D*I-F*G)+C*(D*Hh-E*G);
+    const r=[[(E*I-F*Hh)/det,(C*Hh-B*I)/det,(B*F-C*E)/det],[(F*G-D*I)/det,(A*I-C*G)/det,(C*D-A*F)/det],[(D*Hh-E*G)/det,(B*G-A*Hh)/det,(A*E-B*D)/det]];
+    return (x,y)=>{const w=r[2][0]*x+r[2][1]*y+r[2][2];return [(r[0][0]*x+r[0][1]*y+r[0][2])/w,(r[1][0]*x+r[1][1]*y+r[1][2])/w]}},
+  geo(){const reg=labBoards.registration(),g=reg.board.grid,H=labBoards.homography(g.tl,g.tr,g.br,g.bl);
+    const b=document.getElementById('board'),r=b.getBoundingClientRect(),k=r.width/reg.board.size[0];
+    return {reg,H,r,k,toClient:(u,v)=>{const [x,y]=labBoards.apply(H,u,v);return [r.left+x*k,r.top+y*k]},inv:this.inv(H)}},
+  cellCenter(i){const G=this.geo();return G.toClient((i%15+.5)/15,(Math.floor(i/15)+.5)/15)},
+  squares(){const G=this.geo(),bad=[];const pts=[[.5,.5],[.14,.14],[.86,.14],[.86,.86],[.14,.86]];
+    for(let i=0;i<225;i++){const c=i%15,r=Math.floor(i/15);
+      for(const [fu,fv] of pts){const [x,y]=G.toClient((c+fu)/15,(r+fv)/15);const e=document.elementFromPoint(x,y)?.closest?.('#board>[data-cell]');
+        if(!e||e.getAttribute('data-cell')!==String(i)){bad.push([i,fu,fv,Math.round(x),Math.round(y),e?.getAttribute('data-cell')??null]);break}}}
+    return bad},
+  tiles(){const G=this.geo(),bad=[];const tiles=[...document.querySelectorAll('#board>.tile')];
+    for(const t of tiles){const i=+t.getAttribute('data-cell'),q=t.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
+      const [u,v]=G.inv((cx-G.r.left)/G.k,(cy-G.r.top)/G.k),cell=Math.floor(15*v)*15+Math.floor(15*u);
+      const top=document.elementFromPoint(cx,cy)?.closest?.('#board>[data-cell]');
+      const fx=getComputedStyle(t).getPropertyValue('--fx');
+      if(cell!==i||top!==t||fx==='')bad.push([i,cell,top?.getAttribute('data-cell')??null,fx])}
+    return {count:tiles.length,bad}},
+  rack(){const reg=labBoards.registration(),R=reg.rack,rk=document.getElementById('rack'),rr=rk.getBoundingClientRect(),s=rr.width/R.size[0];
+    const f=R.tile.face,fx=(Math.min(...f.map(p=>p[0]))+Math.max(...f.map(p=>p[0])))/2,fy=(Math.min(...f.map(p=>p[1]))+Math.max(...f.map(p=>p[1])))/2,bad=[];
+    const kids=[...rk.children];
+    kids.forEach((b,n)=>{const q=b.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
+      const ex=rr.left+(R.slots[n][0]+fx)*s,ey=rr.top+(R.slots[n][1]+fy)*s,top=document.elementFromPoint(cx,cy);
+      if(Math.abs(cx-ex)>1.5||Math.abs(cy-ey)>1.5||top!==b)bad.push([n,Math.round(cx-ex),Math.round(cy-ey),top?.id||top?.tagName])});
+    const b=document.getElementById('board'),br=b.getBoundingClientRect();
+    return {count:kids.length,bad,rack:[rr.left,rr.top,rr.width,rr.height],board:[br.left,br.top,br.width,br.height],attached:!!reg.layout.attached,vw:document.documentElement.clientWidth}},
+};
+"""
+
+def wait_ready(page, board, view):
+    page.wait_for_function("([b,v])=>labBoards.state.ready&&labBoards.state.board===b&&labBoards.state.view===v", arg=[board, view], timeout=20000)
+    page.evaluate("()=>Promise.all(labBoards.images().map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=u})))")
+    page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+    page.wait_for_timeout(120)
+
+def my_turn(page):
+    page.wait_for_function("()=>{const r=document.getElementById('rack');return r&&!r.hidden&&r.children.length>=7&&typeof state!=='undefined'&&state&&state.turn===0}", timeout=30000)
+
+def check(cond, what):
+    if not cond:
+        failures.append(what); print("FAIL", what, flush=True)
+    return cond
+
+with sync_playwright() as p:
+    for engine_name in engines:
+        engine = getattr(p, engine_name)
+        browser = engine.launch()
+        for size_name, viewport, dpr, touch in SIZES:
+            page = browser.new_page(viewport=viewport, device_scale_factor=dpr, has_touch=touch)
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(base)
+            page.evaluate(HELPERS)
+            # Default for a new player: Alhambra, overhead.
+            page.wait_for_function("labBoards.state.ready", timeout=20000)
+            state = page.evaluate("labBoards.state")
+            check(state["board"] == "alhambra" and state["view"] == "overhead", f"{engine_name} {size_name}: default is {state}")
+            try:
+                page.evaluate("guestMode=true;mode('solo')")
+                page.evaluate("()=>{const d=document.getElementById('difficulty');d.value='easy';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('soloStart').click()}")
+                page.locator("#board button").first.wait_for(timeout=30000)
+                my_turn(page)
+                page.evaluate("()=>{state.board.fill('');state.last=[];render()}")
+            except Exception as e:
+                check(False, f"{engine_name} {size_name}: could not start a solo game: {str(e)[:300]}")
+                page.screenshot(path=str(out / f"error-{engine_name}-{size_name}-start.png"))
+                page.close(); continue
+            for board in page.evaluate("labBoards.boards"):
+                for view in ("overhead", "seated"):
+                    tag = f"{engine_name} {size_name} {board} {view}"
+                    try:
+                        page.evaluate("([b,v])=>labBoards.choose(b,v)", [board, view])
+                        wait_ready(page, board, view)
+                        page.evaluate("document.getElementById('board').scrollIntoView({block:'start'})")
+                        page.wait_for_timeout(60)
+                        # Make the whole board visible for hit tests (a fixed header must not cover it).
+                        page.evaluate("()=>{const r=document.getElementById('board').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)window.scrollBy(0,r.top-Math.max(0,(innerHeight-r.height)/2))}")
+                        page.wait_for_timeout(60)
+                        res = {}
+                        bad = page.evaluate("__lab.squares()")
+                        res["squares"] = 225 - len(bad)
+                        check(not bad, f"{tag}: squares hit wrong cell {bad[:5]}")
+                        rack = page.evaluate("__lab.rack()")
+                        res["rack"] = rack["count"] - len(rack["bad"])
+                        check(rack["count"] == 7 and not rack["bad"], f"{tag}: rack {rack['count']} tiles, bad {rack['bad']}")
+                        bl, bt, bw, bh = rack["board"]; rl, rt, rw, rh = rack["rack"]
+                        check(bl >= -0.5 and bl + bw <= rack["vw"] + 0.5 and rl >= -0.5 and rl + rw <= rack["vw"] + 0.5, f"{tag}: board or rack wider than the screen {rack}")
+                        if rack["attached"]:
+                            check(abs(rt - (bt + bh)) < 1 and abs(rw - bw) < 1 and abs(rl - bl) < 1, f"{tag}: seated rack not directly under the board {rack}")
+                        else:
+                            check(rt >= bt + bh - 1, f"{tag}: overhead rack overlaps the board {rack}")
+                        page.screenshot(path=str(out / f"{engine_name}-{size_name}-{board}-{view}.png"))
+                        # Drag a rack tile to a square, then tap-to-place; undo after each.
+                        drops = []
+                        for cell in (112, 7, 105, 119, 217):
+                            x, y = page.evaluate("i=>__lab.cellCenter(i)", cell)
+                            src = page.locator("#rack>button").nth(1).bounding_box()
+                            page.mouse.move(src["x"] + src["width"] / 2, src["y"] + src["height"] / 2)
+                            page.mouse.down()
+                            for s in range(1, 9):
+                                page.mouse.move(src["x"] + src["width"] / 2 + (x - src["x"] - src["width"] / 2) * s / 8, src["y"] + src["height"] / 2 + (y - src["y"] - src["height"] / 2) * s / 8)
+                            page.mouse.up()
+                            placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                            if placed == [cell]:
+                                drops.append(cell)
+                            else:
+                                check(False, f"{tag}: drag to {cell} placed {placed}")
+                            if not page.locator("#undo").is_disabled():
+                                page.locator("#undo").click()
+                        res["drops"] = len(drops)
+                        page.locator("#rack>button").nth(2).click()
+                        x, y = page.evaluate("i=>__lab.cellCenter(i)", 52)
+                        page.mouse.click(x, y)
+                        placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                        res["tap"] = placed == [52]
+                        check(placed == [52], f"{tag}: tap-to-place on 52 placed {placed}")
+                        if not page.locator("#undo").is_disabled():
+                            page.locator("#undo").click()
+                        # A tile on every square.
+                        page.evaluate("()=>{window.__saved=state.board.slice();const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(let i=0;i<225;i++)state.board[i]=i%31===30?'e':L[i%26];render()}")
+                        page.wait_for_timeout(50)
+                        tiles = page.evaluate("__lab.tiles()")
+                        res["tiles"] = tiles["count"] - len(tiles["bad"])
+                        check(tiles["count"] == 225 and not tiles["bad"], f"{tag}: tiles {tiles['count']}, off-square {tiles['bad'][:5]}")
+                        if size_name == "ipad" and engine_name == "chromium":
+                            page.screenshot(path=str(out / f"{engine_name}-{size_name}-{board}-{view}-full.png"))
+                        page.evaluate("()=>{state.board.splice(0,225,...window.__saved);render()}")
+                        results[tag] = res
+                        print(tag, json.dumps(res), flush=True)
+                    except Exception as e:
+                        check(False, f"{tag}: {type(e).__name__}: {str(e)[:300]}")
+                        page.screenshot(path=str(out / f"error-{engine_name}-{size_name}-{board}-{view}.png"))
+            # Bonus tag and legend (Alhambra and two more boards, both views).
+            for board in ("alhambra", "jade", "murano"):
+                for view in ("overhead", "seated"):
+                    tag = f"{engine_name} {size_name} {board} {view}"
+                    try:
+                        page.evaluate("([b,v])=>labBoards.choose(b,v)", [board, view])
+                        wait_ready(page, board, view)
+                        page.evaluate("()=>{const r=document.getElementById('board').getBoundingClientRect();window.scrollBy(0,r.top-Math.max(0,(innerHeight-r.height)/2))}")
+                        page.wait_for_timeout(60)
+                        x, y = page.evaluate("i=>__lab.cellCenter(i)", 16)  # B2, double word
+                        page.mouse.click(x, y)
+                        page.wait_for_timeout(260)
+                        shown = page.evaluate("()=>{const t=document.getElementById('labTag');return t&&!t.hidden&&t.classList.contains('show')?t.textContent:''}")
+                        check(shown.startswith("Double word"), f"{tag}: tag on B2 showed {shown!r}")
+                        rack = page.locator("#rack").bounding_box(); tg = page.locator("#labTag").bounding_box()
+                        check(tg and tg["y"] + tg["height"] <= rack["y"], f"{tag}: tag covers the rack {tg} {rack}")
+                        if engine_name == "chromium":
+                            clip = {"x": max(0, tg["x"] - 60), "y": max(0, tg["y"] - 30), "width": min(viewport["width"] - max(0, tg["x"] - 60), tg["width"] + 120), "height": 180}
+                            page.screenshot(path=str(out / f"tag-{size_name}-{board}-{view}.png"), clip=clip)
+                        nx, ny = page.evaluate("i=>__lab.cellCenter(i)", 17)  # C2, plain square
+                        page.mouse.click(nx, ny)
+                        page.wait_for_timeout(260)
+                        check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag did not close on the next tap")
+                        # With a tile selected, a tap on a bonus square places the tile (no tag).
+                        page.locator("#rack>button").nth(0).click()
+                        page.mouse.click(x, y)
+                        placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                        check(placed == [16], f"{tag}: tap with a tile selected placed {placed}")
+                        check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag shown while placing")
+                        if not page.locator("#undo").is_disabled():
+                            page.locator("#undo").click()
+                        if not touch:
+                            cx, cy = page.evaluate("i=>__lab.cellCenter(i)", 0)  # A1, triple word
+                            page.mouse.move(cx, cy); page.wait_for_timeout(500)
+                            check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: hover tag too early")
+                            page.wait_for_timeout(800)
+                            shown = page.evaluate("()=>document.getElementById('labTag').textContent")
+                            check(page.evaluate("()=>!document.getElementById('labTag').hidden") and shown.startswith("Triple word"), f"{tag}: hover tag {shown!r}")
+                            page.mouse.move(nx, ny); page.wait_for_timeout(260)
+                        page.locator("#labKey").click()
+                        check(page.locator("#labLegend").is_visible(), f"{tag}: legend did not open")
+                        if engine_name == "chromium":
+                            page.screenshot(path=str(out / f"legend-open-{size_name}-{board}-{view}.png"))
+                        page.locator("#labKey").click()
+                        check(not page.locator("#labLegend").is_visible(), f"{tag}: legend did not close")
+                    except Exception as e:
+                        check(False, f"{tag}: tag/legend {type(e).__name__}: {str(e)[:300]}")
+            # Labels off by default; the settings switch turns them on.
+            check(page.evaluate("()=>!document.documentElement.dataset.labLabels"), f"{engine_name} {size_name}: labels on by default")
+            check(not errors, f"{engine_name} {size_name}: page errors {errors[:3]}")
+            page.close()
+        browser.close()
+
+(out / "results.json").write_text(json.dumps({"results": results, "failures": failures}, indent=1))
+print(f"{len(results)} board/view/size/engine runs, {len(failures)} failures")
+sys.exit(1 if failures else 0)

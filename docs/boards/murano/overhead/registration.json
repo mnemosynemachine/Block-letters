@@ -1,0 +1,160 @@
+{
+ "theme": "murano",
+ "view": "overhead",
+ "camera": {
+  "board": "orthographic, 20 deg from straight down (every square the same size)",
+  "rack": "orthographic, separate camera 40 deg above the table"
+ },
+ "px_per_square": 128.0,
+ "grid_intrusions": [],
+ "hit_test": "H = homography mapping unit square (0,0),(1,0),(1,1),(0,1) to board.grid tl,tr,br,bl; cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)",
+ "layout": {
+  "attached": false,
+  "note": "two separate pieces: draw the rack centred below the board with a gap, at any scale"
+ },
+ "board": {
+  "image": "board.png",
+  "size": [
+   2441,
+   2371
+  ],
+  "grid": {
+   "tl": [
+    235.16,
+    232.19
+   ],
+   "tr": [
+    2155.16,
+    232.19
+   ],
+   "br": [
+    2155.16,
+    2036.41
+   ],
+   "bl": [
+    235.16,
+    2036.41
+   ]
+  },
+  "tile": {
+   "size": [
+    143.9,
+    145.9
+   ],
+   "offset_from_cell_tl": [
+    -4.95,
+    -13.91
+   ],
+   "face": [
+    [
+     11.52,
+     4.7
+    ],
+    [
+     116.48,
+     4.7
+    ],
+    [
+     116.48,
+     103.33
+    ],
+    [
+     11.52,
+     103.33
+    ]
+   ],
+   "ref_cell": [
+    128.0,
+    120.28
+   ]
+  },
+  "tile_scaling": "none: every square is the same size"
+ },
+ "rack": {
+  "image": "rack.png",
+  "front_image": "rack-front.png",
+  "size": [
+   2497,
+   738
+  ],
+  "slots": [
+   [
+    498.6,
+    535.72
+   ],
+   [
+    748.77,
+    535.72
+   ],
+   [
+    998.95,
+    535.72
+   ],
+   [
+    1249.12,
+    535.72
+   ],
+   [
+    1499.3,
+    535.72
+   ],
+   [
+    1749.47,
+    535.72
+   ],
+   [
+    1999.64,
+    535.72
+   ]
+  ],
+  "ledge_top": 525.2,
+  "tile": {
+   "size": [
+    247.83,
+    242.83
+   ],
+   "offset_from_slot": [
+    -120.91,
+    -210.95
+   ],
+   "face": [
+    [
+     -94.97,
+     -189.37
+    ],
+    [
+     94.97,
+     -189.37
+    ],
+    [
+     94.97,
+     -10.88
+    ],
+    [
+     -94.97,
+     -10.88
+    ]
+   ]
+  }
+ },
+ "source": {
+  "branch": "claude/rendering-lab",
+  "commit": "97be13c",
+  "folder": "lab/game-export/murano/overhead"
+ },
+ "web": {
+  "board": "board.webp",
+  "board_half": "board-half.webp",
+  "rack": "rack.webp",
+  "rack_half": "rack-half.webp",
+  "rack_front": "rack-front.webp",
+  "rack_front_half": "rack-front-half.webp",
+  "tiles": "tiles.webp",
+  "rack_tiles": "rack-tiles.webp",
+  "atlas": [
+   9,
+   6
+  ],
+  "note": "atlas order: A-Z, 26 assigned blanks, unassigned blank; every cell is the Lab's sprite size"
+ }
+}
