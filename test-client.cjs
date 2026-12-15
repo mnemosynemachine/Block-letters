@@ -95,7 +95,8 @@ async function play(c,n=3){
  const reload=client(storage);assert.equal(reload.get('boardTheme').value,'classic');assert.equal(reload.get('appearanceChoice').value,'dark')
  for(const theme of ['walnut','classic','dark','minimal','marble','black-marble','ocean','terracotta','glass','bamboo']){
   c.get('boardTheme').value=theme;c.get('boardTheme').onchange()
-  assert.equal(c.run("document.documentElement.getAttribute('data-board')"),theme)
+  assert.equal(c.run("document.documentElement.getAttribute('data-site')"),theme)
+  assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'walnut')
  }
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(c.run("document.documentElement.getAttribute('data-appearance')"),'light')
@@ -104,7 +105,7 @@ async function play(c,n=3){
  c.get('appearanceChoice').value='auto';c.get('appearanceChoice').onchange();assert.equal(c.run("document.documentElement.getAttribute('data-resolved-appearance')"),'light')
  c.get('appearanceChoice').value='light';c.get('appearanceChoice').onchange()
  assert.equal(client(storage).get('boardTheme').value,'bamboo')
- c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');assert.equal(c.get('theme-ocean').onpointerleave,undefined);assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'ocean');c.get('themeOptions').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'terracotta');c.get('themeOptions').onfocusout({relatedTarget:null});assert.equal(c.run("document.documentElement.getAttribute('data-board')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
+ c.get('theme-ocean').onpointerenter({pointerType:'mouse'});assert.equal(c.run("document.documentElement.getAttribute('data-site')"),'ocean');assert.equal(client(storage).get('boardTheme').value,'bamboo');assert.equal(c.get('theme-ocean').onpointerleave,undefined);assert.equal(c.run("document.documentElement.getAttribute('data-site')"),'ocean');c.get('themeOptions').onpointerleave();assert.equal(c.run("document.documentElement.getAttribute('data-site')"),'bamboo');c.get('theme-terracotta').onfocus();assert.equal(c.run("document.documentElement.getAttribute('data-site')"),'terracotta');c.get('themeOptions').onfocusout({relatedTarget:null});assert.equal(c.run("document.documentElement.getAttribute('data-site')"),'bamboo');c.get('theme-ocean').onclick();assert.equal(client(storage).get('boardTheme').value,'ocean');c.get('theme-bamboo').onclick();
  const html=fs.readFileSync('docs/index.html','utf8');assert(!html.includes('id="personalStatsButton"'));assert(html.includes('--page:#fff;'));assert(html.includes('class="betaMark">Beta</span>'));assert(html.includes('href="mailto:hello@secondlifelabs.org?subject=Tile%20%26%20Error%20'+html.match(/class="releaseMark">(v[\d.]+)</)[1]+'%20feedback"'));assert(!/class="releaseMark">[^<]*patch/i.test(html))
  const nav=html.match(/<nav class="headerTools"[^]*?<\/nav>/)[0];assert(nav.indexOf('id="ranking"')<nav.indexOf('id="help"')&&nav.indexOf('id="help"')<nav.indexOf('id="appearance"'));assert.equal((nav.match(/class="headerIcon"/g)||[]).length,6);assert(nav.includes('id="focusLobby"')&&nav.includes('id="sound"'));assert(nav.indexOf('id="players"')<nav.indexOf('id="ranking"'))
  c.get('help').onclick();assert(c.get('rules').open);c.get('rules').close()

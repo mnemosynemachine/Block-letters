@@ -12,11 +12,11 @@ const BONUS={TW:['Triple word','Word score ×3',0],DW:['Double word','Word score
 const KEY='tile-error:lab-board',VIEW_KEY='tile-error:lab-view',LABEL_KEY='tile-error:bonus-labels'
 const root=document.documentElement,$=id=>document.getElementById(id)
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}}
-let board=store.get(KEY);if(board!=='off'&&!NAMES[board])board='alhambra'
+let board=store.get(KEY);if(!NAMES[board])board='alhambra'
 let view=store.get(VIEW_KEY)==='seated'?'seated':'overhead'
 let labels=store.get(LABEL_KEY)==='1'
 let current=null,res='',styleEl=null,generation=0
-const regs=new Map(),fetchReg=(b,v)=>{const k=b+'/'+v;if(!regs.has(k))regs.set(k,fetch(new URL('boards/'+k+'/registration.json',location.href)).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{regs.delete(k);throw e}));return regs.get(k)}
+const regs=new Map(),fetchReg=(b,v)=>{const k=b+'/'+v;if(!regs.has(k))regs.set(k,fetch(new URL('boards/'+k+'/registration.json?v=4.6.6',location.href)).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{regs.delete(k);throw e}));return regs.get(k)}
 const url=(b,v,f)=>new URL('boards/'+b+'/'+(v?v+'/':'')+f,location.href).href
 const n=x=>+(+x).toFixed(4),m=x=>+(+x).toPrecision(9)
 
@@ -117,33 +117,68 @@ function attach(){
  if(Math.abs(gap)>.5&&Math.abs(gap)<400&&Math.abs((rr.left+rr.width/2)-(b.left+b.width/2))<4)r.style.setProperty('--lab-lift',(-gap)+'px')
 }
 
-async function load(){
+async function load(requestedBoard=board){
  const g=++generation
  hideTag();closeLegend()
  if(board==='off'){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();return}
- const requestedBoard=board,requestedView=view
+ const requestedView=view
  let reg;try{
   reg=await fetchReg(requestedBoard,requestedView)
-  await Promise.all(['tiles','rack_tiles'].map(key=>new Promise((resolve,reject)=>{
+  if(g!==generation)return
+  const resources=['tiles','rack_tiles']
+  if(requestedBoard!==board){
+   const half=$('board').offsetWidth*(devicePixelRatio||1)<=reg.board.size[0]*.55
+   for(const key of ['board','rack','rack_front'])resources.push(half?key+'_half':key)
+  }
+  await Promise.all(resources.map(key=>new Promise((resolve,reject)=>{
    const image=new Image(),timeout=setTimeout(()=>reject(Error('Tile atlas timed out')),12000)
    image.onload=()=>{clearTimeout(timeout);image.naturalWidth?resolve():reject(Error('Empty tile atlas'))}
    image.onerror=()=>{clearTimeout(timeout);reject(Error('Tile atlas unavailable'))}
    image.src=url(requestedBoard,requestedView,reg.web[key])
   })))
  }catch(error){
-  if(g===generation){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();console.warn('Painted board unavailable; classic rendering retained',error)}
+  if(g===generation&&requestedBoard===board){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();console.warn('Painted board unavailable; classic rendering retained',error)}
   return
  }
  if(g!==generation)return
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='labBoardStyle';document.head.append(styleEl)}
- current={board,view,reg};res=''
- root.dataset.lab=board;root.dataset.labView=view
- measure();if(!res){res='full';styleEl.textContent=BASE+css(reg,board,view,false)}
- paintTiles();syncUi();requestAnimationFrame(()=>{measure();requestAnimationFrame(measure)})
+ showBoard({board:requestedBoard,view:requestedView,reg})
+ if(requestedBoard!==board)return
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1500))
  idle(()=>{const other=view==='seated'?'overhead':'seated';fetchReg(board,other).then(o=>{if(current?.board!==board)return;for(const k of ['board','rack','rack_front'])new Image().src=url(board,other,o.web[res==='half'?k+'_half':k]);for(const k of ['tiles','rack_tiles'])new Image().src=url(board,other,o.web[k])}).catch(()=>{})})
 }
+function showBoard(next){
+ current=next;res=''
+ root.dataset.lab=current.board;root.dataset.labView=current.view
+ measure();if(!res){res='full';styleEl.textContent=BASE+css(current.reg,current.board,current.view,false)}
+ paintTiles();syncUi();requestAnimationFrame(()=>{measure();requestAnimationFrame(measure)})
+}
+let boardPreviewTimer,previewing=false,saved=null
+function endPreview(){
+ clearTimeout(boardPreviewTimer)
+ if(!previewing)return
+ ++generation
+ previewing=false
+ if(saved && current!==saved)showBoard(saved)
+ saved=null
+}
+function preview(id){
+ // Keep the last rendered preview through the gutters and discard stale downloads.
+ if(previewing)++generation
+ clearTimeout(boardPreviewTimer)
+ if(id===board){endPreview();return}
+ boardPreviewTimer=setTimeout(()=>{
+  if(!current||!$('preferences').open)return
+  if(!previewing){
+   if(current.board!==board||current.view!==view)return
+   saved=current;previewing=true
+  }
+  load(id)
+ },160)
+}
 function choose(b,v=view){
+ clearTimeout(boardPreviewTimer)
+ previewing=false;saved=null
  board=b;view=v;store.set(KEY,b);store.set(VIEW_KEY,v);load()
 }
 
@@ -248,13 +283,20 @@ function buildUi(){
  const prefs=$('boardPreferences')
  if(prefs&&!$('labBoards')){
   const box=document.createElement('div');box.id='labBoards'
-  box.innerHTML=`<label id="labBoardLabel">Board</label><div id="labBoardOptions" role="group" aria-labelledby="labBoardLabel">${BOARDS.map(([id,name])=>`<button type="button" data-lab-board="${id}" aria-pressed="false"><img src="boards/${id}/thumb.webp" alt="" loading="lazy" decoding="async" width="36" height="35">${name}</button>`).join('')}</div><div id="labViewChoice" role="group" aria-label="View"><span>View</span><button type="button" data-lab-view="overhead" aria-pressed="false">Overhead</button><button type="button" data-lab-view="seated" aria-pressed="false">Seated 60°</button></div><label id="labLabelsRow"><input type="checkbox" id="labBonusLabels"> Bonus names on the board</label><p id="labClassicNote">Or choose a classic board below.</p>`
+  box.innerHTML=`<label id="labBoardLabel">Board</label><div id="labBoardOptions" role="group" aria-labelledby="labBoardLabel">${BOARDS.map(([id,name])=>`<button type="button" data-lab-board="${id}" aria-pressed="false"><img src="boards/${id}/thumb.webp" alt="" loading="lazy" decoding="async" width="36" height="35"><span>${name}</span></button>`).join('')}</div><div id="labViewChoice" role="group" aria-label="View"><span>View</span><button type="button" data-lab-view="overhead" aria-pressed="false">Overhead</button><button type="button" data-lab-view="seated" aria-pressed="false">Seated 60°</button></div><label id="labLabelsRow"><input type="checkbox" id="labBonusLabels"> Bonus names on the board</label>`
   prefs.prepend(box)
-  box.querySelectorAll('[data-lab-board]').forEach(b=>b.onclick=()=>choose(b.dataset.labBoard))
+  const picker=$('labBoardOptions')
+  picker.querySelectorAll('[data-lab-board]').forEach(b=>{
+   b.onpointerenter=e=>{if(e.pointerType==='mouse')preview(b.dataset.labBoard)}
+   b.onfocus=()=>{if(b.matches(':focus-visible'))preview(b.dataset.labBoard)}
+   b.onclick=()=>choose(b.dataset.labBoard)
+  })
+  picker.onpointerleave=endPreview
+  picker.onfocusout=e=>{if(!picker.contains(e.relatedTarget))endPreview()}
+  $('preferences').addEventListener('close',endPreview)
+  window.addEventListener('blur',endPreview)
   box.querySelectorAll('[data-lab-view]').forEach(b=>b.onclick=()=>choose(board==='off'?'alhambra':board,b.dataset.labView))
   $('labBonusLabels').onchange=e=>{labels=e.target.checked;store.set(LABEL_KEY,labels?'1':'0');syncUi()}
-  // Picking a classic theme turns the painted board off.
-  $('themeOptions')?.addEventListener('click',e=>{if(e.target.closest?.('button')&&board!=='off')choose('off')},true)
  }
  syncUi()
 }
@@ -315,7 +357,6 @@ html[data-lab][data-lab-view=seated] #rackStage>#rack{order:0!important}
 html[data-lab][data-lab-view=seated] #rackStage>#preview{order:1!important}
 html[data-lab][data-lab-view=seated] #rackStage>#actions{order:2!important}
 @media(max-width:600px){:root{--lab-rack-loose:.96}html[data-lab]:not([data-lab-view=seated]){--lab-tray:.96}}
-html[data-lab] #themeOptions button[aria-pressed=true]{border-color:var(--edge)!important;box-shadow:none!important}
 #labTools{display:none}
 html[data-lab] #labTools{display:flex;gap:6px;position:absolute;top:6px;right:6px;z-index:40}
 html[data-lab][data-lab-view=seated] #labTools{top:2px;right:2px}
@@ -339,16 +380,18 @@ html:not([data-lab]) #labLegend{display:none}
 #labTag[hidden]{display:none}
 #labBoards{margin:2px 0 10px}
 #labBoardOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
-#labBoardOptions button{display:flex;align-items:center;gap:6px;padding:5px 6px;min-height:42px;font-size:12px;font-weight:650;text-align:left;border:1px solid var(--edge);border-radius:7px}
-#labBoardOptions img{width:36px;height:35px;flex:none;object-fit:contain}
+#labBoardOptions button{display:flex;align-items:center;gap:4px;padding:5px 4px;min-height:42px;font-size:12px;font-weight:650;text-align:left;border:1px solid var(--edge);border-radius:7px}
+#labBoardOptions img{width:36px;min-width:18px;height:35px;flex:0 1 auto;object-fit:contain}
+@media(hover:hover){#labBoardOptions button:hover{outline:1px dashed var(--accent);outline-offset:-3px}}
 #labBoardOptions button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #labViewChoice{display:flex;align-items:center;gap:5px;margin:0 0 8px}
+#preferences #labBonusLabels{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 #labViewChoice span{font-size:12px;font-weight:650;margin-right:4px}
 #labViewChoice button{flex:1;padding:7px 8px;font-size:12px;font-weight:650;border:1px solid var(--edge);border-radius:7px}
 #labViewChoice button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-#labLabelsRow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:0 0 4px}
-#labClassicNote{margin:6px 0 2px;font-size:12px;opacity:.75}
+#preferences #labLabelsRow{display:flex;text-transform:none;letter-spacing:normal;cursor:pointer;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:0 0 4px}
 @media(max-width:600px){#labBoardOptions button{min-height:38px;padding:4px 5px;font-size:11.5px}#labBoardOptions img{width:30px;height:29px}}
+@media(max-width:380px){#labBoardOptions button{flex-direction:column;justify-content:center;gap:1px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){#labTag,#labLegend{transition:none;animation:none}}
 `
 

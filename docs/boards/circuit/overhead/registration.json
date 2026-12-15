@@ -5,7 +5,7 @@
   "board": "orthographic, 20 deg from straight down (every square the same size)",
   "rack": "orthographic, separate camera 40 deg above the table"
  },
- "px_per_square": 128.0,
+ "px_per_square": 128,
  "grid_intrusions": [],
  "hit_test": "H = homography mapping unit square (0,0),(1,0),(1,1),(0,1) to board.grid tl,tr,br,bl; cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)",
  "layout": {
@@ -64,7 +64,7 @@
     ]
    ],
    "ref_cell": [
-    128.0,
+    128,
     120.28
    ]
   },
@@ -80,31 +80,31 @@
   "slots": [
    [
     411.27,
-    607.17
+    581.37
    ],
    [
     682.21,
-    607.17
+    581.37
    ],
    [
     953.15,
-    607.17
+    581.37
    ],
    [
     1224.09,
-    607.17
+    581.37
    ],
    [
     1495.03,
-    607.17
+    581.37
    ],
    [
     1765.97,
-    607.17
+    581.37
    ],
    [
     2036.91,
-    607.17
+    581.37
    ]
   ],
   "ledge_top": 595.77,
@@ -135,7 +135,8 @@
      -11.79
     ]
    ]
-  }
+  },
+  "values_lift_px": 25.8
  },
  "source": {
   "branch": "claude/rendering-lab",

@@ -26,7 +26,7 @@ with sync_playwright() as p:
         _new_page=browser.new_page
         def classic_page(**kw):
             pg=_new_page(**kw)
-            pg.add_init_script("try{if(!localStorage.getItem('tile-error:lab-board'))localStorage.setItem('tile-error:lab-board','off')}catch(e){}")
+            pg.route("**/lab-boards.js*", lambda route: route.abort())
             return pg
         browser.new_page=classic_page
         page=browser.new_page(viewport={"width":1024,"height":1366},color_scheme="dark")
@@ -36,9 +36,9 @@ with sync_playwright() as p:
         assert page.locator("#boardTheme option").first.get_attribute("value")=="classic"
         page.locator("#appearance").click()
         page.locator("#appearanceChoice").select_option("light")
-        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(245, 240, 232)"
         assert page.evaluate("getComputedStyle(document.documentElement).colorScheme")in ("only light","light only")
-        assert page.locator('meta[name="theme-color"]').get_attribute("content")=="#ffffff"
+        assert page.locator('meta[name="theme-color"]').get_attribute("content")=="#f5f0e8"
         # Guests get one full-width action. Signed-in layout uses the same row for both.
         assert not page.locator("#logout").is_visible()
         install=page.locator("#installApp").bounding_box()
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         page.screenshot(path=str(out/(engine.name+"-light.png")))
         page.reload()
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'light'")
-        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(245, 240, 232)"
         assert page.locator(".landingBrand svg[data-brand=editorial]").is_visible()
         assert page.locator(".hero").count()==0
         assert page.locator(".landingWordmark").inner_text()=="Tile & Error"
@@ -187,7 +187,7 @@ with sync_playwright() as p:
             page.locator("#theme-"+theme).click()
             page.locator("#preferences button[aria-label='Close settings']").click()
             page.wait_for_timeout(400)
-            assert page.evaluate("document.documentElement.dataset.board")==theme
+            assert page.evaluate("document.documentElement.dataset.site")==theme
             assert "letters left" in page.locator("#bag").text_content().lower()
             rack_tile=page.locator("#rack button").first
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
@@ -207,33 +207,34 @@ with sync_playwright() as p:
             selection_colors.add(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--selection-bg').trim()"))
             page_palettes.add(page.evaluate("getComputedStyle(document.body).backgroundColor"))
             assert page.evaluate("document.querySelector('meta[name=theme-color]').content === getComputedStyle(document.documentElement).getPropertyValue('--page').trim()")
-        assert len(selection_colors)>=6, selection_colors
+        assert len(selection_colors)==1, selection_colors
         assert len(page_palettes)>=7, page_palettes
         white=board_style("marble")
         assert page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily").startswith("Georgia")
         assert "linear-gradient" in page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         black=board_style("black-marble")
-        assert white>155 and black<135 and white-black>50, (engine.name,white,black)
+        assert abs(white-black)<1, (engine.name,white,black)
         page.locator("#appearance").click()
         page.locator("#theme-bamboo").hover()
-        assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
+        assert page.evaluate("document.documentElement.dataset.site")=="bamboo"
         assert page.locator("#boardTheme").input_value()=="black-marble"
         assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(247, 244, 232)"
         bamboo=page.locator("#theme-bamboo").bounding_box()
         glass=page.locator("#theme-glass").bounding_box()
         # Move into the real gutter between the two bottom-row choices.
         page.mouse.move((glass["x"]+glass["width"]+bamboo["x"])/2,bamboo["y"]+bamboo["height"]/2)
-        assert page.evaluate("document.documentElement.dataset.board")=="bamboo"
+        assert page.evaluate("document.documentElement.dataset.site")=="bamboo"
         assert page.locator("#boardTheme").input_value()=="black-marble"
         page.locator("#theme-glass").hover()
-        assert page.evaluate("document.documentElement.dataset.board")=="glass"
-        page.locator("#themePreview").hover()
-        assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
+        assert page.evaluate("document.documentElement.dataset.site")=="glass"
+        assert page.locator("#themePreview").count()==0
+        page.locator("#boardThemeLabel").hover()
+        assert page.evaluate("document.documentElement.dataset.site")=="black-marble"
         assert page.locator("#theme-ocean").inner_text().strip()=="Jade"
         page.locator("#theme-ocean").click()
         assert page.locator("#boardTheme").input_value()=="ocean"
         page.locator("#preferences button[aria-label='Close settings']").click()
-        assert page.evaluate("document.documentElement.dataset.board")=="ocean"
+        assert page.evaluate("document.documentElement.dataset.site")=="ocean"
         assert page.locator("footer .footerMeta .creditsLink").count()==1
         assert page.locator("#playTools button").evaluate_all("(bs)=>bs.map(b=>b.id)") == ["focusToggle"]
         assert page.locator("header #focusToggle").is_visible()
@@ -379,7 +380,7 @@ with sync_playwright() as p:
         page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
         assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
-        assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        assert page.evaluate("document.documentElement.dataset.board")=="walnut"
         assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
         assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()

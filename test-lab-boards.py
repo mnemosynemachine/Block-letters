@@ -121,6 +121,34 @@ def check(cond, what):
         failures.append(what); print("FAIL", what, flush=True)
     return cond
 
+def check_picker_gaps(page):
+    page.click("#appearance")
+    def option(name):
+        return page.locator(f'#labBoardOptions [data-lab-board="{name}"]')
+    option("jade").hover()
+    page.wait_for_function("document.documentElement.dataset.lab==='jade'", timeout=15000)
+    page.evaluate("""() => {
+      window.previewHistory=[]
+      window.previewObserver=new MutationObserver(changes=>{
+        for(const change of changes)previewHistory.push(change.oldValue)
+      })
+      previewObserver.observe(document.documentElement,{attributes:true,attributeOldValue:true,attributeFilter:['data-lab']})
+    }""")
+    for src,dst,horizontal in [('jade','murano',True),('murano','basilica',False)]:
+        a,b=option(src).bounding_box(),option(dst).bounding_box()
+        x=(a['x']+a['width']+b['x'])/2 if horizontal else a['x']+a['width']/2
+        y=a['y']+a['height']/2 if horizontal else (a['y']+a['height']+b['y'])/2
+        page.mouse.move(x,y,steps=6)
+        page.wait_for_timeout(300)
+        assert page.evaluate('document.documentElement.dataset.lab')==src
+        option(dst).hover()
+        page.wait_for_function("id=>document.documentElement.dataset.lab===id",arg=dst,timeout=15000)
+    assert page.evaluate("()=>{previewObserver.disconnect();return !previewHistory.includes('alhambra') && labBoards.state.board==='alhambra'}")
+    page.hover('#labBoardLabel')
+    page.wait_for_function("labBoards.state.ready && document.documentElement.dataset.lab==='alhambra'")
+    page.keyboard.press("Escape")
+    page.locator("#preferences").wait_for(state="hidden")
+
 def run_size(browser, engine_name, size_name, viewport, dpr, touch):
     page = browser.new_page(viewport=viewport, device_scale_factor=dpr, has_touch=touch)
     errors = []
@@ -136,6 +164,7 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
         page.evaluate("()=>{const d=document.getElementById('difficulty');d.value='easy';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('soloStart').click()}")
         page.locator("#board button").first.wait_for(timeout=30000)
         my_turn(page)
+        if not touch: check_picker_gaps(page)
         # Geometry tests require a deterministic rack. Blank selection is tested
         # separately below, so random blanks cannot block all following checks.
         page.evaluate("()=>{state.board.fill('');state.last=[];state.rack.splice(0,state.rack.length,...'ABCDEFG');render()}")
