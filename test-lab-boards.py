@@ -121,7 +121,7 @@ with sync_playwright() as p:
                         drops = []
                         for cell in (112, 7, 105, 119, 217):
                             x, y = page.evaluate("i=>__lab.cellCenter(i)", cell)
-                            src = page.locator("#rack>button").nth(1).bounding_box()
+                            src = page.locator("#rack>button:not(.blank)").nth(1).bounding_box()
                             page.mouse.move(src["x"] + src["width"] / 2, src["y"] + src["height"] / 2)
                             page.mouse.down()
                             for s in range(1, 9):
@@ -135,7 +135,7 @@ with sync_playwright() as p:
                             if not page.locator("#undo").is_disabled():
                                 page.locator("#undo").click()
                         res["drops"] = len(drops)
-                        page.locator("#rack>button").nth(2).click()
+                        page.locator("#rack>button:not(.blank)").nth(2).click()
                         x, y = page.evaluate("i=>__lab.cellCenter(i)", 52)
                         page.mouse.click(x, y)
                         placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
@@ -181,7 +181,7 @@ with sync_playwright() as p:
                         page.wait_for_timeout(260)
                         check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag did not close on the next tap")
                         # With a tile selected, a tap on a bonus square places the tile (no tag).
-                        page.locator("#rack>button").nth(0).click()
+                        page.locator("#rack>button:not(.blank)").nth(0).click()
                         page.mouse.click(x, y)
                         placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                         check(placed == [16], f"{tag}: tap with a tile selected placed {placed}")
