@@ -50,3 +50,8 @@ Copy `web/assets-circuit` to `lab/jade-001/web/assets-circuit`, add `'circuit'` 
 - Live tiles placed on lit squares don't receive coloured spill light (they are DOM sprites); no bloom/glare pass.
 - The rack's black anodised faces read as dark satin grey under the studio light.
 - Duet overhead export passes (duet_board/duet_rack) were not run for this theme.
+
+## Saved scenes (outside git)
+`/mnt/project-files/scenes/circuit/`: one .blend per pass with every texture packed (open and render as-is in Blender 5.3),
+plus `renders/` with the full-resolution 1792 px PNG passes and their JSON. Re-save with
+`CIRCUIT_SAVE_BLEND=<file.blend> CIRCUIT_SKIP_RENDER=1 python blender/circuit.py <pass> /tmp/x --width 1792 --samples 40`.

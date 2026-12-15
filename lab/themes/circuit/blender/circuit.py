@@ -418,7 +418,20 @@ def studio(floor_z):
     bpy.data.lights['sheen'].energy = 2600 * float(os.environ.get('CIRCUIT_SHEEN', '0.75'))
     return fl
 
-for name in ('build_board', 'glyph_inlay', 'star_obj', 'build_rack', 'enamel_material', 'studio'):
+_render = render
+_saved = []
+def render(path):
+    """CIRCUIT_SAVE_BLEND=<file.blend>: save the fully built scene (textures packed) before the first render;
+    CIRCUIT_SKIP_RENDER=1: save only, no render."""
+    out = os.environ.get('CIRCUIT_SAVE_BLEND')
+    if out and not _saved:
+        bpy.ops.file.pack_all()
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=True, copy=True)
+        _saved.append(out); print('SAVED', out)
+    if os.environ.get('CIRCUIT_SKIP_RENDER') != '1':
+        _render(path)
+
+for name in ('render', 'build_board', 'glyph_inlay', 'star_obj', 'build_rack', 'enamel_material', 'studio'):
     G[name] = globals()[name]
 G['_enamel'] = None
 exec(compile(src[cut:], JADE, 'exec'), G)
