@@ -1,65 +1,65 @@
 {
  "attached": false,
  "view": "legible",
+ "source": "game export ../game-export/cabinetmaker/overhead",
  "grid_intrusions": [],
  "board": {
   "size": [
-   1741,
-   1687
+   1737,
+   1683
   ],
   "overlap": 0,
-  "crossings_fixed": 4277,
-  "tilt_deg": null,
-  "camera": "orthographic, tilted from overhead (tools/viewhook TE_VIEW=board)",
+  "crossings_fixed": 1,
+  "camera": "orthographic, 20 deg from straight down (every square the same size)",
   "grid": {
    "tl": [
-    170.851,
-    163.617
+    168.647,
+    161.472
    ],
    "tr": [
-    1537.149,
-    163.617
+    1533.98,
+    161.472
    ],
    "br": [
-    1537.149,
-    1447.517
+    1533.98,
+    1444.466
    ],
    "bl": [
-    170.851,
-    1447.517
+    168.647,
+    1444.466
    ]
   },
   "inlays": {},
   "tile": {
    "size": [
-    110,
-    111
+    102.329,
+    103.751
    ],
    "offset": [
-    -6.456999999999994,
-    -12.769999999999982
+    -3.52,
+    -9.799
    ],
    "face": [
     [
-     8.197999999999979,
-     3.3419999999999845
+     8.192,
+     3.342
     ],
     [
-     82.88800000000003,
-     3.3419999999999845
+     82.83,
+     3.342
     ],
     [
-     82.88800000000003,
-     73.52800000000002
+     82.83,
+     73.479
     ],
     [
-     8.197999999999979,
-     73.52800000000002
+     8.192,
+     73.479
     ]
    ],
    "ref_cell": [
-    91.08600000000001,
-    85.59300000000007
+    91.022,
+    85.532
    ],
    "letters": true,
    "perspective": false
@@ -67,188 +67,188 @@
  },
  "rack": {
   "size": [
-   1769,
-   497
+   1774,
+   508
   ],
-  "camera": "orthographic, low frontal (tools/viewhook TE_VIEW=rack)",
+  "camera": "orthographic, separate camera 28 deg above the table",
   "slots": [
    [
-    349.921,
-    359.866
+    352.427,
+    363.897
    ],
    [
-    527.947,
-    359.866
+    530.332,
+    363.897
    ],
    [
-    705.974,
-    359.866
+    708.231,
+    363.897
    ],
    [
-    884.0,
-    359.866
+    886.13,
+    363.897
    ],
    [
-    1062.026,
-    359.866
+    1064.036,
+    363.897
    ],
    [
-    1240.053,
-    359.866
+    1241.934,
+    363.897
    ],
    [
-    1418.079,
-    359.866
+    1419.84,
+    363.897
    ]
   ],
-  "ledge_top": 345.866,
+  "ledge_top": 356.409,
   "tile": {
    "size": [
-    186,
-    172
+    176.235,
+    172.679
    ],
    "offset": [
-    -90.0,
-    -138.86599999999999
+    -85.98,
+    -150.002
    ],
    "face": [
     [
-     -67.58399999999995,
-     -121.61899999999997
+     -67.534,
+     -134.663
     ],
     [
-     67.58399999999995,
-     -121.61899999999997
+     67.534,
+     -134.663
     ],
     [
-     67.58399999999995,
-     -6.988999999999976
+     67.534,
+     -7.737
     ],
     [
-     -67.58399999999995,
-     -6.988999999999976
+     -67.534,
+     -7.737
     ]
    ]
   }
  },
  "bytes": {
-  "board.webp": 300960,
-  "board@1x.webp": 123686,
-  "tile-A.webp": 4032,
-  "tile-A@1x.webp": 1778,
-  "tile-B.webp": 4132,
-  "tile-B@1x.webp": 1790,
-  "tile-C.webp": 4052,
-  "tile-C@1x.webp": 1798,
-  "tile-D.webp": 4120,
-  "tile-D@1x.webp": 1788,
-  "tile-E.webp": 3982,
-  "tile-E@1x.webp": 1750,
-  "tile-F.webp": 3962,
-  "tile-F@1x.webp": 1750,
-  "tile-G.webp": 4096,
-  "tile-G@1x.webp": 1808,
-  "tile-H.webp": 4012,
-  "tile-H@1x.webp": 1808,
-  "tile-I.webp": 3706,
-  "tile-I@1x.webp": 1674,
-  "tile-J.webp": 3910,
-  "tile-J@1x.webp": 1728,
-  "tile-K.webp": 4074,
-  "tile-K@1x.webp": 1840,
-  "tile-L.webp": 3826,
-  "tile-L@1x.webp": 1744,
-  "tile-M.webp": 4216,
-  "tile-M@1x.webp": 1838,
-  "tile-N.webp": 4058,
-  "tile-N@1x.webp": 1800,
-  "tile-O.webp": 4108,
-  "tile-O@1x.webp": 1826,
-  "tile-P.webp": 3958,
-  "tile-P@1x.webp": 1762,
-  "tile-Q.webp": 4456,
-  "tile-Q@1x.webp": 1912,
-  "tile-R.webp": 4056,
-  "tile-R@1x.webp": 1804,
-  "tile-S.webp": 4040,
-  "tile-S@1x.webp": 1786,
-  "tile-T.webp": 3802,
-  "tile-T@1x.webp": 1714,
-  "tile-U.webp": 3936,
-  "tile-U@1x.webp": 1752,
-  "tile-V.webp": 4032,
-  "tile-V@1x.webp": 1750,
-  "tile-W.webp": 4124,
-  "tile-W@1x.webp": 1854,
-  "tile-X.webp": 4212,
-  "tile-X@1x.webp": 1840,
-  "tile-Y.webp": 4016,
-  "tile-Y@1x.webp": 1760,
-  "tile-Z.webp": 4164,
-  "tile-Z@1x.webp": 1818,
-  "tile-_.webp": 3412,
-  "tile-_@1x.webp": 1538,
-  "tile.webp": 3412,
-  "tile@1x.webp": 1538,
-  "rack-back.webp": 68130,
-  "rack-back@1x.webp": 27808,
-  "rack-front.webp": 25396,
-  "rack-front@1x.webp": 12034,
-  "rack-tile-A.webp": 4518,
-  "rack-tile-A@1x.webp": 1898,
-  "rack-tile-B.webp": 4698,
-  "rack-tile-B@1x.webp": 1952,
-  "rack-tile-C.webp": 4780,
-  "rack-tile-C@1x.webp": 1936,
-  "rack-tile-D.webp": 4716,
-  "rack-tile-D@1x.webp": 1918,
-  "rack-tile-E.webp": 4542,
-  "rack-tile-E@1x.webp": 1844,
-  "rack-tile-F.webp": 4548,
-  "rack-tile-F@1x.webp": 1806,
-  "rack-tile-G.webp": 4892,
-  "rack-tile-G@1x.webp": 1980,
-  "rack-tile-H.webp": 4644,
-  "rack-tile-H@1x.webp": 1872,
-  "rack-tile-I.webp": 4248,
-  "rack-tile-I@1x.webp": 1714,
-  "rack-tile-J.webp": 4476,
-  "rack-tile-J@1x.webp": 1776,
-  "rack-tile-K.webp": 4728,
-  "rack-tile-K@1x.webp": 1942,
-  "rack-tile-L.webp": 4360,
-  "rack-tile-L@1x.webp": 1752,
-  "rack-tile-M.webp": 4958,
-  "rack-tile-M@1x.webp": 2030,
-  "rack-tile-N.webp": 4578,
-  "rack-tile-N@1x.webp": 1878,
-  "rack-tile-O.webp": 4728,
-  "rack-tile-O@1x.webp": 1912,
-  "rack-tile-P.webp": 4648,
-  "rack-tile-P@1x.webp": 1850,
-  "rack-tile-Q.webp": 5206,
-  "rack-tile-Q@1x.webp": 2192,
-  "rack-tile-R.webp": 4628,
-  "rack-tile-R@1x.webp": 1916,
-  "rack-tile-S.webp": 4630,
-  "rack-tile-S@1x.webp": 1900,
-  "rack-tile-T.webp": 4432,
-  "rack-tile-T@1x.webp": 1804,
-  "rack-tile-U.webp": 4566,
-  "rack-tile-U@1x.webp": 1832,
-  "rack-tile-V.webp": 4650,
-  "rack-tile-V@1x.webp": 1896,
-  "rack-tile-W.webp": 4896,
-  "rack-tile-W@1x.webp": 2016,
-  "rack-tile-X.webp": 5004,
-  "rack-tile-X@1x.webp": 2012,
-  "rack-tile-Y.webp": 4654,
-  "rack-tile-Y@1x.webp": 1884,
-  "rack-tile-Z.webp": 4802,
-  "rack-tile-Z@1x.webp": 1948,
-  "rack-tile-_.webp": 4064,
-  "rack-tile-_@1x.webp": 1542,
-  "rack-tile.webp": 4064,
-  "rack-tile@1x.webp": 1542
+  "board.webp": 328304,
+  "board@1x.webp": 128410,
+  "rack-back.webp": 69782,
+  "rack-back@1x.webp": 26974,
+  "rack-front.webp": 34562,
+  "rack-front@1x.webp": 10780,
+  "tile-A.webp": 3738,
+  "tile-A@1x.webp": 1366,
+  "rack-tile-A.webp": 4168,
+  "rack-tile-A@1x.webp": 1886,
+  "tile-B.webp": 3908,
+  "tile-B@1x.webp": 1466,
+  "rack-tile-B.webp": 4222,
+  "rack-tile-B@1x.webp": 1988,
+  "tile-C.webp": 3914,
+  "tile-C@1x.webp": 1432,
+  "rack-tile-C.webp": 4358,
+  "rack-tile-C@1x.webp": 2024,
+  "tile-D.webp": 3878,
+  "tile-D@1x.webp": 1428,
+  "rack-tile-D.webp": 4332,
+  "rack-tile-D@1x.webp": 1992,
+  "tile-E.webp": 3734,
+  "tile-E@1x.webp": 1322,
+  "rack-tile-E.webp": 4090,
+  "rack-tile-E@1x.webp": 1904,
+  "tile-F.webp": 3748,
+  "tile-F@1x.webp": 1366,
+  "rack-tile-F.webp": 4188,
+  "rack-tile-F@1x.webp": 1910,
+  "tile-G.webp": 3930,
+  "tile-G@1x.webp": 1496,
+  "rack-tile-G.webp": 4470,
+  "rack-tile-G@1x.webp": 2066,
+  "tile-H.webp": 3812,
+  "tile-H@1x.webp": 1436,
+  "rack-tile-H.webp": 4242,
+  "rack-tile-H@1x.webp": 1978,
+  "tile-I.webp": 3526,
+  "tile-I@1x.webp": 1306,
+  "rack-tile-I.webp": 3900,
+  "rack-tile-I@1x.webp": 1760,
+  "tile-J.webp": 3674,
+  "tile-J@1x.webp": 1362,
+  "rack-tile-J.webp": 4110,
+  "rack-tile-J@1x.webp": 1850,
+  "tile-K.webp": 3804,
+  "tile-K@1x.webp": 1416,
+  "rack-tile-K.webp": 4404,
+  "rack-tile-K@1x.webp": 1998,
+  "tile-L.webp": 3684,
+  "tile-L@1x.webp": 1302,
+  "rack-tile-L.webp": 3994,
+  "rack-tile-L@1x.webp": 1804,
+  "tile-M.webp": 4026,
+  "tile-M@1x.webp": 1496,
+  "rack-tile-M.webp": 4540,
+  "rack-tile-M@1x.webp": 2108,
+  "tile-N.webp": 3798,
+  "tile-N@1x.webp": 1422,
+  "rack-tile-N.webp": 4124,
+  "rack-tile-N@1x.webp": 1900,
+  "tile-O.webp": 3894,
+  "tile-O@1x.webp": 1470,
+  "rack-tile-O.webp": 4350,
+  "rack-tile-O@1x.webp": 1994,
+  "tile-P.webp": 3832,
+  "tile-P@1x.webp": 1388,
+  "rack-tile-P.webp": 4152,
+  "rack-tile-P@1x.webp": 1902,
+  "tile-Q.webp": 4214,
+  "tile-Q@1x.webp": 1570,
+  "rack-tile-Q.webp": 4896,
+  "rack-tile-Q@1x.webp": 2276,
+  "tile-R.webp": 3832,
+  "tile-R@1x.webp": 1438,
+  "rack-tile-R.webp": 4292,
+  "rack-tile-R@1x.webp": 1940,
+  "tile-S.webp": 3746,
+  "tile-S@1x.webp": 1412,
+  "rack-tile-S.webp": 4286,
+  "rack-tile-S@1x.webp": 1968,
+  "tile-T.webp": 3622,
+  "tile-T@1x.webp": 1334,
+  "rack-tile-T.webp": 3984,
+  "rack-tile-T@1x.webp": 1860,
+  "tile-U.webp": 3726,
+  "tile-U@1x.webp": 1362,
+  "rack-tile-U.webp": 4048,
+  "rack-tile-U@1x.webp": 1878,
+  "tile-V.webp": 3756,
+  "tile-V@1x.webp": 1392,
+  "rack-tile-V.webp": 4244,
+  "rack-tile-V@1x.webp": 1948,
+  "tile-W.webp": 4036,
+  "tile-W@1x.webp": 1488,
+  "rack-tile-W.webp": 4566,
+  "rack-tile-W@1x.webp": 2136,
+  "tile-X.webp": 3956,
+  "tile-X@1x.webp": 1484,
+  "rack-tile-X.webp": 4568,
+  "rack-tile-X@1x.webp": 2074,
+  "tile-Y.webp": 3744,
+  "tile-Y@1x.webp": 1422,
+  "rack-tile-Y.webp": 4238,
+  "rack-tile-Y@1x.webp": 1964,
+  "tile-Z.webp": 3856,
+  "tile-Z@1x.webp": 1464,
+  "rack-tile-Z.webp": 4362,
+  "rack-tile-Z@1x.webp": 2026,
+  "tile-_.webp": 3298,
+  "tile-_@1x.webp": 1196,
+  "rack-tile-_.webp": 3510,
+  "rack-tile-_@1x.webp": 1568,
+  "tile.webp": 3298,
+  "tile@1x.webp": 1196,
+  "rack-tile.webp": 3510,
+  "rack-tile@1x.webp": 1568
  }
 }
