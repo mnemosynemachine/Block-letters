@@ -1353,6 +1353,12 @@ def set_border(px_box):
 
 def render(path):
     scene.render.filepath = path
+    if '--save-blend' in args:   # keep the built 3D scene instead of rendering it (textures packed into the file)
+        dst = args[args.index('--save-blend') + 1]
+        bpy.ops.file.pack_all()
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(dst), compress=True)
+        print('saved', dst)
+        return
     bpy.ops.render.render(write_still=True)
 
 def bbox_px(cam, obs, pad=0):
