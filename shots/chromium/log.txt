@@ -32,9 +32,8 @@ chromium ipad metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap":
 chromium ipad metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-chromium ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL chromium ipad circuit overhead: invisible mouse drag ghost
+FAIL chromium ipad circuit overhead: drag to 112 placed []
+chromium ipad circuit overhead {"squares": 225, "rack": 7, "drops": 4, "tap": true, "tiles": 225}
 chromium ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL chromium ipad jade overhead: tap with a tile selected placed []
-FAIL chromium ipad jade overhead: tag shown while placing
-FAIL chromium ipad jade overhead: hover tag too early
-36 board/view/size/engine runs, 3 failures
+36 board/view/size/engine runs, 2 failures
