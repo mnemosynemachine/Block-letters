@@ -178,13 +178,18 @@ document.addEventListener('pointerdown',e=>{
  const lg=$('labLegend');if(lg&&!lg.hidden&&!e.target.closest?.('#labLegend,#labKey'))closeLegend()
 },true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTag();closeLegend()}})
-addEventListener('scroll',()=>hideTag(),{passive:true,capture:true})
+addEventListener('scroll',()=>{hideTag();closeLegend()},{passive:true,capture:true})
+addEventListener('resize',()=>{hideTag();closeLegend()})
 
-function closeLegend(){const lg=$('labLegend');if(lg&&!lg.hidden){lg.hidden=true;$('labKey')?.setAttribute('aria-expanded','false')}}
+function closeLegend(){const lg=$('labLegend');if(lg&&!lg.hidden){lg.hidden=true;lg.classList.remove('show');$('labKey')?.setAttribute('aria-expanded','false')}}
 function openLegend(){
  const lg=$('labLegend');if(!lg||!current)return
  lg.querySelectorAll('[data-bonus]').forEach(i=>i.setAttribute('style',swatch(i.dataset.bonus,26)))
- lg.hidden=false;$('labKey').setAttribute('aria-expanded','true')
+ lg.classList.remove('show');lg.hidden=false
+ const k=$('labKey').getBoundingClientRect(),w=lg.offsetWidth,vw=document.documentElement.clientWidth
+ lg.style.left=Math.max(8,Math.min(k.right-w,vw-8-w))+'px';lg.style.top=(k.bottom+8)+'px'
+ requestAnimationFrame(()=>lg.classList.add('show'))
+ $('labKey').setAttribute('aria-expanded','true')
 }
 
 // ── Controls: board tools on the frame, and the Settings picker ────────────────
@@ -195,7 +200,7 @@ function buildUi(){
   tools.innerHTML=`<button type="button" id="labKey" aria-expanded="false" aria-controls="labLegend" aria-label="Bonus squares key" title="Bonus squares"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg></button><button type="button" id="labViewButton" aria-pressed="false" aria-label="Seated view" title="Seated view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7.5 7h9L21 17Z"/><path d="M5.2 12h13.6"/></svg></button>`
   const lg=document.createElement('div');lg.id='labLegend';lg.hidden=true;lg.setAttribute('role','group');lg.setAttribute('aria-label','Bonus squares')
   lg.innerHTML=Object.entries(BONUS).map(([k,[name,effect]])=>`<div class="labLegendRow"><i data-bonus="${k}" aria-hidden="true"></i><span><b>${name}</b><small>${effect}</small></span></div>`).join('')
-  frame.append(tools,lg)
+  frame.append(tools);document.body.append(lg)
   $('labKey').onclick=()=>$('labLegend').hidden?openLegend():closeLegend()
   $('labViewButton').onclick=()=>choose(board,view==='seated'?'overhead':'seated')
  }
@@ -268,7 +273,9 @@ html[data-lab][data-lab-view=seated] #labTools{top:2px;right:2px}
 #labTools button{position:relative!important;width:30px!important;height:30px!important;min-height:0!important;min-width:0!important;display:grid!important;place-items:center!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid rgba(60,45,30,.18)!important;background:rgba(248,244,237,.88)!important;color:#2d2822!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 7px rgba(0,0,0,.22),inset 0 1px #fff!important;cursor:pointer}
 #labTools button svg{display:block!important;position:static!important;inset:auto!important;width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linejoin:round;pointer-events:none}
 #labTools button[aria-expanded=true],#labTools button[aria-pressed=true]{background:#2d2822!important;color:#f8f4ed!important;border-color:#2d2822!important}
-#labLegend{position:absolute;top:42px;right:6px;z-index:41;display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#f7f2ea,#e9e1d4);color:#2d2822;border:1px solid rgba(60,45,30,.16);box-shadow:0 10px 26px rgba(0,0,0,.3),inset 0 1px #fff;animation:labFade .16s ease-out}
+#labLegend{position:fixed;left:0;top:0;z-index:10000;display:grid;gap:8px;padding:10px 14px 10px 10px;border-radius:12px;background:linear-gradient(180deg,#f8f4ed,#e7dfd2);color:#2d2822;border:1px solid rgba(60,45,30,.16);box-shadow:0 10px 26px rgba(0,0,0,.3),inset 0 1px #fff;font-family:inherit;opacity:0;transform:translateY(-4px);transition:opacity .14s ease-out,transform .14s ease-out}
+#labLegend.show{opacity:1;transform:none}
+html:not([data-lab]) #labLegend{display:none}
 #labLegend[hidden]{display:none}
 .labLegendRow{display:flex;align-items:center;gap:10px}
 .labLegendRow i,#labTag i{flex:none;width:26px;height:26px;border-radius:6px;background-repeat:no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.25)}
@@ -281,7 +288,6 @@ html[data-lab][data-lab-view=seated] #labTools{top:2px;right:2px}
 #labTag::after{content:"";position:absolute;left:calc(var(--tail,20px) - 6px);bottom:-6px;width:11px;height:11px;background:#e7dfd2;border-right:1px solid rgba(60,45,30,.16);border-bottom:1px solid rgba(60,45,30,.16);transform:rotate(45deg)}
 #labTag.below::after{bottom:auto;top:-6px;background:#f8f4ed;transform:rotate(225deg)}
 #labTag[hidden]{display:none}
-@keyframes labFade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 #labBoards{margin:2px 0 10px}
 #labBoardOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
 #labBoardOptions button{display:flex;align-items:center;gap:6px;padding:5px 6px;min-height:42px;font-size:12px;font-weight:650;text-align:left;border:1px solid var(--edge);border-radius:7px}
