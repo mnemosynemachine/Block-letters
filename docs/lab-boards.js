@@ -229,6 +229,8 @@ html[data-lab] #board::before{all:unset!important;content:""!important;position:
 html[data-lab] #board::after{content:none!important}
 html[data-lab] #board>button{all:unset!important;position:absolute!important;left:0!important;top:0!important;width:100px!important;height:100px!important;box-sizing:border-box!important;transform-origin:0 0!important;color:transparent!important;font-size:0!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important;user-select:none!important;-webkit-user-select:none!important;touch-action:manipulation!important}
 html[data-lab] #board>button::before,html[data-lab] #board>button::after{content:none!important}
+/* Preserve native pointer capture for movable draft tiles. Empty squares remain scrollable. */
+html[data-lab] #board>button.tile.draft{touch-action:none!important;cursor:grab!important}
 html[data-lab] #board>button sub{display:none!important}
 html[data-lab] #board>button.target:not(.tile){background:rgba(255,236,176,.2)!important;box-shadow:inset 0 0 0 4px rgba(255,232,160,.9),inset 0 0 14px rgba(255,214,120,.55)!important}
 html[data-lab] #board>button.draftOption:not(.tile){background:rgba(255,255,255,.07)!important}
