@@ -38,7 +38,9 @@ window.__lab = {
   sprite(el){
     if(!el)return false;
     const own=getComputedStyle(el),s=getComputedStyle(el,'::before');
-    return own.visibility==='visible'&&own.display!=='none'&&Number(own.opacity)>0&&s.content!=='none'&&s.backgroundImage!=='none'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&Number(s.opacity)>0&&s.visibility==='visible';
+    // WebKit reports an empty opacity for some pseudo-elements; empty means the default, 1.
+    const op=v=>v===''?1:Number(v);
+    return own.visibility==='visible'&&own.display!=='none'&&op(own.opacity)>0&&s.content!=='none'&&s.backgroundImage!=='none'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&op(s.opacity)>0&&s.visibility==='visible';
   },
   spriteWhy(el){
     if(!el)return 'no element';
@@ -48,7 +50,7 @@ window.__lab = {
   blankLetter(el,letter){
     if(!el||el.dataset.labLetter!==letter||!this.sprite(el))return false;
     const s=getComputedStyle(el,'::after');
-    return s.content.replace(/^['"]|['"]$/g,'')===letter&&s.display==='grid'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&parseFloat(s.fontSize)>0&&Number(s.opacity)>0&&Number(s.zIndex)>Number(getComputedStyle(el,'::before').zIndex);
+    return s.content.replace(/^['"]|['"]$/g,'')===letter&&s.display==='grid'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&parseFloat(s.fontSize)>0&&(s.opacity===''?1:Number(s.opacity))>0&&Number(s.zIndex)>Number(getComputedStyle(el,'::before').zIndex);
   },
   tiles(){const G=this.geo(),bad=[];const tiles=[...document.querySelectorAll('#board>.tile')];
     for(const t of tiles){const i=+t.getAttribute('data-cell'),q=t.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
@@ -174,6 +176,9 @@ with sync_playwright() as p:
                             placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                             if placed == [cell]:
                                 drops.append(cell)
+                                if cell == 112 and board in ("alhambra", "murano"):
+                                    q = page.locator("#board>.tile.draft").bounding_box()
+                                    page.screenshot(path=str(out / f"drop-{engine_name}-{size_name}-{board}-{view}.png"), clip={"x": max(0, q["x"] - 2 * q["width"]), "y": max(0, q["y"] - 2 * q["height"]), "width": 5 * q["width"], "height": 5 * q["height"]})
                                 check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: {page.evaluate("()=>__lab.spriteWhy(document.querySelector('#board>.tile.draft'))")} invisible dropped tile at {cell}")
                             else:
                                 check(False, f"{tag}: drag to {cell} placed {placed}")
