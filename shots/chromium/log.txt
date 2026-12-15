@@ -34,4 +34,5 @@ chromium ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap
 chromium ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-36 board/view/size/engine runs, 0 failures
+FAIL chromium ipad alhambra overhead: hover tag 'Double wordWord score ×2'
+36 board/view/size/engine runs, 1 failures

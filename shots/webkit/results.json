@@ -253,5 +253,7 @@
    "tiles": 225
   }
  },
- "failures": []
+ "failures": [
+  "webkit phone basilica seated: blank picker did not open"
+ ]
 }

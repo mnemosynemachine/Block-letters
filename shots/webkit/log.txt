@@ -9,6 +9,7 @@ webkit phone maison seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, 
 webkit phone foundry overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit phone foundry seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit phone basilica overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+FAIL webkit phone basilica seated: blank picker did not open
 webkit phone basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit phone metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit phone metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
@@ -34,4 +35,4 @@ webkit ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap":
 webkit ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-36 board/view/size/engine runs, 0 failures
+36 board/view/size/engine runs, 1 failures
