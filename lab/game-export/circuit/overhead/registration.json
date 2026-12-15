@@ -3,7 +3,7 @@
  "view": "overhead",
  "camera": {
   "board": "orthographic, 20 deg from straight down (every square the same size)",
-  "rack": "orthographic, separate camera 28 deg above the table"
+  "rack": "orthographic, separate camera 40 deg above the table"
  },
  "px_per_square": 128.0,
  "grid_intrusions": [],

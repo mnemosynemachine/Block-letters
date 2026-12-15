@@ -83,15 +83,23 @@ def common(view, w, S, cam):
                         'cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)'}
 
 def overhead(bdir, rdir):
-    S = J(bdir, 's4_scene_tilt.json'); T = J(bdir, 's4_tiles_tilt.json')
-    ref = S['ref_cell_px']; w = Writer('overhead', PX / (ref[1][0] - ref[0][0]))
-    im = clean_shadow(Image.open(os.path.join(bdir, 's4_scene.png')).convert('RGBA'))
-    x0, y0, x1, y1 = bbox(im)
-    board = im.crop((x0, y0, x1, y1))
-    board, _ = fix_crossings(board, {k: [v[0] - x0, v[1] - y0] for k, v in S['grid_corners_px'].items()})
-    bsize = w.img(board, 'board.png')
-    sprites(w, bdir, 'tile', 'tiles')
+    old = None
+    if bdir == '-':   # rack-only re-export: keep the board files and board registration already in OUT/overhead
+        old = J(os.path.join(OUT, 'overhead'), 'registration.json')
+        w = Writer('overhead', old['_board_scale']); S = {'grid_intrusions': old['grid_intrusions']}
+        w.files = {k: v for k, v in old['files'].items() if not k.startswith('rack')}
+    else:
+        S = J(bdir, 's4_scene_tilt.json'); T = J(bdir, 's4_tiles_tilt.json')
+        ref = S['ref_cell_px']; w = Writer('overhead', PX / (ref[1][0] - ref[0][0]))
+        im = clean_shadow(Image.open(os.path.join(bdir, 's4_scene.png')).convert('RGBA'))
+        x0, y0, x1, y1 = bbox(im)
+        board = im.crop((x0, y0, x1, y1))
+        board, _ = fix_crossings(board, {k: [v[0] - x0, v[1] - y0] for k, v in S['grid_corners_px'].items()})
+        bsize = w.img(board, 'board.png')
+        sprites(w, bdir, 'tile', 'tiles')
     RS = J(rdir, 's4_scene_tilt.json'); RT = J(rdir, 's4_rtiles_tilt.json')
+    if old:   # the rack keeps the board's pixel density: same scale factor as the board
+        pass
     rim = clean_shadow(Image.open(os.path.join(rdir, 's4_scene.png')).convert('RGBA'))
     front = Image.open(os.path.join(rdir, 's4_front.png')).convert('RGBA')
     bx = bbox(rim); tb = [sl['bbox_px'] for sl in RS['slots']]
@@ -99,14 +107,19 @@ def overhead(bdir, rdir):
     X1 = min(rim.width, int(max(bx[2], max(b[2] for b in tb) + 6))); Y1 = min(rim.height, int(max(bx[3], max(b[3] for b in tb) + 6)))
     w.img(rim.crop((X0, Y0, X1, Y1)), 'rack.png'); rsize = w.img(front.crop((X0, Y0, X1, Y1)), 'rack-front.png')
     sprites(w, rdir, 'rack-tile', 'rack-tiles')
+    relev = RS.get('rack_elev_deg') or float(os.environ.get('TE_RACK_ELEV', '40'))
     reg = common('overhead', w, S, {'board': 'orthographic, 20 deg from straight down (every square the same size)',
-                                    'rack': 'orthographic, separate camera 28 deg above the table'})
+                                    'rack': f'orthographic, separate camera {relev:g} deg above the table'})
     reg['layout'] = {'attached': False, 'note': 'two separate pieces: draw the rack centred below the board with a gap, at any scale'}
-    reg['board'] = {'image': 'board.png', 'size': list(bsize), 'grid': {k: w.pt([v[0] - x0, v[1] - y0]) for k, v in S['grid_corners_px'].items()},
-                    'tile': tile_block(w, T, ref), 'tile_scaling': 'none: every square is the same size'}
+    if old:
+        reg['board'] = old['board']; reg['_board_scale'] = old['_board_scale']
+    else:
+        reg['_board_scale'] = w.s
+        reg['board'] = {'image': 'board.png', 'size': list(bsize), 'grid': {k: w.pt([v[0] - x0, v[1] - y0]) for k, v in S['grid_corners_px'].items()},
+                        'tile': tile_block(w, T, ref), 'tile_scaling': 'none: every square is the same size'}
     reg['rack'] = {'image': 'rack.png', 'front_image': 'rack-front.png', 'size': list(rsize), **rack_block(w, RS, RT, X0, Y0)}
     json.dump(reg, open(os.path.join(w.dir, 'registration.json'), 'w'), indent=1)
-    print('overhead', bsize, rsize, 'scale', round(w.s, 4))
+    print('overhead', reg['board']['size'], rsize, 'scale', round(w.s, 4))
 
 def seated(d):
     S = J(d, 's4_scene_tilt.json'); T = J(d, 's4_tiles_tilt.json'); RT = J(d, 's4_rtiles_tilt.json')
