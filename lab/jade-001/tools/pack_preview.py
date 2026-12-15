@@ -1,0 +1,27 @@
+"""Pack a board's assets for the published preview: 2x only, and the 28 tile sprites of each kind
+in one atlas sheet (the artifact holds at most 512 files). Usage: pack_preview.py <assets dir> <out dir>"""
+import json, os, sys
+from PIL import Image
+src, out = sys.argv[1], sys.argv[2]
+os.makedirs(out, exist_ok=True)
+names = [chr(c) for c in range(65, 91)] + ['_', '']
+cols = 7
+reg = json.load(open(os.path.join(src, 'registration.json')))
+sheets = {}
+for base in ('tile', 'rack-tile'):
+    ims = [Image.open(os.path.join(src, f'{base}-{n}.webp' if n else f'{base}.webp')).convert('RGBA') for n in names]
+    w, h = ims[0].size
+    assert all(i.size == (w, h) for i in ims)
+    rows = -(-len(names) // cols)
+    sheet = Image.new('RGBA', (cols * w, rows * h), (0, 0, 0, 0))
+    for k, im in enumerate(ims):
+        sheet.paste(im, ((k % cols) * w, (k // cols) * h))
+    f = f'{base}s-atlas.webp'
+    sheet.save(os.path.join(out, f), 'WEBP', quality=90, alpha_quality=100, method=6)
+    sheets[base] = {'file': f, 'w': w, 'h': h}
+for n in ('board', 'rack-back', 'rack-front'):
+    with open(os.path.join(src, n + '.webp'), 'rb') as a, open(os.path.join(out, n + '.webp'), 'wb') as b:
+        b.write(a.read())
+reg['atlas'] = {'cols': cols, 'names': names, 'sheets': sheets}
+json.dump(reg, open(os.path.join(out, 'registration.json'), 'w'))
+print(out, sorted(os.listdir(out)), sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out)))

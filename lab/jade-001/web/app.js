@@ -62,7 +62,17 @@ const px = n => n.toFixed(2) + 'px';
 function place(el, x, y, w, h) { const s = el.style; s.left = px(x); s.top = px(y); if (w != null) { s.width = px(w); s.height = px(h); } }
 
 // ---------------------------------------------------------------- assets
-function src(name) { return `${DIR}/${name}${tier === 1 ? '@1x' : ''}.${FMT}`; }
+const SLICES = new Map();  // atlas packs: per-letter sprite name -> blob URL
+function src(name) { return SLICES.get(name) || `${DIR}/${name}${tier === 1 ? '@1x' : ''}.${FMT}`; }
+// A published preview packs the 28 tile sprites of a board into one sheet per kind (R.atlas), to stay under the
+// artifact's file cap; slice it back into per-letter images so the rest of the page is unchanged.
+async function unpackAtlas(A) {
+  await Promise.all(Object.entries(A.sheets).map(async ([base, sh]) => {
+    const bmp = await createImageBitmap(await (await fetch(`${DIR}/${sh.file}`)).blob());
+    await Promise.all(A.names.map((n, i) => { const c = document.createElement('canvas'); c.width = sh.w; c.height = sh.h; c.getContext('2d').drawImage(bmp, (i % A.cols) * sh.w, Math.floor(i / A.cols) * sh.h, sh.w, sh.h, 0, 0, sh.w, sh.h);
+      return new Promise(ok => c.toBlob(b => { SLICES.set(n ? `${base}-${n}` : base, URL.createObjectURL(b)); ok(); })); }));
+  }));
+}
 let tier = 2;
 function img(name, w, h, cls) { const i = new Image(); i.decoding = 'async'; i.alt = ''; i.draggable = false; i.src = src(name); if (w) { i.width = w; i.height = h; } if (cls) i.className = cls; return i; }
 
@@ -355,7 +365,8 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
   $('.badge').textContent = 'Rendering lab ' + EXP;
   const g = R.board.grid; H = homography([g.tl, g.tr, g.br, g.bl]);
   const want = layout();
-  tier = params.get('tier') ? +params.get('tier') : (want > 0.62 ? 2 : 1);
+  tier = R.atlas ? 2 : params.get('tier') ? +params.get('tier') : (want > 0.62 ? 2 : 1);
+  if (R.atlas) await unpackAtlas(R.atlas);
   if (params.get('state') === 'empty') state.rack = Array(7).fill(null); else demo();
   if (params.get('board') === 'empty') state.board.fill(null);
   buildBoard(); buildRack(); layout(); renderBoardTiles(); renderRack();
