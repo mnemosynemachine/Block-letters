@@ -106,6 +106,10 @@ def touch_drag(page, engine_name, native_touch, sx, sy, tx, ty):
 def my_turn(page):
     page.wait_for_function("()=>{const r=document.getElementById('rack');return r&&!r.hidden&&r.children.length>=7&&typeof state!=='undefined'&&state&&state.turn===0}", timeout=30000)
 
+def settle(page):
+    # render() replays the tiles' arrival animation; let it finish before a rack click.
+    wait_true(page, "()=>!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target?.closest?.('#rack,#board'))", 2000)
+
 def wait_true(page, js, timeout=1500):
     try:
         page.wait_for_function(js, timeout=timeout); return True
@@ -203,6 +207,7 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                     if not page.locator("#undo").is_disabled():
                         page.locator("#undo").click()
                 res["drops"] = len(drops)
+                settle(page)
                 page.locator("#rack>button:not(.blank)").nth(2).click()
                 x, y = page.evaluate("i=>__lab.cellCenter(i)", 52)
                 page.mouse.click(x, y)
@@ -238,6 +243,7 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                             page.locator("#undo").click()
                 # Exercise a real blank selection and its visible letter, not only the game state.
                 page.evaluate("()=>{selected=-1;state.rack[0]='?';render()}")
+                settle(page)
                 page.locator("#rack>button").nth(0).click()
                 x,y = page.evaluate("i=>__lab.cellCenter(i)",112)
                 page.mouse.click(x,y)
@@ -302,6 +308,7 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                 check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: tag did not close on the next tap")
                 # With a tile selected, a tap on a bonus square places the tile (no tag).
                 page.evaluate("()=>{selected=-1;render()}")
+                settle(page)
                 page.locator("#rack>button:not(.blank)").nth(0).click()
                 check(page.evaluate("()=>!!document.querySelector('#rack>button.selected')"), f"{tag}: rack tile did not select")
                 page.mouse.click(x, y)
