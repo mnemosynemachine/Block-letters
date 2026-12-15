@@ -241,7 +241,7 @@
   "chromium ipad circuit overhead": {
    "squares": 225,
    "rack": 7,
-   "drops": 4,
+   "drops": 5,
    "tap": true,
    "tiles": 225
   },
@@ -253,8 +253,5 @@
    "tiles": 225
   }
  },
- "failures": [
-  "chromium ipad circuit overhead: invisible mouse drag ghost",
-  "chromium ipad circuit overhead: drag to 112 placed []"
- ]
+ "failures": []
 }

@@ -234,7 +234,7 @@
   "webkit ipad cabinetmaker seated": {
    "squares": 225,
    "rack": 7,
-   "drops": 5,
+   "drops": 4,
    "tap": true,
    "tiles": 225
   },
@@ -253,5 +253,8 @@
    "tiles": 225
   }
  },
- "failures": []
+ "failures": [
+  "webkit ipad cabinetmaker seated: invisible mouse drag ghost",
+  "webkit ipad cabinetmaker seated: drag to 217 placed []"
+ ]
 }
