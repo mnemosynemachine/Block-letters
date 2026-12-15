@@ -11,9 +11,11 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry', 'basilica', 'metropolis', 'cabinetmaker', 'circuit'];
+const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry', 'basilica', 'metropolis', 'cabinetmaker', 'circuit', 'alhambra'];
 // Board themes (006+) share Jade 005's pipeline; each has its own title and legend.
 const THEMES = {
+  alhambra: {title: 'Tile &amp; Error · Alhambra', words: [['ZELLIGE', 'E8', 'across'], ['GILT', 'I7', 'down']], rack: 'PALACE?', legend: [['#8e3a2c', 'Madder-red zellige square, carved 8-point star: triple word'], ['#1f5a3c', 'Bottle-green zellige square, carved diamond: double word'],
+    ['#2342a0', 'Cobalt zellige square, carved octagon: triple letter'], ['#c9a03a', 'Gilded mosaic square: double letter'], ['radial-gradient(#e0b54a 35%,#2342a0 40%)', 'Gold star on cobalt (H8): start, double word']]},
   metropolis: {title: 'Tile &amp; Error · Metropolis', words: [['DECO', 'F8', 'across'], ['JEWEL', 'G7', 'down'], ['OPAL', 'D11', 'across']], rack: 'QUARTZ?', legend: [['#c2402f', 'Coral square, brass stepped tower: triple word'], ['linear-gradient(135deg,#f4f0ea,#d9e4ef,#f1dfe6)', 'Mother-of-pearl square, brass fan: double word'],
     ['#1f7a45', 'Green guilloché enamel square, brass chevrons: triple letter'], ['#b8873a', 'Brushed brass square, black diamond: double letter'], ['radial-gradient(#c9a24a 30%,#f4f0ea 32%)', 'Pearl square with brass star (H8): start, double word']]},
   cabinetmaker: {title: 'Tile &amp; Error · Cabinetmaker', words: [['WALNUT', 'F8', 'across'], ['CHISEL', 'H3', 'down']], rack: 'BUREAU?', legend: [

@@ -49,12 +49,14 @@ cut = S['cut_y']
 board_im = scene_im.crop((x0, y0, x1, cut)); rack_im = scene_im.crop((x0, cut, x1, y1)); front_im = front.crop((x0, cut, x1, y1))
 from seam import feather
 board_px, rack_px, OVERLAP = feather(board_im, rack_im)   # hide the 1 px hairline at the cut
+from gridfix import fix_crossings
+board_px, CROSS = fix_crossings(board_px, {k: [v[0] - x0, v[1] - y0] for k, v in S['grid_corners_px'].items()})   # dark specks where lattice bars cross
 save(board_px, 'board'); save(rack_px, 'rack-back'); save(front_im, 'rack-front')
 B = lambda p: [round(p[0] - x0, 3), round(p[1] - y0, 3)]
 Rk = lambda p: [round(p[0] - x0, 3), round(p[1] - cut, 3)]
 
 reg = {'attached': True, 'elev_deg': S['elev'], 'grid_intrusions': S['grid_intrusions'],
-       'board': {'size': list(board_im.size), 'overlap': OVERLAP, 'tilt_deg': 90 - S['elev'],
+       'board': {'size': list(board_im.size), 'overlap': OVERLAP, 'crossings_fixed': CROSS, 'tilt_deg': 90 - S['elev'],
                  'grid': {k: B(v) for k, v in S['grid_corners_px'].items()}, 'inlays': {}}}
 # board tile: one sprite per letter rendered on the centre square; the page scales it per square
 r = T['tile_region_px']; ctl = T['tile_cell_tl_px']

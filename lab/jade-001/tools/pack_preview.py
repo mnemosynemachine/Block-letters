@@ -21,15 +21,14 @@ for base in ('tile', 'rack-tile'):
     sheets[base] = {'file': f, 'w': w, 'h': h}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seam import feather
+from gridfix import fix_crossings
 board, rack = (Image.open(os.path.join(src, n + '.webp')) for n in ('board', 'rack-back'))
 if not reg['board'].get('overlap') and board.height == reg['board']['size'][1]:   # packaged before the seam fix
     board, rack, reg['board']['overlap'] = feather(board, rack)
-    board.save(os.path.join(out, 'board.webp'), 'WEBP', quality=88, alpha_quality=100, method=6)
-    rack.save(os.path.join(out, 'rack-back.webp'), 'WEBP', quality=88, alpha_quality=100, method=6)
-else:
-    for n in ('board', 'rack-back'):
-        with open(os.path.join(src, n + '.webp'), 'rb') as a, open(os.path.join(out, n + '.webp'), 'wb') as b:
-            b.write(a.read())
+if not reg['board'].get('crossings_fixed'):                                        # packaged before the speck fix
+    board, n = fix_crossings(board, reg['board']['grid']); reg['board']['crossings_fixed'] = n
+board.save(os.path.join(out, 'board.webp'), 'WEBP', quality=88, alpha_quality=100, method=6)
+rack.save(os.path.join(out, 'rack-back.webp'), 'WEBP', quality=88, alpha_quality=100, method=6)
 with open(os.path.join(src, 'rack-front.webp'), 'rb') as a, open(os.path.join(out, 'rack-front.webp'), 'wb') as b:
     b.write(a.read())
 reg['atlas'] = {'cols': cols, 'names': names, 'sheets': sheets}
