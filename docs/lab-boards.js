@@ -266,8 +266,8 @@ html[data-lab] #rack>button.assignedBlank{font-size:120px!important}
 html[data-lab] #rack>button.used::before{opacity:0!important}
 html[data-lab] #rack>button.selected::before{translate:0 -34px!important;filter:drop-shadow(0 0 9px rgba(255,222,150,.95))!important}
 html[data-lab] #rack>button:focus-visible{outline:6px solid #fff!important;outline-offset:4px!important;border-radius:10px!important}
-html[data-lab] #dragGhost{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:transparent!important;height:auto!important;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
-html[data-lab] #dragGhost::before{content:""!important;position:absolute!important;inset:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
+html[data-lab] #dragGhost{pointer-events:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:transparent!important;height:auto!important;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+html[data-lab] #dragGhost::before{pointer-events:none!important;content:""!important;position:absolute!important;inset:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
 html[data-lab] #dragGhost sub{display:none!important}
 html[data-lab] #dragGhost.assignedBlank{color:#3a2f26!important;font-family:Georgia,serif!important}
 html[data-lab] #rackStage{display:flex!important;flex-direction:column!important}
