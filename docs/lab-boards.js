@@ -137,6 +137,9 @@ function hideTag(){
  lastClose={cell:tagCell,t:performance.now()};tagCell=null
  tag.classList.remove('show');const t=tag;setTimeout(()=>{if(!t.classList.contains('show'))t.hidden=true},160)
 }
+// The hover tag only shows for the square the pointer is really on now; a board redraw can leave a stale :hover.
+const lastPointer={x:-1,y:-1}
+const underPointer=cell=>document.elementFromPoint(lastPointer.x,lastPointer.y)?.closest?.('#board>[data-cell]')===cell
 const tileHeld=()=>!!document.querySelector('#rack>button.selected')||root.getAttribute('data-tile-drag')==='true'
 const dragging=()=>root.getAttribute('data-tile-drag')==='true'
 function wireBoard(){
@@ -154,9 +157,11 @@ function wireBoard(){
  bd.addEventListener('pointerover',e=>{
   if(!current||e.pointerType==='touch')return
   const cell=e.target.closest?.('#board>[data-cell]');clearTimeout(hoverTimer)
+  lastPointer.x=e.clientX;lastPointer.y=e.clientY
   if(!bonusOf(cell)||dragging())return
-  hoverTimer=setTimeout(()=>{if(!dragging()&&cell.matches(':hover'))showTag(cell,'hover')},1000)
+  hoverTimer=setTimeout(()=>{if(!dragging()&&cell.isConnected&&underPointer(cell))showTag(cell,'hover')},1000)
  })
+ bd.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){lastPointer.x=e.clientX;lastPointer.y=e.clientY}})
  bd.addEventListener('pointerout',e=>{
   if(e.pointerType==='touch')return
   clearTimeout(hoverTimer)
