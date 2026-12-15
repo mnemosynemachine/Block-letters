@@ -196,6 +196,15 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
         page.evaluate("()=>{const d=document.getElementById('difficulty');d.value='easy';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('soloStart').click()}")
         page.locator("#board button").first.wait_for(timeout=30000)
         my_turn(page)
+        if touch:
+            for expanded in (False, True):
+                page.evaluate("(want)=>{if(focusPlay!==want)document.getElementById('focusToggle').click()}", expanded)
+                settle(page)
+                geometry = page.evaluate("""()=>{const main=document.querySelector('main'),game=document.getElementById('game'),root=document.documentElement,scroller=focusPlay?main:game;scroller.scrollLeft=100;window.scrollTo(100,0);return {rootWidth:root.clientWidth,rootScroll:root.scrollWidth,mainLeft:main.getBoundingClientRect().left,mainRight:main.getBoundingClientRect().right,overflow:getComputedStyle(scroller).overflowX,windowX:window.scrollX}}""")
+                check(geometry["rootScroll"] <= geometry["rootWidth"]+1 and abs(geometry["mainLeft"])<=1 and geometry["mainRight"]<=geometry["rootWidth"]+1 and geometry["overflow"]=="hidden" and abs(geometry["windowX"])<=1, f"{engine_name} {size_name}: mobile shell overflow in expanded={expanded}: {geometry}")
+                page.evaluate("()=>{document.querySelector('main').scrollLeft=0;document.getElementById('game').scrollLeft=0}")
+            page.evaluate("()=>{if(focusPlay)document.getElementById('focusToggle').click()}")
+            settle(page)
         if not touch: check_picker_gaps(page)
         # Geometry tests require a deterministic rack. Blank selection is tested
         # separately below, so random blanks cannot block all following checks.
