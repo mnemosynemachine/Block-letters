@@ -31,7 +31,8 @@ board.tile        size, offset_from_cell_tl, face (quad of the tile's top face),
 board.tile_scaling  how to size the sprite per square (overhead: none; seated: see below)
 rack.slots[0..6]  origin of each of the 7 slots in rack.png
 rack.tile         size, offset_from_slot, face
-rack.ledge_top    y where the ledge starts hiding a standing tile
+rack.ledge_top    y of the ledge's front edge (its top face, in rack-front.png, starts a little higher)
+rack.values_lift_px  how far the slots were raised so every value clears the ledge (informational)
 layout            attached (false = overhead, true = seated), plus overlap / board_layout_height for seated
 ```
 
@@ -52,6 +53,8 @@ layout            attached (false = overhead, true = seated), plus overlap / boa
    homography to get (u, v), and take cell = floor(15·u), floor(15·v); outside 0..14 means off the board. This is exact in both views.
    In the seated view clip each square's tap target to its trapezoid so a tap never reaches a neighbour.
 6. **Rack:** rack tile at slot s = `rack.slots[s]` + `rack.tile.offset_from_slot`. Draw order: `rack.png`, tiles, `rack-front.png`.
+   Since 2026-12-15 the slots are raised (`rack.values_lift_px`, 11-37 px) so the ledge hides only the tile's feet, never
+   its bottom-left value; checked by `tools/rack_value_clear.py lab/game-export --check`. Use the slots as given.
 7. **Layout:**
    - Overhead (`attached: false`): board, then the rack centred below it with a small gap. The rack may be scaled independently
      (the lab uses rack width = 0.9 × board width on tablets, 0.96 on phones).
