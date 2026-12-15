@@ -3,6 +3,7 @@
 # lower camera. Uses each theme's own unchanged scene code; only the camera changes (tools/viewhook).
 #   bash lab/jade-001/tools/legible_view.sh <theme> [out_root=/tmp/legible] [width=1792] [samples=40]
 # Writes renders to <out_root>/<theme>/{board,rack} and web assets to lab/jade-001/web/assets-<exp>-legible.
+# TE_MODE=seated renders the original 60 deg passes instead (to <out_root>/<theme>/seated); TE_NOPACK=1 skips packaging.
 # Env: TE_TILT (board, degrees from overhead, default 20), TE_RACK_ELEV (rack camera elevation, default 28).
 set -uo pipefail
 T=$1; ROOT=${2:-/tmp/legible}; W=${3:-1792}; S=${4:-40}
@@ -38,5 +39,14 @@ go() {   # view pass
   grep -q "^DONE" "$out.$p.log" || { echo "$T $v $p FAILED"; tail -8 "$out.$p.log"; exit 1; }
   echo "$T $v $p $((SECONDS - t0)) s $(grep -o 'viewhook.*' "$out.$p.log")"
 }
+if [ "${TE_MODE:-}" = seated ]; then   # the original 60 deg one-camera passes (no hook), e.g. at game-export resolution
+  unset PYTHONPATH; out=$ROOT/$T/seated; mkdir -p "$out"
+  for p in s4_front s4_tiles s4_rtiles s4_scene; do t0=$SECONDS
+    $RUN $p "$out" --width $W --samples $S $X > "$out.$p.log" 2>&1
+    grep -q "^DONE" "$out.$p.log" || { echo "$T seated $p FAILED"; tail -8 "$out.$p.log"; exit 1; }
+    echo "$T seated $p $((SECONDS - t0)) s"
+  done
+  exit 0
+fi
 go board s4_scene; go board s4_tiles; go rack s4_scene; go rack s4_front; go rack s4_rtiles
-python3 "$J/tools/package_split.py" "$ROOT/$T/board" "$ROOT/$T/rack" "$J/web/assets-$EXP-legible"
+[ "${TE_NOPACK:-}" = 1 ] || python3 "$J/tools/package_split.py" "$ROOT/$T/board" "$ROOT/$T/rack" "$J/web/assets-$EXP-legible"
