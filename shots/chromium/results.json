@@ -253,5 +253,7 @@
    "tiles": 225
   }
  },
- "failures": []
+ "failures": [
+  "chromium ipad murano seated: hover tag 'Double wordWord score \u00d72'"
+ ]
 }
