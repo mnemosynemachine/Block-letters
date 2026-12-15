@@ -11,7 +11,12 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004', '005'];
+const EXPS = ['001', '002', '003', '004', '005', 'murano'];
+// Board themes (006+) share Jade 005's pipeline; each has its own title and legend.
+const THEMES = {
+  murano: {title: 'Tile &amp; Error · Murano Glass', legend: [['#8d0f1c', 'Ruby glass square: triple word'], ['conic-gradient(#e33,#fc3,#3a6,#36c,#c3c,#e33)', 'Millefiori square: double word'],
+    ['linear-gradient(135deg,#0b2a8a,#3d6cf0,#0b2a8a)', 'Cobalt dichroic square: triple letter'], ['#e19a12', 'Amber glass square: double letter'], ['#c9a24a', 'Gold rosette (H8): start, double word']]},
+};
 const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '005';   // experiment asset set (#exp-001 works inside the artifact viewer)
 const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP;
 document.documentElement.dataset.exp = EXP;
@@ -326,8 +331,12 @@ function demo() {
 }
 $('#recall').onclick = () => { [...state.pending].forEach(returnToRack); };
 $('#shuffle').onclick = () => { for (let k = state.rack.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [state.rack[k], state.rack[j]] = [state.rack[j], state.rack[k]]; } renderRack(); };
+if (THEMES[EXP]) {
+  const T = THEMES[EXP], ul = $('#legend'); document.querySelector('header h1').innerHTML = T.title;
+  ul.replaceChildren(...T.legend.map(([bg, txt]) => { const li = document.createElement('li'); const i = document.createElement('i'); i.className = 'sw'; i.style.background = bg; li.append(i, txt); return li; }));
+}
 if (EXP === '005') { const li = document.querySelectorAll('#legend li'); li[1].lastChild.textContent = 'Abalone square: double word'; li[2].lastChild.textContent = 'Obsidian square: triple letter'; const c = document.createElement('li'); c.innerHTML = '<i class="sw" style="background:#cfe3d6"></i>Carved sun face (H8): start, double word'; li[3].after(c); }
-if (EXP === '004' || EXP === '005') { $('#labels').setAttribute('aria-pressed', 'false'); document.documentElement.style.setProperty('--labels', 0); $('#legend').hidden = false; }
+if (EXP === '004' || EXP === '005' || THEMES[EXP]) { $('#labels').setAttribute('aria-pressed', 'false'); document.documentElement.style.setProperty('--labels', 0); $('#legend').hidden = false; }
 $('#labels').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); document.documentElement.style.setProperty('--labels', on ? 1 : 0); };
 $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state.rack; state.rack = Array(7).fill(null); e.target.textContent = 'Refill rack'; } else { state.rack = state.saved || state.rack; e.target.textContent = 'Empty rack'; } state.sel = null; renderRack(); };
 
@@ -335,7 +344,7 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
 (async () => {
   R = await (await fetch(`${DIR}/registration.json`)).json();
   const next = EXPS[(EXPS.indexOf(EXP) + 1) % EXPS.length];
-  const xb = $('#exp'); xb.textContent = 'Show experiment ' + next;
+  const xb = $('#exp'); xb.textContent = THEMES[next] ? 'Show ' + next[0].toUpperCase() + next.slice(1) : 'Show experiment ' + next;
   xb.onclick = () => { if (params.get('exp')) { const q = new URLSearchParams(location.search); q.set('exp', next); location.search = q; } else { location.hash = 'exp-' + next; location.reload(); } };
   $('.badge').textContent = 'Rendering lab ' + EXP;
   const g = R.board.grid; H = homography([g.tl, g.tr, g.br, g.bl]);
