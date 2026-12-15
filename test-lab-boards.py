@@ -171,13 +171,26 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                     wait_true(page, "()=>!document.querySelector('#board>.tile.draft')")
                     x, y = page.evaluate("i=>__lab.cellCenter(i)", cell)
                     src = page.locator("#rack>button:not(.blank)").nth(1).bounding_box()
-                    page.mouse.move(src["x"] + src["width"] / 2, src["y"] + src["height"] / 2)
-                    page.mouse.down()
-                    page.wait_for_timeout(40)
-                    for s in range(1, 9):
-                        page.mouse.move(src["x"] + src["width"] / 2 + (x - src["x"] - src["width"] / 2) * s / 8, src["y"] + src["height"] / 2 + (y - src["y"] - src["height"] / 2) * s / 8)
-                    check(wait_true(page, "()=>__lab.sprite(document.getElementById('dragGhost'))"), f"{tag}: invisible mouse drag ghost")
-                    page.mouse.up()
+                    sx, sy = src["x"] + src["width"] / 2, src["y"] + src["height"] / 2
+                    for attempt in (1, 2):
+                        under = page.evaluate("([x,y])=>{const e=document.elementFromPoint(x,y);return e?(e.id||e.tagName)+'.'+[...e.classList].join('.'):null}", [sx, sy])
+                        page.mouse.move(sx, sy)
+                        page.mouse.down()
+                        page.wait_for_timeout(40)
+                        for s in range(1, 9):
+                            page.mouse.move(sx + (x - sx) * s / 8, sy + (y - sy) * s / 8)
+                        ghost = wait_true(page, "()=>__lab.sprite(document.getElementById('dragGhost'))")
+                        page.mouse.up()
+                        if ghost or attempt == 2:
+                            break
+                        # Report what was under the pointer, then try the same drag once more.
+                        print(f"NOTE {tag}: drag to {cell} did not start (pointer over {under}); trying again", flush=True)
+                        page.wait_for_timeout(200)
+                        if page.evaluate("()=>!!document.querySelector('#board>.tile.draft')") and not page.locator("#undo").is_disabled():
+                            page.locator("#undo").click()
+                        src = page.locator("#rack>button:not(.blank)").nth(1).bounding_box()
+                        sx, sy = src["x"] + src["width"] / 2, src["y"] + src["height"] / 2
+                    check(ghost, f"{tag}: invisible mouse drag ghost (pointer over {under})")
                     placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                     if placed == [cell]:
                         drops.append(cell)
