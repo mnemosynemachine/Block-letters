@@ -39,15 +39,16 @@ window.__lab = {
     for(const t of tiles){const i=+t.getAttribute('data-cell'),q=t.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
       const [u,v]=G.inv((cx-G.r.left)/G.k,(cy-G.r.top)/G.k),cell=Math.floor(15*v)*15+Math.floor(15*u);
       const top=document.elementFromPoint(cx,cy)?.closest?.('#board>[data-cell]');
-      const fx=getComputedStyle(t).getPropertyValue('--fx');
-      if(cell!==i||top!==t||fx==='')bad.push([i,cell,top?.getAttribute('data-cell')??null,fx])}
+      const fx=getComputedStyle(t).getPropertyValue('--fx'),sp=getComputedStyle(t,'::before'),sw=parseFloat(sp.width),img=sp.backgroundImage;
+      if(cell!==i||top!==t||fx===''||!(Math.abs(sw-G.reg.board.tile.size[0])<1)||!img.includes('tiles'))bad.push([i,cell,top?.getAttribute('data-cell')??null,fx,sw,img.slice(-24)])}
     return {count:tiles.length,bad}},
   rack(){const reg=labBoards.registration(),R=reg.rack,rk=document.getElementById('rack'),rr=rk.getBoundingClientRect(),s=rr.width/R.size[0];
     const f=R.tile.face,fx=(Math.min(...f.map(p=>p[0]))+Math.max(...f.map(p=>p[0])))/2,fy=(Math.min(...f.map(p=>p[1]))+Math.max(...f.map(p=>p[1])))/2,bad=[];
     const kids=[...rk.children];
     kids.forEach((b,n)=>{const q=b.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
       const ex=rr.left+(R.slots[n][0]+fx)*s,ey=rr.top+(R.slots[n][1]+fy)*s,top=document.elementFromPoint(cx,cy);
-      if(Math.abs(cx-ex)>1.5||Math.abs(cy-ey)>1.5||top!==b)bad.push([n,Math.round(cx-ex),Math.round(cy-ey),top?.id||top?.tagName])});
+      const sp=getComputedStyle(b,'::before'),sw=parseFloat(sp.width);
+      if(Math.abs(cx-ex)>1.5||Math.abs(cy-ey)>1.5||top!==b||!(Math.abs(sw-R.tile.size[0])<1)||!sp.backgroundImage.includes('rack-tiles'))bad.push([n,Math.round(cx-ex),Math.round(cy-ey),top?.id||top?.tagName,sw])});
     const b=document.getElementById('board'),br=b.getBoundingClientRect();
     return {count:kids.length,bad,rack:[rr.left,rr.top,rr.width,rr.height],board:[br.left,br.top,br.width,br.height],attached:!!reg.layout.attached,vw:document.documentElement.clientWidth}},
 };
