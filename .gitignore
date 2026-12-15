@@ -20,3 +20,4 @@ appearance-screenshots/
 # Synthetic drop-in skins are written by tools/make-test-skin.py at test time.
 docs/skins/_test*/
 !docs/skins/**/registration.json
+!docs/skins/**/SOURCE.txt
