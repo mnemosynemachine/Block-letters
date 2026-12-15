@@ -40,12 +40,22 @@ window.__lab = {
     const own=getComputedStyle(el),s=getComputedStyle(el,'::before');
     return own.visibility==='visible'&&own.display!=='none'&&Number(own.opacity)>0&&s.content!=='none'&&s.backgroundImage!=='none'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&Number(s.opacity)>0&&s.visibility==='visible';
   },
+  spriteWhy(el){
+    if(!el)return 'no element';
+    const own=getComputedStyle(el),s=getComputedStyle(el,'::before');
+    return JSON.stringify({cls:el.className,vis:own.visibility,disp:own.display,op:own.opacity,content:s.content,img:(s.backgroundImage||'').slice(-30),w:s.width,h:s.height,bop:s.opacity,bvis:s.visibility});
+  },
+  blankLetter(el,letter){
+    if(!el||el.dataset.labLetter!==letter||!this.sprite(el))return false;
+    const s=getComputedStyle(el,'::after');
+    return s.content.replace(/^['"]|['"]$/g,'')===letter&&s.display==='grid'&&parseFloat(s.width)>0&&parseFloat(s.height)>0&&parseFloat(s.fontSize)>0&&Number(s.opacity)>0&&Number(s.zIndex)>Number(getComputedStyle(el,'::before').zIndex);
+  },
   tiles(){const G=this.geo(),bad=[];const tiles=[...document.querySelectorAll('#board>.tile')];
     for(const t of tiles){const i=+t.getAttribute('data-cell'),q=t.getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;
       const [u,v]=G.inv((cx-G.r.left)/G.k,(cy-G.r.top)/G.k),cell=Math.floor(15*v)*15+Math.floor(15*u);
       const top=document.elementFromPoint(cx,cy)?.closest?.('#board>[data-cell]');
       const fx=getComputedStyle(t).getPropertyValue('--fx'),sp=getComputedStyle(t,'::before'),sw=parseFloat(sp.width),img=sp.backgroundImage;
-      if(cell!==i||top!==t||fx===''||!this.sprite(t)||!(Math.abs(sw-G.reg.board.tile.size[0])<1)||!img.includes('tiles'))bad.push([i,cell,top?.getAttribute('data-cell')??null,fx,sw,img.slice(-24)])}
+      if(cell!==i||top!==t||fx===''||!this.sprite(t)||!(Math.abs(sw-G.reg.board.tile.size[0])<1)||!img.includes('tiles')||(t.classList.contains('assignedBlank')&&!this.blankLetter(t,t.textContent.trim().toUpperCase())))bad.push([i,cell,top?.getAttribute('data-cell')??null,fx,sw,img.slice(-24)])}
     return {count:tiles.length,bad}},
   rack(){const reg=labBoards.registration(),R=reg.rack,rk=document.getElementById('rack'),rr=rk.getBoundingClientRect(),s=rr.width/R.size[0];
     const f=R.tile.face,fx=(Math.min(...f.map(p=>p[0]))+Math.max(...f.map(p=>p[0])))/2,fy=(Math.min(...f.map(p=>p[1]))+Math.max(...f.map(p=>p[1])))/2,bad=[];
@@ -164,7 +174,7 @@ with sync_playwright() as p:
                             placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                             if placed == [cell]:
                                 drops.append(cell)
-                                check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: invisible dropped tile at {cell}")
+                                check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: {page.evaluate("()=>__lab.spriteWhy(document.querySelector('#board>.tile.draft'))")} invisible dropped tile at {cell}")
                             else:
                                 check(False, f"{tag}: drag to {cell} placed {placed}")
                             if not page.locator("#undo").is_disabled():
@@ -176,7 +186,7 @@ with sync_playwright() as p:
                         placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
                         res["tap"] = placed == [52]
                         check(placed == [52], f"{tag}: tap-to-place on 52 placed {placed}")
-                        check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: invisible tapped tile")
+                        check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: {page.evaluate("()=>__lab.spriteWhy(document.querySelector('#board>.tile.draft'))")} invisible tapped tile")
                         if not page.locator("#undo").is_disabled():
                             page.locator("#undo").click()
                         # Native touch input in Chromium; DOM touch-event sequences in WebKit
@@ -191,7 +201,7 @@ with sync_playwright() as p:
                             check(placed == [112], f"{tag}: touch drag placement got {placed}")
                             check(page.evaluate("()=>document.getElementById('dragGhost').hidden && document.documentElement.getAttribute('data-tile-drag')!=='true'"), f"{tag}: touch left a stuck ghost")
                             if placed == [112]:
-                                check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: invisible touch-dropped tile")
+                                check(page.evaluate("()=>__lab.sprite(document.querySelector('#board>.tile.draft'))"), f"{tag}: {page.evaluate("()=>__lab.spriteWhy(document.querySelector('#board>.tile.draft'))")} invisible touch-dropped tile")
                                 source = page.locator("#board>[data-cell='112']").bounding_box()
                                 touch_drag(page, engine_name, touch, source["x"]+source["width"]/2, source["y"]+source["height"]/2, sx, sy)
                                 check(page.evaluate("()=>!document.querySelector('#board>.tile.draft')"), f"{tag}: touch return to rack failed")
@@ -203,6 +213,32 @@ with sync_playwright() as p:
                                 check(page.evaluate("()=>!!document.querySelector('#board>[data-cell=\\\"112\\\"].draft')"), f"{tag}: native touch tap-to-place failed")
                                 if not page.locator("#undo").is_disabled():
                                     page.locator("#undo").click()
+                        # Exercise a real blank selection and its visible letter, not only the game state.
+                        page.evaluate("()=>{state.rack[0]='?';render()}")
+                        page.locator("#rack>button").nth(0).click()
+                        x,y = page.evaluate("i=>__lab.cellCenter(i)",112)
+                        page.mouse.click(x,y)
+                        check(page.locator("#wild").is_visible(), f"{tag}: blank picker did not open")
+                        if page.locator("#wild").is_visible():
+                            letter = "Z" if view == "seated" else "A"
+                            page.locator("#letters button").filter(has_text=letter).click()
+                            check(page.evaluate("l=>draft().some(([i,c])=>i===112&&c===l.toLowerCase())",letter), f"{tag}: blank assignment not preserved")
+                            check(page.evaluate("l=>__lab.blankLetter(document.querySelector('#board>.tile.draft'),l)",letter), f"{tag}: assigned blank letter invisible")
+                            tile = page.locator("#board>.tile.draft")
+                            if tile.count():
+                                bb = tile.bounding_box()
+                                nx,ny = page.evaluate("i=>__lab.cellCenter(i)",113)
+                                page.mouse.move(bb["x"]+bb["width"]/2,bb["y"]+bb["height"]/2)
+                                page.mouse.down()
+                                page.mouse.move(nx,ny,steps=8)
+                                check(page.evaluate("l=>__lab.blankLetter(document.getElementById('dragGhost'),l)",letter), f"{tag}: assigned blank drag letter invisible")
+                                page.mouse.up()
+                                check(page.evaluate("l=>draft().some(([i,c])=>i===113&&c===l.toLowerCase())&&__lab.blankLetter(document.querySelector('#board>.tile.draft'),l)",letter), f"{tag}: moved blank lost its letter")
+                        if page.locator("#wild").is_visible():
+                            page.locator("#wildCancel").click()
+                        if not page.locator("#undo").is_disabled():
+                            page.locator("#undo").click()
+                        page.evaluate("()=>{state.rack[0]='A';render()}")
                         # A tile on every square.
                         page.evaluate("()=>{window.__saved=state.board.slice();const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(let i=0;i<225;i++)state.board[i]=i%31===30?'e':L[i%26];render()}")
                         page.wait_for_timeout(50)

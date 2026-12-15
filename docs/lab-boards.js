@@ -59,6 +59,12 @@ function css(reg,b,v,half){
  out.push(q(`#board>.tile{width:${n(f1[0]-f0[0])}px!important;height:${n(f1[1]-f0[1])}px!important}`))
  out.push(q(`#board>button.tile::before{left:${n(T.offset_from_cell_tl[0]-f0[0])}px!important;top:${n(T.offset_from_cell_tl[1]-f0[1])}px!important;width:${n(T.size[0])}px!important;height:${n(T.size[1])}px!important}`))
  out.push(q(`#dragGhost{aspect-ratio:${n(T.size[0])}/${n(T.size[1])}}`))
+ const bw=f1[0]-f0[0],bh=f1[1]-f0[1],rw=r1[0]-r0[0],rh=r1[1]-r0[1]
+ out.push(q(`#board>button.tile.assignedBlank[data-lab-letter]::after{font-size:${n(Math.min(bw,bh)*.68)}px!important}`))
+ out.push(q(`#rack>button.assignedBlank[data-lab-letter]::after{font-size:${n(Math.min(rw,rh)*.68)}px!important}`))
+ // The drag sprite contains the face plus its depth and margins. Align the
+ // letter with the registered face rather than the entire image rectangle.
+ out.push(q(`#dragGhost.assignedBlank[data-lab-letter]::after{inset:auto!important;left:${n((f0[0]-T.offset_from_cell_tl[0])/T.size[0]*100)}%!important;top:${n((f0[1]-T.offset_from_cell_tl[1])/T.size[1]*100)}%!important;width:${n(bw/T.size[0]*100)}%!important;height:${n(bh/T.size[1]*100)}%!important}`))
  out.push(q(`#rack>button{width:${n(r1[0]-r0[0])}px!important;height:${n(r1[1]-r0[1])}px!important}`))
  out.push(q(`#rack>button::before{background-image:${rackTiles}!important;left:${n(R.tile.offset_from_slot[0]-r0[0])}px!important;top:${n(R.tile.offset_from_slot[1]-r0[1])}px!important;width:${n(R.tile.size[0])}px!important;height:${n(R.tile.size[1])}px!important}`))
  R.slots.forEach(([x,y],s)=>out.push(q(`#rack>button:nth-child(${s+1}){transform:scale(var(--lab-rk)) translate(${n(x+r0[0])}px,${n(y+r0[1])}px)!important}`)))
@@ -81,7 +87,12 @@ function letterIndex(b){
 }
 function paintTiles(){
  if(!current)return
- const set=b=>{const i=letterIndex(b);b.style.setProperty('--fx',i%9);b.style.setProperty('--fy',Math.floor(i/9))}
+ const set=b=>{
+  const i=letterIndex(b);b.style.setProperty('--fx',i%9);b.style.setProperty('--fy',Math.floor(i/9))
+  // Assigned blanks share the unlettered artwork; display their letter above it.
+  if(b.classList.contains('assignedBlank')&&i>=26&&i<52)b.dataset.labLetter=String.fromCharCode(65+i-26)
+  else delete b.dataset.labLetter
+ }
  for(const b of document.querySelectorAll('#board>.tile,#rack>button'))set(b)
  const g=$('dragGhost');if(g&&!g.hidden)set(g)
 }
@@ -272,7 +283,11 @@ html[data-lab] #board>button.draftOption:not(.tile){background:rgba(255,255,255,
 html[data-lab] #board>button:focus-visible{outline:5px solid #fff!important;outline-offset:-5px!important}
 html[data-lab][data-lab-labels] #board>button:is(.bTW,.bDW,.bTL,.bDL):not(.tile){display:grid!important;place-items:center!important;color:#fffdf8!important;font:800 26px/1 system-ui,-apple-system,sans-serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 6px rgba(0,0,0,.45)!important}
 html[data-lab] #board>button.tile::before,html[data-lab] #rack>button::before{all:unset!important;content:""!important;position:absolute!important;pointer-events:none!important;z-index:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
-html[data-lab] #board>button.tile.assignedBlank,html[data-lab] #rack>button.assignedBlank{display:grid!important;place-items:center!important;color:#3a2f26!important;font:700 58px/1 Georgia,serif!important}
+html[data-lab] #board>button.tile.assignedBlank,html[data-lab] #rack>button.assignedBlank{color:transparent!important;font-size:0!important}
+html[data-lab] #board>button.tile.assignedBlank[data-lab-letter]::after,
+html[data-lab] #rack>button.assignedBlank[data-lab-letter]::after,
+html[data-lab] #dragGhost.assignedBlank[data-lab-letter]::after{all:unset!important;content:attr(data-lab-letter)!important;position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;z-index:2!important;pointer-events:none!important;color:#30251c!important;font-family:Georgia,serif!important;font-style:italic!important;font-weight:700!important;line-height:1!important;text-shadow:0 0 2px #fff7de,0 0 1px #fff7de!important;-webkit-text-stroke:.6px #fff7de!important;paint-order:stroke fill!important}
+html[data-lab] #dragGhost.assignedBlank[data-lab-letter]::after{font-size:inherit!important}
 html[data-lab] #board>button.draft::before{filter:drop-shadow(0 0 5px rgba(140,205,255,.95))!important}
 html[data-lab] #board>button.recent::before{filter:drop-shadow(0 0 5px rgba(255,214,120,.85))!important}
 html[data-lab] #rack{all:unset!important;display:block!important;position:relative!important;box-sizing:border-box!important;width:calc(var(--lab-bw,100%) * var(--lab-rack-share))!important;max-width:100%!important;margin:6px auto 0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;isolation:isolate!important}
@@ -284,14 +299,14 @@ html[data-lab] #rack::before{content:none!important}
 html[data-lab] #rack::after{all:unset!important;content:""!important;position:absolute!important;inset:0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;pointer-events:none!important;z-index:20!important}
 html[data-lab] #rack>button{all:unset!important;position:absolute!important;left:0!important;top:0!important;box-sizing:border-box!important;transform-origin:0 0!important;z-index:5!important;color:transparent!important;font-size:0!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important;user-select:none!important;-webkit-user-select:none!important;touch-action:none!important}
 html[data-lab] #rack>button sub{display:none!important}
-html[data-lab] #rack>button.assignedBlank{font-size:120px!important}
+/* Assigned blank text is painted by the registered face overlay. */
 html[data-lab] #rack>button.used::before{opacity:0!important}
 html[data-lab] #rack>button.selected::before{translate:0 -34px!important;filter:drop-shadow(0 0 9px rgba(255,222,150,.95))!important}
 html[data-lab] #rack>button:focus-visible{outline:6px solid #fff!important;outline-offset:4px!important;border-radius:10px!important}
 html[data-lab] #dragGhost{pointer-events:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:transparent!important;height:auto!important;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
 html[data-lab] #dragGhost::before{pointer-events:none!important;content:""!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;opacity:1!important;z-index:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
 html[data-lab] #dragGhost sub{display:none!important}
-html[data-lab] #dragGhost.assignedBlank{color:#3a2f26!important;font-family:Georgia,serif!important}
+html[data-lab] #dragGhost.assignedBlank{color:transparent!important;font-family:Georgia,serif!important}
 html[data-lab] #rackStage{display:flex!important;flex-direction:column!important}
 html[data-lab] #game #rackStage,html[data-lab] #game #preview,html[data-lab] #game #focusBar{margin-left:0!important}
 html[data-lab] #game #actions{left:0!important;margin-left:auto!important;margin-right:auto!important;width:min(100%,calc(var(--lab-bw,100%) * var(--lab-tray,.9)))!important}
