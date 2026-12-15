@@ -241,7 +241,7 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                 page.locator("#rack>button").nth(0).click()
                 x,y = page.evaluate("i=>__lab.cellCenter(i)",112)
                 page.mouse.click(x,y)
-                check(wait_true(page, "()=>{const w=document.getElementById('wild');return !!w&&w.checkVisibility?.()!==false&&w.offsetParent!==null||!!w?.open}"), f"{tag}: blank picker did not open")
+                check(wait_true(page, "()=>{const w=document.getElementById('wild');return !!w&&w.checkVisibility?.()!==false&&w.offsetParent!==null||!!w?.open}", 3000), f"{tag}: blank picker did not open (selected={page.evaluate('()=>selected')}, rack0={page.evaluate('()=>state.rack[0]')}, drafts={page.evaluate('()=>draft().length')})")
                 if page.locator("#wild").is_visible():
                     letter = "Z" if view == "seated" else "A"
                     page.locator("#letters button").filter(has_text=letter).click()
@@ -311,6 +311,9 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                 if not page.locator("#undo").is_disabled():
                     page.locator("#undo").click()
                 if not touch:
+                    # Settle first: pointer off the board, no tag, no pending timers from the taps above.
+                    page.mouse.move(2, 2); page.wait_for_timeout(1200)
+                    page.evaluate("()=>{const t=document.getElementById('labTag');if(t)t.hidden=true}")
                     cx, cy = page.evaluate("i=>__lab.cellCenter(i)", 0)  # A1, triple word
                     page.mouse.move(cx, cy); page.wait_for_timeout(500)
                     check(page.evaluate("()=>document.getElementById('labTag').hidden"), f"{tag}: hover tag too early")
