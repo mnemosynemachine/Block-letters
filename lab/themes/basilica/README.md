@@ -26,6 +26,7 @@ Cycles CPU offline renders + live DOM layers, registration.json). Grok kit: `gro
 - `blender/scene.py` — copy of `lab/jade-001/blender/scene.py` @ f34816c, re-themed (shared file untouched; only `s4_*` passes maintained).
 - `tools/prep.py` — builds `textures/` from the Grok kit (crops, seamless window, height maps).
 - `tools/render.sh` — all four passes + `lab/jade-001/tools/package4.py` → `web/assets/` (board, rack-back, rack-front, 27+27 tile sprites, registration.json).
+- `tools/save_blend.py <pass> <out.blend> [flags]` — saves the built scene as a packed .blend (copies in project files: scenes/basilica/).
 - `tools/preview.py <dir>` — local preview from the shared page without editing it; contains the `THEMES` entry + CSS the main lab
   thread pastes into `lab/jade-001/web` when integrating (`assets-basilica` = `web/assets`).
 - `shots/` — Playwright screenshots + `results.json`; `shots/demo-render.jpg` is a straight Cycles render with tiles.
