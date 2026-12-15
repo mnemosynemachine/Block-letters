@@ -173,7 +173,10 @@ function hideTag(){
  lastClose={cell:tagCell,t:performance.now()};tagCell=null
  tag.classList.remove('show');const t=tag;setTimeout(()=>{if(!t.classList.contains('show'))t.hidden=true},160)
 }
-const tileHeld=()=>!!document.querySelector('#rack>button.selected')||root.getAttribute('data-tile-drag')==='true'
+// The hover tag only shows for the square the pointer is really on now; a board redraw can leave a stale :hover.
+const lastPointer={x:-1,y:-1}
+const underPointer=cell=>document.elementFromPoint(lastPointer.x,lastPointer.y)?.closest?.('#board>[data-cell]')===cell
+const tileHeld=()=>{try{if(typeof selected==='number'&&selected>=0)return true}catch{}return !!document.querySelector('#rack>button.selected')||root.getAttribute('data-tile-drag')==='true'}
 const dragging=()=>root.getAttribute('data-tile-drag')==='true'
 function wireBoard(){
  const bd=$('board');if(!bd||bd.dataset.labWired)return;bd.dataset.labWired='1'
@@ -190,9 +193,11 @@ function wireBoard(){
  bd.addEventListener('pointerover',e=>{
   if(!current||e.pointerType==='touch')return
   const cell=e.target.closest?.('#board>[data-cell]');clearTimeout(hoverTimer)
+  lastPointer.x=e.clientX;lastPointer.y=e.clientY
   if(!bonusOf(cell)||dragging())return
-  hoverTimer=setTimeout(()=>{if(!dragging()&&cell.matches(':hover'))showTag(cell,'hover')},1000)
+  hoverTimer=setTimeout(()=>{if(!dragging()&&cell.isConnected&&underPointer(cell))showTag(cell,'hover')},1000)
  })
+ bd.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){lastPointer.x=e.clientX;lastPointer.y=e.clientY}})
  bd.addEventListener('pointerout',e=>{
   if(e.pointerType==='touch')return
   clearTimeout(hoverTimer)
@@ -214,13 +219,18 @@ document.addEventListener('pointerdown',e=>{
  const lg=$('labLegend');if(lg&&!lg.hidden&&!e.target.closest?.('#labLegend,#labKey'))closeLegend()
 },true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTag();closeLegend()}})
-addEventListener('scroll',()=>hideTag(),{passive:true,capture:true})
+addEventListener('scroll',()=>{hideTag();closeLegend()},{passive:true,capture:true})
+addEventListener('resize',()=>{hideTag();closeLegend()})
 
-function closeLegend(){const lg=$('labLegend');if(lg&&!lg.hidden){lg.hidden=true;$('labKey')?.setAttribute('aria-expanded','false')}}
+function closeLegend(){const lg=$('labLegend');if(lg&&!lg.hidden){lg.hidden=true;lg.classList.remove('show');$('labKey')?.setAttribute('aria-expanded','false')}}
 function openLegend(){
  const lg=$('labLegend');if(!lg||!current)return
  lg.querySelectorAll('[data-bonus]').forEach(i=>i.setAttribute('style',swatch(i.dataset.bonus,26)))
- lg.hidden=false;$('labKey').setAttribute('aria-expanded','true')
+ lg.classList.remove('show');lg.hidden=false
+ const k=$('labKey').getBoundingClientRect(),w=lg.offsetWidth,vw=document.documentElement.clientWidth
+ lg.style.left=Math.max(8,Math.min(k.right-w,vw-8-w))+'px';lg.style.top=(k.bottom+8)+'px'
+ requestAnimationFrame(()=>lg.classList.add('show'))
+ $('labKey').setAttribute('aria-expanded','true')
 }
 
 // ── Controls: board tools on the frame, and the Settings picker ────────────────
@@ -231,7 +241,7 @@ function buildUi(){
   tools.innerHTML=`<button type="button" id="labKey" aria-expanded="false" aria-controls="labLegend" aria-label="Bonus squares key" title="Bonus squares"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg></button><button type="button" id="labViewButton" aria-pressed="false" aria-label="Seated view" title="Seated view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 7.5 7h9L21 17Z"/><path d="M5.2 12h13.6"/></svg></button>`
   const lg=document.createElement('div');lg.id='labLegend';lg.hidden=true;lg.setAttribute('role','group');lg.setAttribute('aria-label','Bonus squares')
   lg.innerHTML=Object.entries(BONUS).map(([k,[name,effect]])=>`<div class="labLegendRow"><i data-bonus="${k}" aria-hidden="true"></i><span><b>${name}</b><small>${effect}</small></span></div>`).join('')
-  frame.append(tools,lg)
+  frame.append(tools);document.body.append(lg)
   $('labKey').onclick=()=>$('labLegend').hidden?openLegend():closeLegend()
   $('labViewButton').onclick=()=>choose(board,view==='seated'?'overhead':'seated')
  }
@@ -280,8 +290,8 @@ html[data-lab] #dragGhost.assignedBlank[data-lab-letter]::after{all:unset!import
 html[data-lab] #dragGhost.assignedBlank[data-lab-letter]::after{font-size:inherit!important}
 html[data-lab] #board>button.draft::before{filter:drop-shadow(0 0 5px rgba(140,205,255,.95))!important}
 html[data-lab] #board>button.recent::before{filter:drop-shadow(0 0 5px rgba(255,214,120,.85))!important}
-html[data-lab] #rack{all:unset!important;display:block!important;position:relative!important;box-sizing:border-box!important;width:calc(var(--lab-bw,100%) * var(--lab-rack-share))!important;max-width:100%!important;margin:6px auto 0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;isolation:isolate!important;transform:translateY(var(--lab-lift,0px))!important}
-html[data-lab][data-lab-view=seated] #rack{margin-top:0!important}
+html[data-lab] #rack{all:unset!important;display:block!important;position:relative!important;box-sizing:border-box!important;width:calc(var(--lab-bw,100%) * var(--lab-rack-share))!important;max-width:100%!important;margin:6px auto 0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;isolation:isolate!important}
+html[data-lab][data-lab-view=seated] #rack{margin-top:var(--lab-lift,0px)!important}
 /* The legacy desktop tray reserves 20px for row labels. Painted seated boards hide those labels and must share the rack's full grid track. */
 html[data-lab][data-lab-view=seated]:not([data-focus-play=true]) #game #rackStage{margin-left:0!important}
 html[data-lab] #rack[hidden]{display:none!important}
@@ -298,27 +308,35 @@ html[data-lab] #dragGhost::before{pointer-events:none!important;content:""!impor
 html[data-lab] #dragGhost sub{display:none!important}
 html[data-lab] #dragGhost.assignedBlank{color:transparent!important;font-family:Georgia,serif!important}
 html[data-lab] #rackStage{display:flex!important;flex-direction:column!important}
-html[data-lab][data-lab-view=seated] #rackStage>#preview{order:2!important}
+html[data-lab] #game #rackStage,html[data-lab] #game #preview,html[data-lab] #game #focusBar{margin-left:0!important}
+html[data-lab] #game #actions{left:0!important;margin-left:auto!important;margin-right:auto!important;width:min(100%,calc(var(--lab-bw,100%) * var(--lab-tray,.9)))!important}
+html[data-lab][data-lab-view=seated]{--lab-tray:.86}
+html[data-lab][data-lab-view=seated] #rackStage>#rack{order:0!important}
+html[data-lab][data-lab-view=seated] #rackStage>#preview{order:1!important}
+html[data-lab][data-lab-view=seated] #rackStage>#actions{order:2!important}
+@media(max-width:600px){:root{--lab-rack-loose:.96}html[data-lab]:not([data-lab-view=seated]){--lab-tray:.96}}
 html[data-lab] #themeOptions button[aria-pressed=true]{border-color:var(--edge)!important;box-shadow:none!important}
 #labTools{display:none}
 html[data-lab] #labTools{display:flex;gap:6px;position:absolute;top:6px;right:6px;z-index:40}
 html[data-lab][data-lab-view=seated] #labTools{top:2px;right:2px}
-#labTools button{width:30px;height:30px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(28,24,20,.55);color:#f6efe3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
-#labTools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-#labTools button[aria-expanded=true],#labTools button[aria-pressed=true]{background:rgba(246,239,227,.92);color:#2b241d}
-#labLegend{position:absolute;top:42px;right:6px;z-index:41;display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(180deg,#f7f2ea,#e9e1d4);color:#2d2822;border:1px solid rgba(60,45,30,.16);box-shadow:0 10px 26px rgba(0,0,0,.3),inset 0 1px #fff;animation:labFade .16s ease-out}
+#labTools button{position:relative!important;width:30px!important;height:30px!important;min-height:0!important;min-width:0!important;display:grid!important;place-items:center!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid rgba(60,45,30,.18)!important;background:rgba(248,244,237,.88)!important;color:#2d2822!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 7px rgba(0,0,0,.22),inset 0 1px #fff!important;cursor:pointer}
+#labTools button svg{display:block!important;position:static!important;inset:auto!important;width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linejoin:round;pointer-events:none}
+#labTools button[aria-expanded=true],#labTools button[aria-pressed=true]{background:#2d2822!important;color:#f8f4ed!important;border-color:#2d2822!important}
+#labLegend{position:fixed;left:0;top:0;z-index:10000;display:grid;gap:8px;padding:10px 14px 10px 10px;border-radius:12px;background:linear-gradient(180deg,#f8f4ed,#e7dfd2);color:#2d2822;border:1px solid rgba(60,45,30,.16);box-shadow:0 10px 26px rgba(0,0,0,.3),inset 0 1px #fff;font-family:inherit;opacity:0;transform:translateY(-4px);transition:opacity .14s ease-out,transform .14s ease-out}
+#labLegend.show{opacity:1;transform:none}
+html:not([data-lab]) #labLegend{display:none}
 #labLegend[hidden]{display:none}
 .labLegendRow{display:flex;align-items:center;gap:10px}
 .labLegendRow i,#labTag i{flex:none;width:26px;height:26px;border-radius:6px;background-repeat:no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.25)}
 .labLegendRow b,#labTag b{display:block;font-weight:650;font-size:13.5px;line-height:1.15}
-.labLegendRow small,#labTag small{display:block;font-size:11.5px;line-height:1.2;color:#6c6156}
+.labLegendRow small,#labTag small{display:block;font-size:11.5px;font-weight:500;line-height:1.2;color:#6c6156;text-transform:none;letter-spacing:0}
+.labLegendRow b,#labTag b{text-transform:none;letter-spacing:0;color:#2d2822}
 #labTag{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;display:flex;align-items:center;gap:9px;padding:6px 13px 6px 6px;border-radius:12px;background:linear-gradient(180deg,#f8f4ed,#e7dfd2);color:#2d2822;border:1px solid rgba(60,45,30,.16);box-shadow:0 8px 22px rgba(0,0,0,.32),inset 0 1px #fff;font-family:inherit;opacity:0;transform:translateY(5px) scale(.97);transition:opacity .14s ease-out,transform .14s ease-out}
 #labTag.show{opacity:1;transform:none}
 #labTag i{width:22px;height:22px;border-radius:5px}
 #labTag::after{content:"";position:absolute;left:calc(var(--tail,20px) - 6px);bottom:-6px;width:11px;height:11px;background:#e7dfd2;border-right:1px solid rgba(60,45,30,.16);border-bottom:1px solid rgba(60,45,30,.16);transform:rotate(45deg)}
 #labTag.below::after{bottom:auto;top:-6px;background:#f8f4ed;transform:rotate(225deg)}
 #labTag[hidden]{display:none}
-@keyframes labFade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 #labBoards{margin:2px 0 10px}
 #labBoardOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
 #labBoardOptions button{display:flex;align-items:center;gap:6px;padding:5px 6px;min-height:42px;font-size:12px;font-weight:650;text-align:left;border:1px solid var(--edge);border-radius:7px}
