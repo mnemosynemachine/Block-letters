@@ -39,10 +39,16 @@ const THEMES = {
   murano: {title: 'Tile &amp; Error · Murano Glass', words: [['VENICE', 'F8', 'across'], ['FIRE', 'I7', 'down']], rack: 'MURANO?', legend: [['#8d0f1c', 'Ruby glass square: triple word'], ['conic-gradient(#e33,#fc3,#3a6,#36c,#c3c,#e33)', 'Millefiori square: double word'],
     ['linear-gradient(135deg,#0b2a8a,#3d6cf0,#0b2a8a)', 'Cobalt dichroic square: triple letter'], ['#e19a12', 'Amber glass square: double letter'], ['#c9a24a', 'Gold rosette (H8): start, double word']]},
 };
-const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '005';   // experiment asset set (#exp-001 works inside the artifact viewer)
-const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP;
+const HASH = location.hash.replace(/-60$/, '');
+const EXP = EXPS.find(e => params.get('exp') === e || HASH === '#exp-' + e) || '005';   // experiment asset set (#exp-001 works inside the artifact viewer)
+// Jade 005 and the themes have two views (2026-12-15): the default "legible" view (board ~20 deg from overhead,
+// rack on its own lower camera, like 003) and the original 60 deg seated view in one picture (#exp-<name>-60 or ?view=60).
+const BOARDS = EXP === '005' || /^[a-z]/.test(EXP);
+const LEGIBLE = BOARDS && !/-60$/.test(location.hash) && params.get('view') !== '60';
+const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP + (LEGIBLE ? '-legible' : '');
 document.documentElement.dataset.exp = EXP;
-if (EXP === '005' || /^[a-z]/.test(EXP)) document.documentElement.dataset.board = '1';   // one-camera boards (005 and the themes)
+if (BOARDS) document.documentElement.dataset.board = '1';   // one-camera boards (005 and the themes)
+if (LEGIBLE) document.documentElement.dataset.view = 'legible';
 const t0 = performance.now();
 
 // ---------------------------------------------------------------- geometry
@@ -239,6 +245,10 @@ function layout() {
     const availH = land ? vh - 70 : (vw < 600 ? Infinity : vh - 64 - 150);
     bw = Math.min(vw - 24, 1100, availH * BW / (BH + RH));
     rw = bw * RW / BW;
+  } else if (LEGIBLE) {   // two pieces, rack centred below the board at k x its width
+    const k = vw < 600 ? 0.96 : 0.9, availH = land ? vh - 84 : (vw < 600 ? Infinity : vh - 64 - 164);
+    bw = Math.min(vw - 24, 1100, availH / (BH / BW + k * RH / RW));
+    rw = bw * k;
   }
   boardScale = bw / BW; rackScale = rw / RW;
   const set = (wrap, stage, s, W, Hh) => { wrap.style.width = px(W * s); wrap.style.height = px(Hh * s); stage.style.transform = `scale(${s})`; };
@@ -380,8 +390,15 @@ $('#empty').onclick = e => { if (state.rack.some(Boolean)) { state.saved = state
   R = await (await fetch(`${DIR}/registration.json`)).json();
   const next = EXPS[(EXPS.indexOf(EXP) + 1) % EXPS.length];
   const xb = $('#exp'); xb.textContent = THEMES[next] ? 'Show ' + next[0].toUpperCase() + next.slice(1) : 'Show experiment ' + next;
-  xb.onclick = () => { if (params.get('exp')) { const q = new URLSearchParams(location.search); q.set('exp', next); location.search = q; } else { location.hash = 'exp-' + next; location.reload(); } };
-  $('.badge').textContent = 'Rendering lab ' + EXP;
+  const nextBoards = next === '005' || /^[a-z]/.test(next), keep60 = BOARDS && !LEGIBLE && nextBoards ? '-60' : '';
+  xb.onclick = () => { if (params.get('exp')) { const q = new URLSearchParams(location.search); q.set('exp', next); location.search = q; } else { location.hash = 'exp-' + next + keep60; location.reload(); } };
+  const vb = $('#view');
+  if (BOARDS) {
+    vb.hidden = false; vb.textContent = LEGIBLE ? 'View: overhead (switch to 60°)' : 'View: 60° seated (switch to overhead)';
+    vb.setAttribute('aria-label', LEGIBLE ? 'Switch to the 60 degree seated view' : 'Switch to the overhead view');
+    vb.onclick = () => { if (params.get('exp') || params.get('view')) { const q = new URLSearchParams(location.search); if (LEGIBLE) q.set('view', '60'); else q.delete('view'); location.search = q; } else { location.hash = 'exp-' + EXP + (LEGIBLE ? '-60' : ''); location.reload(); } };
+  }
+  $('.badge').textContent = 'Rendering lab ' + EXP + (BOARDS ? (LEGIBLE ? ' · overhead' : ' · 60°') : '');
   const g = R.board.grid; H = homography([g.tl, g.tr, g.br, g.bl]);
   const want = layout();
   tier = R.atlas ? 2 : params.get('tier') ? +params.get('tier') : (want > 0.62 ? 2 : 1);
