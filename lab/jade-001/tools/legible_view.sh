@@ -4,7 +4,7 @@
 #   bash lab/jade-001/tools/legible_view.sh <theme> [out_root=/tmp/legible] [width=1792] [samples=40]
 # Writes renders to <out_root>/<theme>/{board,rack} and web assets to lab/jade-001/web/assets-<exp>-legible.
 # TE_MODE=seated renders the original 60 deg passes instead (to <out_root>/<theme>/seated); TE_NOPACK=1 skips packaging.
-# Env: TE_TILT (board, degrees from overhead, default 20), TE_RACK_ELEV (rack camera elevation, default 28).
+# Env: TE_TILT (board, degrees from overhead, default 20), TE_RACK_ELEV (rack camera elevation, default 40).
 set -uo pipefail
 T=$1; ROOT=${2:-/tmp/legible}; W=${3:-1792}; S=${4:-40}
 LAB=$(cd "$(dirname "$0")/../.." && pwd); J=$LAB/jade-001

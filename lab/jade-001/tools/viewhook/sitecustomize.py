@@ -9,7 +9,7 @@ from the new camera.
 Activate with PYTHONPATH=<this dir> and TE_VIEW:
   TE_VIEW=board  orthographic, tilted TE_TILT degrees from straight down (default 20), board only (rack hidden)
                  -> run passes s4_scene and s4_tiles
-  TE_VIEW=rack   orthographic, TE_RACK_ELEV degrees above the table (default 28), rack only (board hidden)
+  TE_VIEW=rack   orthographic, TE_RACK_ELEV degrees above the table (default 40: the ledge no longer hides the tile values), rack only (board hidden)
                  -> run passes s4_scene, s4_front and s4_rtiles
 Materials, geometry, lights and render settings are untouched.
 """
@@ -40,7 +40,7 @@ if VIEW in ('board', 'rack'):
             for o in meshes:
                 if o not in rack_obs:
                     o.hide_render = True
-            tilt = 90.0 - float(os.environ.get('TE_RACK_ELEV', '28'))
+            tilt = 90.0 - float(os.environ.get('TE_RACK_ELEV', '40'))
             margin = 0.035
         pts = []
         for o in keep:
