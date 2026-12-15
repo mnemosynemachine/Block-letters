@@ -6,7 +6,9 @@ The images are flat colours with exact edges, at the size note's proportions: a 
 (100 px per square), a frame 6% of the surface wide, a front edge below it, and a rack whose width is
 1.08 times its row of seven tile faces. The board is a checkerboard, so a test can tell from pixels
 alone whether every square landed where the game's square is. Also writes <folder>-perspective with a
-registration whose playing surface is a trapezoid, which the game must refuse.
+registration whose playing surface is a trapezoid, which the game must refuse, and <folder>-frame in the
+Lab's frame-export format (board_frame: the frame around the bare playing surface, still a checkerboard here,
+and the rack as two layers, behind and in front of the tiles), over which the game draws its own squares and tiles.
 """
 import json, sys
 from pathlib import Path
@@ -72,4 +74,25 @@ reg = {
 bad = Path(str(out).rstrip("/") + "-perspective"); bad.mkdir(parents=True, exist_ok=True)
 reg["board"]["grid"] = {"tl": [M + 140, M], "tr": [M + G - 140, M], "br": [M + G, M + G], "bl": [M, M + G]}
 (bad / "registration.json").write_text(json.dumps(reg, indent=1))
-print("wrote", out, "and", bad)
+
+# Frame export, as in the Lab's lab/jade-005/duet-export (camera straight down: no front edge).
+fr = Path(str(out).rstrip("/") + "-frame"); fr.mkdir(parents=True, exist_ok=True)
+board.crop((0, 0, BW, G + 2 * M)).save(fr / "board-frame.png")
+END, REST, ROW_H, LEDGE = 60, 40, 150, 40
+RWF, RHF = 7 * RP + 2 * END, REST + ROW_H + LEDGE
+rb = Image.new("RGBA", (RWF, RHF), FRAME + (255,)); d = ImageDraw.Draw(rb)
+d.rectangle([END, REST, RWF - END - 1, REST + ROW_H - 1], fill=EDGE + (255,))
+rb.save(fr / "rack.png")
+rl = Image.new("RGBA", (RWF, RHF), (0, 0, 0, 0)); d = ImageDraw.Draw(rl)
+d.rectangle([0, REST + ROW_H, RWF - 1, RHF - 1], fill=FRAME + (255,))
+rl.save(fr / "rack-ledge.png")
+regf = {
+    "note": "Synthetic test skin from tools/make-test-skin.py; not art.",
+    "board_frame": {"file": "board-frame.png", "size": [BW, G + 2 * M],
+                    "grid": {"tl": [M, M], "tr": [M + G, M], "br": [M + G, M + G], "bl": [M, M + G]}, "grid_intrusions": []},
+    "rack": {"file": "rack.png", "ledge_file": "rack-ledge.png", "size": [RWF, RHF],
+             "tile_row": [[END, REST], [RWF - END, REST + ROW_H]],
+             "slots_xywh": [[END + i * RP, REST, RP, ROW_H] for i in range(7)], "ledge_top_y": REST + ROW_H},
+}
+(fr / "registration.json").write_text(json.dumps(regf, indent=1))
+print("wrote", out, bad, "and", fr)

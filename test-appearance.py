@@ -180,7 +180,9 @@ with sync_playwright() as p:
             print(engine.name,"board style",theme,page.evaluate("JSON.stringify({baking:(window.Materials&&Materials.stats||[]).length,materials:document.documentElement.dataset.materials||''})"),flush=True)
             page.locator("#appearance").click()
             page.locator("#theme-"+theme).click()
-            page.locator("#preferences button[aria-label='Close settings']").click()
+            # WebKit on the CI runner can be too busy baking the new theme to report the button as stable for 30 s (the click
+            # itself is not under test here), so the click is dispatched to the button directly.
+            page.locator("#preferences button[aria-label='Close settings']").dispatch_event("click")
             page.wait_for_timeout(400)
             assert page.evaluate("document.documentElement.dataset.board")==theme
             # Materials are baked asynchronously; the legacy styles are the fallback without WebGL.

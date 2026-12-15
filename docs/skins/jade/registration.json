@@ -1,0 +1,102 @@
+{
+ "theme": "mesoamerican-jade",
+ "source_commit": "see git log of this folder",
+ "px_per_square": 128,
+ "camera": "orthographic, straight down (0 deg elevation), same camera for board and rack, key light from the upper left",
+ "board_frame": {
+  "file": "board-frame.webp",
+  "px_per_square": 128.0,
+  "size": [
+   2150,
+   2150
+  ],
+  "grid": {
+   "tl": [
+    115.0,
+    115.0
+   ],
+   "tr": [
+    2035.0,
+    115.0
+   ],
+   "br": [
+    2035.0,
+    2035.0
+   ],
+   "bl": [
+    115.0,
+    2035.0
+   ]
+  },
+  "grid_intrusions": [],
+  "note": "Playing area is plain honed jade; no frame, corner or relief pixel lies inside the grid rectangle."
+ },
+ "rack": {
+  "file": "rack.webp",
+  "ledge_file": "rack-ledge.webp",
+  "px_per_square": 128.0,
+  "size": [
+   2150,
+   355
+  ],
+  "tile_row": [
+   [
+    80.0,
+    75.0
+   ],
+   [
+    2070.0,
+    290.0
+   ]
+  ],
+  "slots_xywh": [
+   [
+    80.0,
+    75.0,
+    284.3,
+    215.0
+   ],
+   [
+    364.3,
+    75.0,
+    284.3,
+    215.0
+   ],
+   [
+    648.6,
+    75.0,
+    284.3,
+    215.0
+   ],
+   [
+    932.9,
+    75.0,
+    284.3,
+    215.0
+   ],
+   [
+    1217.1,
+    75.0,
+    284.3,
+    215.0
+   ],
+   [
+    1501.4,
+    75.0,
+    284.3,
+    215.0
+   ],
+   [
+    1785.7,
+    75.0,
+    284.3,
+    215.0
+   ]
+  ],
+  "ledge_top_y": 290.0,
+  "end_posts_px": 80,
+  "backrest_px": 75,
+  "ledge_px": 65,
+  "note": "Draw tiles between rack.png (behind) and rack-ledge.png (in front). Slots are [x, y, w, h] in rack pixels."
+ }
+}

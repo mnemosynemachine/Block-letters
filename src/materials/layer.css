@@ -99,21 +99,34 @@
 :root[data-skin] #board::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--skin-board-x) !important;top:var(--skin-board-y) !important;width:var(--skin-board-w) !important;height:var(--skin-board-h) !important;background:var(--skin-board) 0 0/100% 100% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;opacity:1 !important;z-index:-1 !important;pointer-events:none !important}
 :root[data-skin-wide] .frame :is(.cols,.rows){visibility:hidden}
 /* Empty squares show the render through them; the play hints (target, draft option, focus) keep their rings. */
-:root[data-skin] #board>button:not(.tile){background:transparent !important;border-color:transparent !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important}
-:root[data-skin] #board>button:not(.tile):not(.target):not(.draftOption){box-shadow:none !important}
-:root[data-skin] #board>button:not(.tile)::before,:root[data-skin] #board>button:not(.tile)::after{content:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile){background:transparent !important;border-color:transparent !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile):not(.target):not(.draftOption){box-shadow:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile)::before,:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile)::after{content:none !important}
 /* Tiles: the sprite (letter and value included) is ::after; the button's own text stays for assistive technology. */
-:root[data-skin] :is(#board>.tile,#rack>button){background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;position:relative;z-index:0;overflow:visible !important}
-:root[data-skin] :is(#board>.tile,#rack>button) sub{color:transparent !important;-webkit-text-fill-color:transparent !important}
-:root[data-skin] :is(#board>.tile,#rack>button)::before{content:none !important}
-:root[data-skin] #board>.tile::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--st-x) !important;top:var(--st-y) !important;width:var(--st-w) !important;height:var(--st-h) !important;background:var(--skin-board-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
-:root[data-skin] #rack>button::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--rt-x) !important;top:var(--rt-y) !important;width:var(--rt-w) !important;height:var(--rt-h) !important;background:var(--skin-rack-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button){background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;position:relative;z-index:0;overflow:visible !important}
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button) sub{color:transparent !important;-webkit-text-fill-color:transparent !important}
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button)::before{content:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>.tile::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--st-x) !important;top:var(--st-y) !important;width:var(--st-w) !important;height:var(--st-h) !important;background:var(--skin-board-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
+:root[data-skin]:not([data-skin-frame]) #rack>button::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--rt-x) !important;top:var(--rt-y) !important;width:var(--rt-w) !important;height:var(--rt-h) !important;background:var(--skin-rack-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
 /* An assigned blank shows its letter over the blank sprite, in italics. */
-:root[data-skin] :is(#board>.tile,#rack>button).assignedBlank{color:#1f2a26 !important;-webkit-text-fill-color:#1f2a26 !important;font-style:italic}
-:root[data-skin] #board>.tile.draft,:root[data-skin] #rack>button.selected{outline:2px solid #fff6d8 !important;outline-offset:1px}
-:root[data-skin] #board>.tile.recent{outline:2px solid #d08a2c99 !important;outline-offset:-1px}
-:root[data-skin] #rack>button.used{opacity:.35}
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button).assignedBlank{color:#1f2a26 !important;-webkit-text-fill-color:#1f2a26 !important;font-style:italic}
+:root[data-skin]:not([data-skin-frame]) #board>.tile.draft,:root[data-skin]:not([data-skin-frame]) #rack>button.selected{outline:2px solid #fff6d8 !important;outline-offset:1px}
+:root[data-skin]:not([data-skin-frame]) #board>.tile.recent{outline:2px solid #d08a2c99 !important;outline-offset:-1px}
+:root[data-skin]:not([data-skin-frame]) #rack>button.used{opacity:.35}
 :root[data-skin] #rack{background:none !important;box-shadow:none !important;border-color:transparent !important;position:relative;isolation:isolate}
 :root[data-skin] #rack::before,:root[data-skin] #rack::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--skin-rack-x) !important;top:var(--skin-rack-y) !important;width:var(--skin-rack-w) !important;height:var(--skin-rack-h) !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;filter:none !important;clip-path:none !important;opacity:1 !important;pointer-events:none !important}
 :root[data-skin] #rack::before{background:var(--skin-rack-back) 0 0/100% 100% no-repeat !important;z-index:-1 !important}
 :root[data-skin] #rack::after{background:var(--skin-rack-front) 0 0/100% 100% no-repeat !important;z-index:3 !important}
+/* Frame export (the Lab's board_frame format): the render is the frame and the bare playing surface, and the rack in two layers.
+   The theme still draws its own squares and tiles: plain squares are open to the render with a fine joint, bonus squares keep
+   the theme's colours, a little translucent, with their labels, and the tiles are the theme's own, between the rack's layers. */
+:root[data-skin-frame][data-skin] #board>button:not(.tile):nth-child(n){background:transparent !important;border-color:transparent !important;box-shadow:inset 0 0 0 max(.5px,calc(var(--cell,30px)*.025)) #0000002e !important;border-radius:6% !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important}
+:root[data-skin-frame][data-skin] #board>button:not(.tile)::before,:root[data-skin-frame][data-skin] #board>button:not(.tile)::after{content:none !important}
+:root[data-skin-frame][data-skin] #board>.bDL:not(.tile):nth-child(n){background:color-mix(in srgb,var(--dl) 82%,transparent) !important;color:var(--dl-ink) !important}
+:root[data-skin-frame][data-skin] #board>.bTL:not(.tile):nth-child(n){background:color-mix(in srgb,var(--tl) 82%,transparent) !important;color:var(--tl-ink) !important}
+:root[data-skin-frame][data-skin] #board>.bDW:not(.tile):nth-child(n){background:color-mix(in srgb,var(--dw) 82%,transparent) !important;color:var(--dw-ink) !important}
+:root[data-skin-frame][data-skin] #board>.bTW:not(.tile):nth-child(n){background:color-mix(in srgb,var(--tw) 82%,transparent) !important;color:var(--tw-ink) !important}
+:root[data-skin-frame][data-skin] #board>button.target:not(.tile):nth-child(n){box-shadow:inset 0 0 0 2px var(--target-edge,#e2c896) !important}
+:root[data-skin-frame][data-skin] #board>button.draftOption:not(.tile):nth-child(n){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--target-edge,#e2c896) 55%,transparent) !important}
+:root[data-skin-frame][data-skin] #board>.tile{position:relative;z-index:0}
+:root[data-skin-frame][data-skin] #rack>button{position:relative;z-index:1}

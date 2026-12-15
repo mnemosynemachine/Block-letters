@@ -5,9 +5,11 @@ format, written by tools/make-test-skin.py), it checks that:
   - the board, its squares, the rack and the rack tiles keep the plain theme's sizes (within 1 px);
   - all 225 squares are clear: each lies inside the playing surface, away from the frame;
   - a tap anywhere on a square (centre and four points near its corners) lands on that square;
-and, for the skin, that every square of the render landed on the game's square (pixel samples near all
+and, for the synthetic skins, that every square of the render landed on the game's square (pixel samples near all
 four corners of all 225 squares), and that a render in perspective is refused with a reason.
-SKIN=<folder under docs> checks a real render set instead of the synthetic one.
+Skins checked: the synthetic sprite set and the synthetic frame export (the Lab's board_frame format, over which the
+theme draws its own squares and tiles), and every render set checked in under docs/skins/ (such as the Lab's Jade export).
+SKIN=<folder under docs> checks a real render set in place of the synthetic sprite set.
 """
 import os, subprocess, sys, json
 from io import BytesIO
@@ -22,6 +24,9 @@ SKIN = os.environ.get("SKIN", "skins/_test")
 if SKIN == "skins/_test":
     subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "tools/make-test-skin.py"), str(docs / "skins/_test")], check=True)
 synthetic = SKIN == "skins/_test"
+# Also the synthetic frame export, and any Lab render set checked in under docs/skins/ (geometry and taps; pixels only for synthetic).
+SKINS = [SKIN] + (["skins/_test-frame"] if synthetic else []) + \
+    sorted("skins/" + d.name for d in (docs / "skins").glob("*") if d.is_dir() and not d.name.startswith("_") and "skins/" + d.name != SKIN)
 
 GEOMETRY = """() => {
   const board=document.querySelector('#board'), sq=board.querySelector('button'), rack=document.querySelector('#rack'), rt=rack.querySelector('button');
@@ -65,6 +70,9 @@ def settle(page, skin=False, theme="ocean"):
     page.evaluate("async()=>{if(typeof MaterialPaint!=='undefined')await MaterialPaint.paint()}")
     if skin:
         page.wait_for_function("document.documentElement.dataset.skin||document.documentElement.dataset.skinError", timeout=60000)
+        # A frame export leaves the squares and tiles to the theme, which then bakes them as usual.
+        if page.evaluate("document.documentElement.hasAttribute('data-skin-frame')"):
+            page.wait_for_function("t=>document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials===t", arg=theme, timeout=120000)
     else:
         page.wait_for_function("t=>document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials===t", arg=theme, timeout=120000)
     page.wait_for_timeout(300)
@@ -93,42 +101,50 @@ with sync_playwright() as p:
             err = page.evaluate("document.documentElement.dataset.skinError||''")
             assert "not a rectangle" in err and not page.evaluate("document.documentElement.hasAttribute('data-skin')"), err
             settle(page)
-        # 4. The drop-in skin.
-        page.close(); page = start(browser, "?jade=a&skin=" + SKIN); page.evaluate(STAGE, "letters"); settle(page, skin=True)
-        state = page.evaluate("Materials.skinState")
-        print(engine.name, "skin", json.dumps(state), flush=True)
-        assert state and state["applied"], state
-        g = page.evaluate(GEOMETRY)
-        assert all(abs(g[i] - ref[i]) < 1 for i in range(12)), ("skin changed the layout", g, ref)
-        check_squares(page, "skin")
-        page.screenshot(path=str(out / (engine.name + "-skin-letters.png")))
-        # The same skin on another theme (skins are theme-agnostic): that theme's own layout, untouched.
-        page.close(); page = start(browser, "?skin=&jade=a", "classic"); page.evaluate(STAGE, "letters"); settle(page, theme="classic")
-        ref_classic = page.evaluate(GEOMETRY)
-        page.close(); page = start(browser, "?jade=a&skin=" + SKIN, "classic"); page.evaluate(STAGE, "letters"); settle(page, skin=True)
-        assert page.evaluate("Materials.skinState.applied"), page.evaluate("Materials.skinState")
-        g = page.evaluate(GEOMETRY)
-        assert all(abs(g[i] - ref_classic[i]) < 1 for i in range(12)), ("skin changed the classic layout", g, ref_classic)
-        check_squares(page, "skin on classic")
-        page.close(); page = start(browser, "?jade=a&skin=" + SKIN); page.evaluate(STAGE, "letters"); settle(page, skin=True)
-        if synthetic:
-            # Every square of the render sits under the game's square: sample 3 px inside each corner of all 225.
-            page.evaluate(STAGE, "empty"); page.wait_for_timeout(300)
-            shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
-            rects = page.evaluate("()=>[...document.querySelectorAll('#board>[data-cell]')].map(e=>{const r=e.getBoundingClientRect();return [Number(e.getAttribute('data-cell')),r.left,r.top,r.right,r.bottom]})")
-            dark, light, off = (46, 120, 96), (176, 212, 196), []
-            for i, l, t, r, b in rects:
-                want = dark if ((i // 15) + (i % 15)) % 2 else light
-                for x, y in ((l + 3, t + 3), (r - 4, t + 3), (l + 3, b - 4), (r - 4, b - 4), ((l + r) / 2, (t + b) / 2)):
-                    got = shot.getpixel((int(x), int(y)))
-                    if max(abs(a - c) for a, c in zip(got, want)) > 40: off.append((i, round(x), round(y), got)); break
-            assert not off, ("render squares not under the game's squares", len(off), off[:8])
-            page.screenshot(path=str(out / (engine.name + "-skin-empty.png")))
-            # Rack tiles show their sprite: the middle of each tile face is ivory, not the rack behind it.
-            faces = page.evaluate("()=>[...document.querySelectorAll('#rack>button')].map(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height*.3]})")
-            for x, y in faces:
-                px = shot.getpixel((int(x), int(y)))
-                # The game may dim rack tiles while it is not your turn, so ivory over the dark rack, at any opacity, reads above 100.
-                assert min(px) > 100, ("rack tile sprite missing", x, y, px)
+        # 4. Each drop-in skin: the theme's layout untouched, every square clear and every tap on its square.
+        for sk in SKINS:
+            tag = sk.split("/")[-1]
+            page.close(); page = start(browser, "?jade=a&skin=" + sk); page.evaluate(STAGE, "letters"); settle(page, skin=True)
+            state = page.evaluate("Materials.skinState")
+            print(engine.name, "skin", tag, json.dumps(state), flush=True)
+            assert state and state["applied"], (tag, state)
+            g = page.evaluate(GEOMETRY)
+            assert all(abs(g[i] - ref[i]) < 1 for i in range(12)), (tag, "skin changed the layout", g, ref)
+            check_squares(page, tag)
+            page.screenshot(path=str(out / (engine.name + "-skin-" + tag + "-letters.png")))
+            frame = state.get("kind") == "frame"
+            if sk.startswith("skins/_test"):
+                # Every square of the render sits under the game's square. Sprite skins: 3 px inside each corner and the centre
+                # of all 225 squares. Frame exports: the theme draws its own squares on top, so the centres of the plain ones.
+                page.evaluate(STAGE, "empty"); page.wait_for_timeout(300)
+                shot = Image.open(BytesIO(page.screenshot())).convert("RGB")
+                rects = page.evaluate("()=>[...document.querySelectorAll('#board>[data-cell]')].map(e=>{const r=e.getBoundingClientRect();return [Number(e.getAttribute('data-cell')),r.left,r.top,r.right,r.bottom,/\\bb[DT][LW]\\b/.test(e.className)]})")
+                dark, light, off, n = (46, 120, 96), (176, 212, 196), [], 0
+                for i, l, t, r, b, bonus in rects:
+                    want = dark if ((i // 15) + (i % 15)) % 2 else light
+                    if frame and bonus: continue
+                    pts = (((l + r) / 2, (t + b) / 2), (l + (r - l) * .3, (t + b) / 2)) if frame else ((l + 3, t + 3), (r - 4, t + 3), (l + 3, b - 4), (r - 4, b - 4), ((l + r) / 2, (t + b) / 2))
+                    n += 1
+                    for x, y in pts:
+                        got = shot.getpixel((int(x), int(y)))
+                        if max(abs(a - c) for a, c in zip(got, want)) > 40: off.append((i, round(x), round(y), got)); break
+                assert n > 100 and not off, (tag, "render squares not under the game's squares", n, len(off), off[:8])
+                page.screenshot(path=str(out / (engine.name + "-skin-" + tag + "-empty.png")))
+                if not frame:
+                    # Rack tiles show their sprite: the middle of each tile face is ivory, not the rack behind it.
+                    faces = page.evaluate("()=>[...document.querySelectorAll('#rack>button')].map(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height*.3]})")
+                    for x, y in faces:
+                        px = shot.getpixel((int(x), int(y)))
+                        # The game may dim rack tiles while it is not your turn, so ivory over the dark rack, at any opacity, reads above 100.
+                        assert min(px) > 100, ("rack tile sprite missing", x, y, px)
+            if sk == SKIN:
+                # The same skin on another theme (skins are theme-agnostic): that theme's own layout, untouched.
+                page.close(); page = start(browser, "?skin=&jade=a", "classic"); page.evaluate(STAGE, "letters"); settle(page, theme="classic")
+                ref_classic = page.evaluate(GEOMETRY)
+                page.close(); page = start(browser, "?jade=a&skin=" + SKIN, "classic"); page.evaluate(STAGE, "letters"); settle(page, skin=True, theme="classic")
+                assert page.evaluate("Materials.skinState.applied"), page.evaluate("Materials.skinState")
+                g = page.evaluate(GEOMETRY)
+                assert all(abs(g[i] - ref_classic[i]) < 1 for i in range(12)), ("skin changed the classic layout", g, ref_classic)
+                check_squares(page, "skin on classic")
         browser.close()
         print(engine.name, "skin and hit-area checks passed", flush=True)
