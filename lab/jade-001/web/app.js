@@ -11,15 +11,19 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004', '005', 'murano'];
+const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison'];
 // Board themes (006+) share Jade 005's pipeline; each has its own title and legend.
 const THEMES = {
-  murano: {title: 'Tile &amp; Error · Murano Glass', legend: [['#8d0f1c', 'Ruby glass square: triple word'], ['conic-gradient(#e33,#fc3,#3a6,#36c,#c3c,#e33)', 'Millefiori square: double word'],
+  maison: {title: 'Tile &amp; Error · Maison Marble', words: [['MARBLE', 'E8', 'across'], ['GILT', 'I6', 'down']], rack: 'PLINTH?',
+    legend: [['#7a1a1c', 'Rosso marble, three gold squares: triple word'], ['#2f7a55', 'Malachite, two gold squares: double word'],
+    ['#22409a', 'Sodalite, three gold lozenges: triple letter'], ['#111', 'Nero marble, two gold lozenges: double letter'], ['#e7a9ae', 'Rhodochrosite with gold star (H8): start, double word']]},
+  murano: {title: 'Tile &amp; Error · Murano Glass', words: [['VENICE', 'F8', 'across'], ['FIRE', 'I7', 'down']], rack: 'MURANO?', legend: [['#8d0f1c', 'Ruby glass square: triple word'], ['conic-gradient(#e33,#fc3,#3a6,#36c,#c3c,#e33)', 'Millefiori square: double word'],
     ['linear-gradient(135deg,#0b2a8a,#3d6cf0,#0b2a8a)', 'Cobalt dichroic square: triple letter'], ['#e19a12', 'Amber glass square: double letter'], ['#c9a24a', 'Gold rosette (H8): start, double word']]},
 };
 const EXP = EXPS.find(e => params.get('exp') === e || location.hash === '#exp-' + e) || '005';   // experiment asset set (#exp-001 works inside the artifact viewer)
 const DIR = EXP === '001' ? 'assets' : 'assets-' + EXP;
 document.documentElement.dataset.exp = EXP;
+if (EXP === '005' || /^[a-z]/.test(EXP)) document.documentElement.dataset.board = '1';   // one-camera boards (005 and the themes)
 const t0 = performance.now();
 
 // ---------------------------------------------------------------- geometry
@@ -326,6 +330,8 @@ function endDrag(e) {
 // ---------------------------------------------------------------- demo state
 function demo() {
   const put = (word, cell, dir) => { let i = 15 * (+cell.slice(1) - 1) + cell.charCodeAt(0) - 65; for (const ch of word) { state.board[i] = {ch, blank: false}; i += dir === 'across' ? 1 : N; } };
+  const T = THEMES[EXP];
+  if (T && T.words) { T.words.forEach(w => put(...w)); state.rack = [...T.rack].map(ch => ({ch, blank: ch === '?'})); return; }
   put('JADE', 'F8', 'across'); put('CARVE', 'G7', 'down'); put('TILE', 'D11', 'across');
   state.rack = [...'QUETZA', '?'].map(ch => ({ch, blank: ch === '?'}));
 }
