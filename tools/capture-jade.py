@@ -16,6 +16,8 @@ ENGINES = os.environ.get("ENGINES", "chromium,webkit").split(",")
 # JADE=c captures Jade experiment C; the choice is a URL switch, so builds without it simply ignore it.
 if os.environ.get("JADE"): base += ("&" if "?" in base else "?") + "jade=" + os.environ["JADE"]
 # LAYERS=<folder under docs> captures C with rendered frame and rack layers read from that folder's registration.json.
+# SKIN=<folder under docs> captures with a drop-in skin (the Lab's renders); "?skin=" is always sent, so no earlier skin carries over.
+base += ("&" if "?" in base else "?") + "skin=" + os.environ.get("SKIN", "")
 if os.environ.get("LAYERS"): base += ("&" if "?" in base else "?") + "jadelayers=" + os.environ["LAYERS"]
 
 STAGE = """(kind)=>{clearTimeout(botTimer);const s=state;s.board=Array(225).fill('');
