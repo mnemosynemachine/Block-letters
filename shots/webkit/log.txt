@@ -34,5 +34,4 @@ webkit ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap":
 webkit ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad jade seated: hover tag 'Double wordWord score ×2'
-36 board/view/size/engine runs, 1 failures
+36 board/view/size/engine runs, 0 failures

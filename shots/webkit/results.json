@@ -253,7 +253,5 @@
    "tiles": 225
   }
  },
- "failures": [
-  "webkit ipad jade seated: hover tag 'Double wordWord score \u00d72'"
- ]
+ "failures": []
 }
