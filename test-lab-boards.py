@@ -198,6 +198,7 @@ with sync_playwright() as p:
                             page.mouse.move(nx, ny); page.wait_for_timeout(260)
                         page.locator("#labKey").click()
                         check(page.locator("#labLegend").is_visible(), f"{tag}: legend did not open")
+                        page.wait_for_function("()=>getComputedStyle(document.getElementById('labLegend')).opacity==='1'", timeout=3000)
                         if engine_name == "chromium":
                             page.screenshot(path=str(out / f"legend-open-{size_name}-{board}-{view}.png"))
                         page.locator("#labKey").click()
