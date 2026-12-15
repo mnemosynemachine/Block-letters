@@ -1254,8 +1254,16 @@ def set_border(px_box):
     r.border_min_y = 1 - y1 / H; r.border_max_y = 1 - y0 / H
     return [x0, y0, x1, y1]
 
+BLEND = opt('--blend', '')            # save the built scene (textures packed) instead of / before rendering
+NORENDER = '--no-render' in args
 def render(path):
     scene.render.filepath = path
+    if BLEND:
+        bpy.ops.file.pack_all()
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND), compress=True)
+        print('SAVED', BLEND)
+    if NORENDER:
+        return
     bpy.ops.render.render(write_still=True)
 
 def bbox_px(cam, obs, pad=0):
