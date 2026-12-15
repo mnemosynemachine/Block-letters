@@ -31,9 +31,7 @@ webkit ipad basilica seated {"squares": 225, "rack": 7, "drops": 5, "tap": true,
 webkit ipad metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-FAIL webkit ipad cabinetmaker seated: invisible mouse drag ghost
-FAIL webkit ipad cabinetmaker seated: drag to 217 placed []
-webkit ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 4, "tap": true, "tiles": 225}
+webkit ipad cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 webkit ipad circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
-36 board/view/size/engine runs, 2 failures
+36 board/view/size/engine runs, 0 failures
