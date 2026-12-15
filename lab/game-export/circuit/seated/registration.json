@@ -1,0 +1,371 @@
+{
+ "theme": "circuit",
+ "view": "seated",
+ "camera": {
+  "board_and_rack": "one perspective camera, 60.0 deg above the table (seated player)"
+ },
+ "px_per_square": 128.0,
+ "grid_intrusions": [],
+ "files": {
+  "board.png": [
+   2911,
+   2031
+  ],
+  "rack.png": [
+   2911,
+   598
+  ],
+  "rack-front.png": [
+   2911,
+   598
+  ],
+  "tiles/A.png": [
+   147,
+   139
+  ],
+  "tiles/B.png": [
+   147,
+   139
+  ],
+  "tiles/C.png": [
+   147,
+   139
+  ],
+  "tiles/D.png": [
+   147,
+   139
+  ],
+  "tiles/E.png": [
+   147,
+   139
+  ],
+  "tiles/F.png": [
+   147,
+   139
+  ],
+  "tiles/G.png": [
+   147,
+   139
+  ],
+  "tiles/H.png": [
+   147,
+   139
+  ],
+  "tiles/I.png": [
+   147,
+   139
+  ],
+  "tiles/J.png": [
+   147,
+   139
+  ],
+  "tiles/K.png": [
+   147,
+   139
+  ],
+  "tiles/L.png": [
+   147,
+   139
+  ],
+  "tiles/M.png": [
+   147,
+   139
+  ],
+  "tiles/N.png": [
+   147,
+   139
+  ],
+  "tiles/O.png": [
+   147,
+   139
+  ],
+  "tiles/P.png": [
+   147,
+   139
+  ],
+  "tiles/Q.png": [
+   147,
+   139
+  ],
+  "tiles/R.png": [
+   147,
+   139
+  ],
+  "tiles/S.png": [
+   147,
+   139
+  ],
+  "tiles/T.png": [
+   147,
+   139
+  ],
+  "tiles/U.png": [
+   147,
+   139
+  ],
+  "tiles/V.png": [
+   147,
+   139
+  ],
+  "tiles/W.png": [
+   147,
+   139
+  ],
+  "tiles/X.png": [
+   147,
+   139
+  ],
+  "tiles/Y.png": [
+   147,
+   139
+  ],
+  "tiles/Z.png": [
+   147,
+   139
+  ],
+  "tiles/blank.png": [
+   147,
+   139
+  ],
+  "rack-tiles/A.png": [
+   221,
+   219
+  ],
+  "rack-tiles/B.png": [
+   221,
+   219
+  ],
+  "rack-tiles/C.png": [
+   221,
+   219
+  ],
+  "rack-tiles/D.png": [
+   221,
+   219
+  ],
+  "rack-tiles/E.png": [
+   221,
+   219
+  ],
+  "rack-tiles/F.png": [
+   221,
+   219
+  ],
+  "rack-tiles/G.png": [
+   221,
+   219
+  ],
+  "rack-tiles/H.png": [
+   221,
+   219
+  ],
+  "rack-tiles/I.png": [
+   221,
+   219
+  ],
+  "rack-tiles/J.png": [
+   221,
+   219
+  ],
+  "rack-tiles/K.png": [
+   221,
+   219
+  ],
+  "rack-tiles/L.png": [
+   221,
+   219
+  ],
+  "rack-tiles/M.png": [
+   221,
+   219
+  ],
+  "rack-tiles/N.png": [
+   221,
+   219
+  ],
+  "rack-tiles/O.png": [
+   221,
+   219
+  ],
+  "rack-tiles/P.png": [
+   221,
+   219
+  ],
+  "rack-tiles/Q.png": [
+   221,
+   219
+  ],
+  "rack-tiles/R.png": [
+   221,
+   219
+  ],
+  "rack-tiles/S.png": [
+   221,
+   219
+  ],
+  "rack-tiles/T.png": [
+   221,
+   219
+  ],
+  "rack-tiles/U.png": [
+   221,
+   219
+  ],
+  "rack-tiles/V.png": [
+   221,
+   219
+  ],
+  "rack-tiles/W.png": [
+   221,
+   219
+  ],
+  "rack-tiles/X.png": [
+   221,
+   219
+  ],
+  "rack-tiles/Y.png": [
+   221,
+   219
+  ],
+  "rack-tiles/Z.png": [
+   221,
+   219
+  ],
+  "rack-tiles/blank.png": [
+   221,
+   219
+  ]
+ },
+ "hit_test": "H = homography mapping unit square (0,0),(1,0),(1,1),(0,1) to board.grid tl,tr,br,bl; cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)",
+ "layout": {
+  "attached": true,
+  "board_layout_height": 2018.65,
+  "overlap": 12.0,
+  "note": "one picture split in two: draw rack.png directly under the board at y = board_layout_height, same scale as the board; board.png runs `overlap` px further down (feathered seam) under the rack"
+ },
+ "board": {
+  "image": "board.png",
+  "size": [
+   2911,
+   2031
+  ],
+  "grid": {
+   "tl": [
+    573.54,
+    201.76
+   ],
+   "tr": [
+    2300.97,
+    201.76
+   ],
+   "br": [
+    2537.4,
+    1802.23
+   ],
+   "bl": [
+    337.11,
+    1802.23
+   ]
+  },
+  "tile": {
+   "size": [
+    146.97,
+    139.98
+   ],
+   "offset_from_cell_tl": [
+    -6.49,
+    -22.64
+   ],
+   "face": [
+    [
+     11.24,
+     -1.44
+    ],
+    [
+     116.76,
+     -1.44
+    ],
+    [
+     117.46,
+     84.98
+    ],
+    [
+     10.54,
+     84.98
+    ]
+   ],
+   "ref_cell": [
+    128.0,
+    105.16
+   ]
+  },
+  "tile_scaling": "perspective: the sprite was rendered on the centre square H8; for square i scale it by (projected width / ref_cell[0], projected height / ref_cell[1]) of that square, origin at its top-left"
+ },
+ "rack": {
+  "image": "rack.png",
+  "front_image": "rack-front.png",
+  "size": [
+   2911,
+   598
+  ],
+  "slots": [
+   [
+    783.24,
+    413.84
+   ],
+   [
+    1001.24,
+    413.84
+   ],
+   [
+    1219.25,
+    413.84
+   ],
+   [
+    1437.25,
+    413.84
+   ],
+   [
+    1655.26,
+    413.84
+   ],
+   [
+    1873.27,
+    413.84
+   ],
+   [
+    2091.27,
+    413.84
+   ]
+  ],
+  "ledge_top": 429.96,
+  "tile": {
+   "size": [
+    220.96,
+    218.96
+   ],
+   "offset_from_slot": [
+    -107.48,
+    -206.87
+   ],
+   "face": [
+    [
+     -82.76,
+     -175.62
+    ],
+    [
+     82.76,
+     -175.62
+    ],
+    [
+     82.76,
+     -10.09
+    ],
+    [
+     -82.76,
+     -10.09
+    ]
+   ]
+  }
+ }
+}
