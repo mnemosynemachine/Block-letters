@@ -28,6 +28,19 @@ function homography([x0,y0],[x1,y1],[x2,y2],[x3,y3]){
  return [x1-x0+g*x1,x3-x0+h*x3,x0,y1-y0+g*y1,y3-y0+h*y3,y0,g,h]
 }
 const apply=([a,b,c,d,e,f,g,h],u,v)=>{const w=g*u+h*v+1;return [(a*u+b*v+c)/w,(d*u+e*v+f)/w]}
+// Return null for legacy boards; -1 for a painted border or out-of-grid drop.
+function cellAt(x,y){
+ if(!current||!root.dataset.lab)return null
+ const b=$('board'),r=b.getBoundingClientRect(),reg=current.reg.board
+ if(!r.width||!r.height)return -1
+ const k=r.width/reg.size[0],px=(x-r.left)/k,py=(y-r.top)/k
+ const G=reg.grid,[a,b1,c,d,e,f,g,h]=homography(G.tl,G.tr,G.br,G.bl)
+ const A=a-px*g,B=b1-px*h,C=d-py*g,D=e-py*h,det=A*D-B*C
+ if(Math.abs(det)<1e-9)return -1
+ const u=((px-c)*D-B*(py-f))/det,v=(A*(py-f)-(px-c)*C)/det
+ if(!Number.isFinite(u)||!Number.isFinite(v)||u<0||u>=1||v<0||v>=1)return -1
+ return Math.floor(v*15)*15+Math.floor(u*15)
+}
 
 function css(reg,b,v,half){
  const B=reg.board,R=reg.rack,G=B.grid,H=homography(G.tl,G.tr,G.br,G.bl),T=B.tile,attached=!!reg.layout?.attached
@@ -145,7 +158,7 @@ function wireBoard(){
  bd.addEventListener('click',e=>{
   if(!current)return
   const cell=e.target.closest?.('#board>[data-cell]'),k=bonusOf(cell)
-  if(swallowClick){swallowClick=false;if(k){e.stopPropagation();e.preventDefault()}return}
+  if(swallowClick){swallowClick=false;if(k&&!tileHeld()){e.stopPropagation();e.preventDefault();return}}
   if(!k||tileHeld()||e.detail===0)return
   e.stopPropagation();e.preventDefault()
   if(lastClose.cell===cell&&performance.now()-lastClose.t<450)return
@@ -305,7 +318,7 @@ function init(){
  addEventListener('resize',measure)
  load()
 }
-window.labBoards={boards:BOARDS.map(b=>b[0]),get state(){return {board,view,labels,ready:!!current&&current.board===board&&current.view===view,res}},choose,registration:()=>current?.reg,homography,apply,
+window.labBoards={boards:BOARDS.map(b=>b[0]),get state(){return {board,view,labels,ready:!!current&&current.board===board&&current.view===view,res}},choose,registration:()=>current?.reg,homography,apply,cellAt,
  images:()=>current?['board','rack','rack_front'].map(k=>url(current.board,current.view,current.reg.web[res==='half'?k+'_half':k])).concat(['tiles','rack_tiles'].map(k=>url(current.board,current.view,current.reg.web[k])),[url(current.board,'','legend.webp')]):[]}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()
 })()

@@ -142,6 +142,31 @@ with sync_playwright() as p:
                         check(placed == [52], f"{tag}: tap-to-place on 52 placed {placed}")
                         if not page.locator("#undo").is_disabled():
                             page.locator("#undo").click()
+                        # Exercise actual touch input as well as mouse-driven mobile layouts.
+                        if touch and board in ("alhambra", "jade"):
+                            k = page.evaluate("()=>state.rack.findIndex(c=>c!=='?')")
+                            source = page.locator("#rack>button").nth(k).bounding_box()
+                            sx, sy = source["x"] + source["width"]/2, source["y"] + source["height"]/2
+                            tx, ty = page.evaluate("i=>__lab.cellCenter(i)", 112)
+                            if engine_name == "chromium":
+                                cdp = page.context.new_cdp_session(page)
+                                try:
+                                    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": sx, "y": sy, "id": 1}]})
+                                    for step in range(1, 9):
+                                        q = step/8
+                                        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": sx+(tx-sx)*q, "y": sy+(ty-sy)*q, "id": 1}]})
+                                    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                                finally:
+                                    cdp.detach()
+                            else:
+                                page.touchscreen.tap(sx, sy)
+                                page.touchscreen.tap(tx, ty)
+                            page.wait_for_timeout(100)
+                            placed = page.evaluate("()=>[...document.querySelectorAll('#board>.tile.draft')].map(e=>+e.dataset.cell)")
+                            check(placed == [112], f"{tag}: actual touch placement got {placed}")
+                            check(page.evaluate("()=>document.getElementById('dragGhost').hidden && document.documentElement.getAttribute('data-tile-drag')!=='true'"), f"{tag}: touch left a stuck ghost")
+                            if not page.locator("#undo").is_disabled():
+                                page.locator("#undo").click()
                         # A tile on every square.
                         page.evaluate("()=>{window.__saved=state.board.slice();const L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';for(let i=0;i<225;i++)state.board[i]=i%31===30?'e':L[i%26];render()}")
                         page.wait_for_timeout(50)

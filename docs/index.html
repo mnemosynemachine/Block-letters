@@ -2565,7 +2565,7 @@ let drag=null
 function canInteract(s){return s===state&&!busy&&!s.over&&!s.ruling&&!s.review?.closing&&!s.privateReview&&s.me===s.turn&&s.players.length===s.size}
 function endDrag(){
  const d=drag;drag=null
- if(d?.source)d.source.style.opacity=''
+ if(d?.source){if(d.source.style.removeProperty)d.source.style.removeProperty('opacity');else d.source.style.opacity=''}
  el('dragGhost').hidden=true
  document.documentElement?.setAttribute('data-tile-drag','false')
 }
@@ -2594,7 +2594,7 @@ function moveDragGhost(d,e){
   g.replaceChildren();g.textContent=c==='?'?'':c.toUpperCase()
   g.className=blank?'blank'+(c==='?'?' unassignedBlank':' assignedBlank'):d.s.values[c]===10?'ten':''
   if(!blank){const sub=document.createElement('sub');sub.textContent=String(d.s.values[c]);g.append(sub)}else if(c!=='?'){const spacer=document.createElement('sub');spacer.setAttribute('aria-hidden','true');g.append(spacer)}
-  g.hidden=false;d.source.style.opacity='0'
+  g.hidden=false;if(d.source.style.setProperty)d.source.style.setProperty('opacity','0','important');else d.source.style.opacity='0'
  }
 }
 function bindDrag(b,s,k,cell=null){
@@ -2604,14 +2604,15 @@ function bindDrag(b,s,k,cell=null){
  b.onpointerdown=e=>{
   if(!canInteract(s)||(cell==null?Object.values(pending).includes(k):pending[cell]!==k)||e.button>0||e.isPrimary===false||drag)return
   e.preventDefault();suppressClick=false
-  drag={s,k,cell,source:b,geometry:dragGeometry(),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
+  drag={s,k,cell,source:b,geometry:dragGeometry(),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,move:b.onpointermove,finish:b.onpointerup,cancel:b.onpointercancel}
   document.documentElement?.setAttribute('data-tile-drag','true')
   document.getSelection?.()?.removeAllRanges()
-  b.setPointerCapture?.(e.pointerId)
+  // Capture is best-effort: document-level handlers also finish gestures.
+  try{b.setPointerCapture?.(e.pointerId)}catch{}
  }
  b.onpointermove=e=>{
-  if(!drag||drag.id!==e.pointerId)return
-  e.preventDefault()
+  if(!drag||drag.id!==e.pointerId||drag.lastMove===e)return
+  drag.lastMove=e;e.preventDefault()
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true
   if(drag.moved)moveDragGhost(drag,e)
  }
@@ -2619,10 +2620,16 @@ function bindDrag(b,s,k,cell=null){
   const d=drag;if(!d||d.id!==e.pointerId)return
   e.preventDefault();endDrag();suppressClick=true
   if(!canInteract(s))return
-  if(!d.moved){click();return}
-  const hit=document.elementFromPoint?.(e.clientX,e.clientY),target=hit?.closest?.('[data-cell]'),raw=target?.getAttribute('data-cell')
-  const i=raw!=null&&raw!==''?Number(raw):-1
+  if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<=6){click();return}
+  const hit=document.elementFromPoint?.(e.clientX,e.clientY),target=hit?.closest?.('#board>[data-cell]'),raw=target?.getAttribute('data-cell')
+  let i=raw!=null&&raw!==''?Number(raw):-1
   const rackHit=hit?.closest?.('#rack')===el('rack')
+  // Painted perspective boards have transformed cell buttons. Use registered
+  // grid projection when the pointer is over the actual board (not its controls).
+  if(!rackHit&&hit?.closest?.('#board')===el('board')&&typeof window!=='undefined'&&window.labBoards?.cellAt){
+   const projected=window.labBoards.cellAt(e.clientX,e.clientY)
+   if(projected!==null)i=projected
+  }
   if(d.cell!=null){
    if(rackHit){delete pending[d.cell];delete assigned[d.cell];selected=-1;render();return}
    if(i===d.cell)return
@@ -2639,6 +2646,13 @@ function bindDrag(b,s,k,cell=null){
  }
  b.onpointercancel=b.onlostpointercapture=e=>{if(drag?.id===e.pointerId){suppressClick=true;endDrag()}}
 }
+// A touch may end on a different element if native pointer capture is unavailable.
+// Finish exactly once using the active pointer, not its target.
+for(const [event,handler] of [['pointermove','move'],['pointerup','finish'],['pointercancel','cancel']]){
+ document.addEventListener?.(event,e=>{const d=drag;if(d?.id===e.pointerId)d[handler]?.(e)},true)
+}
+if(typeof window!=='undefined')window.addEventListener('blur',()=>{if(drag)endDrag()})
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&drag)endDrag()})
 document.addEventListener?.('selectstart',e=>{if(drag)e.preventDefault()})
 
 
