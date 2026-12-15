@@ -1,0 +1,370 @@
+{
+ "theme": "jade",
+ "view": "overhead",
+ "camera": {
+  "board": "orthographic, 20 deg from straight down (every square the same size)",
+  "rack": "orthographic, separate camera 28 deg above the table"
+ },
+ "px_per_square": 128.0,
+ "grid_intrusions": [],
+ "files": {
+  "board.png": [
+   2442,
+   2371
+  ],
+  "tiles/A.png": [
+   144,
+   146
+  ],
+  "tiles/B.png": [
+   144,
+   146
+  ],
+  "tiles/C.png": [
+   144,
+   146
+  ],
+  "tiles/D.png": [
+   144,
+   146
+  ],
+  "tiles/E.png": [
+   144,
+   146
+  ],
+  "tiles/F.png": [
+   144,
+   146
+  ],
+  "tiles/G.png": [
+   144,
+   146
+  ],
+  "tiles/H.png": [
+   144,
+   146
+  ],
+  "tiles/I.png": [
+   144,
+   146
+  ],
+  "tiles/J.png": [
+   144,
+   146
+  ],
+  "tiles/K.png": [
+   144,
+   146
+  ],
+  "tiles/L.png": [
+   144,
+   146
+  ],
+  "tiles/M.png": [
+   144,
+   146
+  ],
+  "tiles/N.png": [
+   144,
+   146
+  ],
+  "tiles/O.png": [
+   144,
+   146
+  ],
+  "tiles/P.png": [
+   144,
+   146
+  ],
+  "tiles/Q.png": [
+   144,
+   146
+  ],
+  "tiles/R.png": [
+   144,
+   146
+  ],
+  "tiles/S.png": [
+   144,
+   146
+  ],
+  "tiles/T.png": [
+   144,
+   146
+  ],
+  "tiles/U.png": [
+   144,
+   146
+  ],
+  "tiles/V.png": [
+   144,
+   146
+  ],
+  "tiles/W.png": [
+   144,
+   146
+  ],
+  "tiles/X.png": [
+   144,
+   146
+  ],
+  "tiles/Y.png": [
+   144,
+   146
+  ],
+  "tiles/Z.png": [
+   144,
+   146
+  ],
+  "tiles/blank.png": [
+   144,
+   146
+  ],
+  "rack.png": [
+   2492,
+   736
+  ],
+  "rack-front.png": [
+   2492,
+   736
+  ],
+  "rack-tiles/A.png": [
+   247,
+   243
+  ],
+  "rack-tiles/B.png": [
+   247,
+   243
+  ],
+  "rack-tiles/C.png": [
+   247,
+   243
+  ],
+  "rack-tiles/D.png": [
+   247,
+   243
+  ],
+  "rack-tiles/E.png": [
+   247,
+   243
+  ],
+  "rack-tiles/F.png": [
+   247,
+   243
+  ],
+  "rack-tiles/G.png": [
+   247,
+   243
+  ],
+  "rack-tiles/H.png": [
+   247,
+   243
+  ],
+  "rack-tiles/I.png": [
+   247,
+   243
+  ],
+  "rack-tiles/J.png": [
+   247,
+   243
+  ],
+  "rack-tiles/K.png": [
+   247,
+   243
+  ],
+  "rack-tiles/L.png": [
+   247,
+   243
+  ],
+  "rack-tiles/M.png": [
+   247,
+   243
+  ],
+  "rack-tiles/N.png": [
+   247,
+   243
+  ],
+  "rack-tiles/O.png": [
+   247,
+   243
+  ],
+  "rack-tiles/P.png": [
+   247,
+   243
+  ],
+  "rack-tiles/Q.png": [
+   247,
+   243
+  ],
+  "rack-tiles/R.png": [
+   247,
+   243
+  ],
+  "rack-tiles/S.png": [
+   247,
+   243
+  ],
+  "rack-tiles/T.png": [
+   247,
+   243
+  ],
+  "rack-tiles/U.png": [
+   247,
+   243
+  ],
+  "rack-tiles/V.png": [
+   247,
+   243
+  ],
+  "rack-tiles/W.png": [
+   247,
+   243
+  ],
+  "rack-tiles/X.png": [
+   247,
+   243
+  ],
+  "rack-tiles/Y.png": [
+   247,
+   243
+  ],
+  "rack-tiles/Z.png": [
+   247,
+   243
+  ],
+  "rack-tiles/blank.png": [
+   247,
+   243
+  ]
+ },
+ "hit_test": "H = homography mapping unit square (0,0),(1,0),(1,1),(0,1) to board.grid tl,tr,br,bl; cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)",
+ "layout": {
+  "attached": false,
+  "note": "two separate pieces: draw the rack centred below the board with a gap, at any scale"
+ },
+ "board": {
+  "image": "board.png",
+  "size": [
+   2442,
+   2371
+  ],
+  "grid": {
+   "tl": [
+    236.16,
+    232.19
+   ],
+   "tr": [
+    2156.16,
+    232.19
+   ],
+   "br": [
+    2156.16,
+    2036.41
+   ],
+   "bl": [
+    236.16,
+    2036.41
+   ]
+  },
+  "tile": {
+   "size": [
+    143.9,
+    145.9
+   ],
+   "offset_from_cell_tl": [
+    -4.95,
+    -13.91
+   ],
+   "face": [
+    [
+     11.52,
+     4.7
+    ],
+    [
+     116.48,
+     4.7
+    ],
+    [
+     116.48,
+     103.33
+    ],
+    [
+     11.52,
+     103.33
+    ]
+   ],
+   "ref_cell": [
+    128.0,
+    120.28
+   ]
+  },
+  "tile_scaling": "none: every square is the same size"
+ },
+ "rack": {
+  "image": "rack.png",
+  "front_image": "rack-front.png",
+  "size": [
+   2492,
+   736
+  ],
+  "slots": [
+   [
+    495.6,
+    534.72
+   ],
+   [
+    745.78,
+    534.72
+   ],
+   [
+    995.95,
+    534.72
+   ],
+   [
+    1246.12,
+    534.72
+   ],
+   [
+    1496.3,
+    534.72
+   ],
+   [
+    1746.47,
+    534.72
+   ],
+   [
+    1996.65,
+    534.72
+   ]
+  ],
+  "ledge_top": 524.2,
+  "tile": {
+   "size": [
+    247.83,
+    242.83
+   ],
+   "offset_from_slot": [
+    -120.91,
+    -210.95
+   ],
+   "face": [
+    [
+     -94.97,
+     -189.37
+    ],
+    [
+     94.97,
+     -189.37
+    ],
+    [
+     94.97,
+     -10.88
+    ],
+    [
+     -94.97,
+     -10.88
+    ]
+   ]
+  }
+ }
+}
