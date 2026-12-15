@@ -217,13 +217,6 @@
    "tap": true,
    "tiles": 225
   },
-  "webkit ipad metropolis seated": {
-   "squares": 225,
-   "rack": 7,
-   "drops": 5,
-   "tap": true,
-   "tiles": 225
-  },
   "webkit ipad cabinetmaker overhead": {
    "squares": 225,
    "rack": 7,
@@ -254,6 +247,6 @@
   }
  },
  "failures": [
-  "webkit phone basilica seated: blank picker did not open"
+  "webkit ipad metropolis seated: TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#undo\")\n  -     - locator resolved to <button id=\"undo\" title=\"Return unsubmitted letters to the rack\">Undo</button>\n  -   - attempting click action\n  -     - waiting for element to be visible, enabled and stable\n  -     - e"
  ]
 }

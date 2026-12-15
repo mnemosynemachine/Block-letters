@@ -253,7 +253,5 @@
    "tiles": 225
   }
  },
- "failures": [
-  "chromium ipad alhambra overhead: hover tag 'Double wordWord score \u00d72'"
- ]
+ "failures": []
 }
