@@ -1604,6 +1604,14 @@ def set_border(px_box):
     return [x0, y0, x1, y1]
 
 def render(path):
+    if '--save-blend' in args:   # keep the built 3D scene (textures packed) so it never has to be rebuilt
+        bp = opt('--save-blend', '')
+        if not os.path.exists(bp):
+            bpy.ops.file.pack_all()
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(bp), compress=True)
+            print('SAVED BLEND', bp)
+        if '--no-render' in args:
+            return
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
 
