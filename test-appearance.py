@@ -176,23 +176,39 @@ with sync_playwright() as p:
         assert "₿" not in page.locator("#scores").inner_text()
         assert page.locator("header h1").inner_text()=="Tile & Error"
         def board_style(theme):
+            # Names the step in the log, so an intermittent WebKit timeout says which theme it was on.
+            print(engine.name,"board style",theme,page.evaluate("JSON.stringify({baking:(window.Materials&&Materials.stats||[]).length,materials:document.documentElement.dataset.materials||''})"),flush=True)
             page.locator("#appearance").click()
             page.locator("#theme-"+theme).click()
-            page.locator("#preferences button[aria-label='Close settings']").click()
+            # WebKit on the CI runner can be too busy baking the new theme to report the button as stable for 30 s (the click
+            # itself is not under test here), so the click is dispatched to the button directly.
+            page.locator("#preferences button[aria-label='Close settings']").dispatch_event("click")
             page.wait_for_timeout(400)
             assert page.evaluate("document.documentElement.dataset.board")==theme
+            # Materials are baked asynchronously; the legacy styles are the fallback without WebGL.
+            page.wait_for_function("t => document.documentElement.dataset.materials===t || document.documentElement.dataset.materialEngine==='off'",arg=theme,timeout=60000)
             assert "letters left" in page.locator("#bag").text_content().lower()
             rack_tile=page.locator("#rack button").first
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != rack_tile.evaluate("(e)=>getComputedStyle(e).backgroundColor")
             assert rack_tile.evaluate("(e)=>getComputedStyle(e).color") != ""
             assert all(v.isdigit() for v in page.locator("#rack sub, #board sub").all_text_contents())
             actual_geometry=geometry()
-            assert actual_geometry[-3:]==initial_geometry[-3:], (theme,actual_geometry,initial_geometry)
-            assert all(abs(a-b)<1 for a,b in zip(actual_geometry[:12],initial_geometry[:12])), (theme,actual_geometry,initial_geometry)
+            if theme=="ocean" and materials_on():
+                # Mesoamerican Jade has a wider carved frame and rack end posts by design: the outer
+                # board and rack keep their size, and squares and rack tiles may give up at most 5%.
+                assert actual_geometry[-1]==initial_geometry[-1], (theme,actual_geometry,initial_geometry)
+                assert all(abs(actual_geometry[i]-initial_geometry[i])<1 for i in (0,1,6)), (theme,actual_geometry,initial_geometry)
+                assert all(initial_geometry[i]*.95<=actual_geometry[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), (theme,actual_geometry,initial_geometry)
+                assert abs(actual_geometry[7]-initial_geometry[7])<4, (theme,actual_geometry,initial_geometry)
+            else:
+                assert actual_geometry[-3:]==initial_geometry[-3:], (theme,actual_geometry,initial_geometry)
+                assert all(abs(a-b)<1 for a,b in zip(actual_geometry[:12],initial_geometry[:12])), (theme,actual_geometry,initial_geometry)
             image=page.locator("#board").screenshot()
             (out/(engine.name+"-"+theme+".png")).write_bytes(image)
             with Image.open(BytesIO(image)) as im:
                 return ImageStat.Stat(im.convert("L")).mean[0]
+        def materials_on():
+            return page.evaluate("document.documentElement.dataset.materialEngine!=='off'")
         selection_colors=set()
         page_palettes=set()
         for theme in ("classic","walnut","dark","minimal","ocean","terracotta","glass","bamboo"):
@@ -202,9 +218,52 @@ with sync_playwright() as p:
             assert page.evaluate("document.querySelector('meta[name=theme-color]').content === getComputedStyle(document.documentElement).getPropertyValue('--page').trim()")
         assert len(selection_colors)>=6, selection_colors
         assert len(page_palettes)>=7, page_palettes
+        if materials_on():
+            # The Jade comparison variants (B: Grok stone image, C: carved hybrid) are held to the same size limits as the default.
+            board_style("ocean")
+            for variant in ("b","c",""):
+                page.evaluate("v=>{Materials.variant=v;MaterialPaint.schedule()}",variant)
+                page.wait_for_function("v=>document.documentElement.dataset.jadeVariant===v",arg=variant or "a",timeout=60000)
+                page.wait_for_timeout(400)
+                g=geometry()
+                print(engine.name,"Jade",variant or "a","square",round(g[4]/initial_geometry[4],4),"rack tile",round(g[10]/initial_geometry[10],4),"rack height",g[7]-initial_geometry[7])
+                assert all(abs(g[i]-initial_geometry[i])<1 for i in (0,1,6)), (variant,g,initial_geometry)
+                assert all(initial_geometry[i]*.95<=g[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), (variant,g,initial_geometry)
+                assert abs(g[7]-initial_geometry[7])<4, (variant,g,initial_geometry)
+                # Every one of the 225 squares is fully available: none reaches into the carved frame band or its corner
+                # blocks (the engine reports the band's width), and each keeps at least half a pixel of clear jade.
+                bad=page.evaluate("""()=>{const B=document.querySelector('#board'),b=B.getBoundingClientRect(),band=parseFloat(B.style.getPropertyValue('--frame-band'))||0;
+                    const sq=[...B.querySelectorAll('[data-cell]')];if(sq.length!==225||!band)return 'squares '+sq.length+', band '+band;
+                    return sq.filter(e=>{const r=e.getBoundingClientRect();return r.left<b.left+band+.5||r.top<b.top+band+.5||r.right>b.right-band-.5||r.bottom>b.bottom-band-.5}).map(e=>e.dataset.cell).join(' ')}""")
+                assert not bad, (variant,"squares overlapping the frame",bad)
+            # C with rendered frame and rack layers (stand-in images drawn here): the field and tile row land exactly on the
+            # live squares and rack tiles, and no gameplay geometry moves.
+            page.evaluate("""()=>{const img=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x);return c.toDataURL('image/png')};
+                Materials.layers={board:{src:img(1000,1000,x=>{x.fillStyle='#7fb39b';x.fillRect(0,0,1000,1000)}),field:[.1,.12,.9,.92]},
+                 rack:{src:img(1000,240,x=>{x.fillStyle='#7fb39b';x.fillRect(0,0,1000,240)}),row:[.06,.25,.94,.8],ledge:.7}};
+                Materials.variant='c';MaterialPaint.schedule()}""")
+            page.wait_for_function("document.documentElement.hasAttribute('data-jade-board-layer')&&document.documentElement.hasAttribute('data-jade-rack-layer')",timeout=60000)
+            page.wait_for_timeout(400)
+            g=geometry()
+            assert all(abs(g[i]-initial_geometry[i])<1 for i in (0,1,6)), ("layers",g,initial_geometry)
+            assert all(initial_geometry[i]*.95<=g[i]<=initial_geometry[i]+1 for i in (4,5,10,11)), ("layers",g,initial_geometry)
+            fit=page.evaluate("""()=>{const out=[];for(const [id,r] of [['board',Materials.layers.board.field],['rack',Materials.layers.rack.row]]){
+                const n=document.getElementById(id),cs=getComputedStyle(n),a=getComputedStyle(n,'::'+(id==='board'?'after':'before'));
+                const pl=parseFloat(cs.paddingLeft),pt=parseFloat(cs.paddingTop),cw=n.clientWidth-pl-parseFloat(cs.paddingRight),ch=n.clientHeight-pt-parseFloat(cs.paddingBottom);
+                const x=parseFloat(a.left),y=parseFloat(a.top),w=parseFloat(a.width),h=parseFloat(a.height);
+                out.push([id,x+r[0]*w-pl,y+r[1]*h-pt,w*(r[2]-r[0])-cw,h*(r[3]-r[1])-ch])}return out}""")
+            assert all(abs(v)<1 for row in fit for v in row[1:]), fit
+            page.evaluate("()=>{Materials.layers=null;Materials.variant='';MaterialPaint.schedule()}")
+            page.wait_for_function("!document.documentElement.hasAttribute('data-jade-board-layer')&&document.documentElement.dataset.jadeVariant==='a'",timeout=60000)
         white=board_style("marble")
-        assert page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily").startswith("Georgia")
-        assert "linear-gradient" in page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        if materials_on():
+            # Bonus squares are inlays in the baked plate, labelled in the material serif.
+            assert "Charter" in page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily")
+            assert page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+            assert "blob:" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        else:
+            assert page.locator("#board .bDL:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).fontFamily").startswith("Georgia")
+            assert "linear-gradient" in page.locator("#board .bTW:not(.tile)").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         black=board_style("black-marble")
         assert white>155 and black<135 and white-black>50, (engine.name,white,black)
         page.locator("#appearance").click()
@@ -222,7 +281,7 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.dataset.board")=="glass"
         page.locator("#themePreview").hover()
         assert page.evaluate("document.documentElement.dataset.board")=="black-marble"
-        assert page.locator("#theme-ocean").inner_text().strip()=="Jade"
+        assert page.locator("#theme-ocean").inner_text().strip()=="Mesoamerican Jade"
         page.locator("#theme-ocean").click()
         assert page.locator("#boardTheme").input_value()=="ocean"
         page.locator("#preferences button[aria-label='Close settings']").click()
@@ -371,10 +430,17 @@ with sync_playwright() as p:
         page.locator("#appearance").click()
         page.locator("#theme-dark").click()
         page.locator("#preferences button[aria-label='Close settings']").click()
-        assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
-        assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
-        assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
-        assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        page.wait_for_function("document.documentElement.dataset.materials==='dark' || document.documentElement.dataset.materialEngine==='off'",timeout=60000)
+        if materials_on():
+            # Midnight is baked like every theme: aluminium frame, ceramic field, porcelain tiles.
+            assert "blob:" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert "blob:" in page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert "blob:" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+        else:
+            assert "linear-gradient" in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert "url(" not in page.locator("#board").evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            assert page.locator("#rack").evaluate("(e)=>getComputedStyle(e).backgroundImage")=="none"
+            assert "linear-gradient" in page.locator("#rack button").first.evaluate("(e)=>getComputedStyle(e).backgroundImage")
         assert page.locator("header").is_visible() and page.locator("#log").is_visible()
         resize(page,{"width":844,"height":390})
         page.locator("#scoreHistory #scores").wait_for(state="visible")
@@ -567,5 +633,8 @@ with sync_playwright() as p:
         assert daily.evaluate("state.rack.join('')")==first
         assert daily.evaluate("!localStorage.getItem(SOLO_SAVE_KEY)")
         daily.close()
+        # Report whether this engine baked materials or used the CSS fallback, and how long board bakes took.
+        bake_report=page.evaluate("JSON.stringify({engine:document.documentElement.dataset.materialEngine||'on',boardBakesMs:Materials.stats.filter(s=>s.key[0]==='b').map(s=>s.ms)})")
+        print("::notice title=Material engine "+engine.name+"::"+bake_report)
         browser.close()
         print(engine.name, "appearance checks passed; marble luminance", white, black)

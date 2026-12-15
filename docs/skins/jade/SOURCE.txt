@@ -1,0 +1,5 @@
+Finished renders from the Rendering Lab (branch claude/rendering-lab), PNG renders re-encoded as WebP (quality 90, alpha kept) and registration.json's file names changed to match; nothing else changed.
+Commit: 5b4290d
+Folder: lab/jade-005/duet-export
+Made by the Lab's Blender pipeline from materials supplied by David (Grok-generated textures and relief); see the Lab's README
+in that folder and its experiment README for how they were made. Licensing follows David's Grok materials, as recorded there.

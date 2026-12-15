@@ -40,7 +40,7 @@ async function play(c,n=3){
   d.onpointerdown(inside);d.onclick(outside);assert(d.open,id+' closed after inside drag')
   d.onpointerdown(outside);d.onclick(outside);assert(!d.open,id+' did not dismiss')
  }
- assert.equal(c.run("themeNames.ocean"),'Jade')
+ assert.equal(c.run("themeNames.ocean"),'Mesoamerican Jade')
  console.log('All modal backdrops dismiss safely; Jade preserves existing theme key.')
 }
 {

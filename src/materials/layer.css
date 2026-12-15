@@ -1,0 +1,132 @@
+/* ===== Material layer (v4.7 board redesign) =====================================
+   Board, rack and tile faces are baked once per theme and size by the WebGL
+   material engine and applied as backgrounds. Everything below is scoped to
+   :root[data-materials], which is set only after a complete bake, so the legacy
+   theme styles above remain the fallback without WebGL. !important is used only
+   here, because the legacy theme passes use many competing selectors; removing
+   those passes is tracked as follow-up cleanup. */
+:root{--material-serif:'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+/* Frame and grid spacing scale with the board instead of a fixed 5 px pad. */
+:root[data-board] .frame{--pad:clamp(5px,1.55vmin,16px);--space:clamp(1px,.24vmin,3px)}
+:root[data-materials] #board{background:var(--plate) 0 0/100% 100% no-repeat,#111 !important;border-color:transparent !important;border-radius:clamp(4px,1.2%,12px) !important;box-shadow:0 1px 1px #0007,0 3px 6px #0005,0 22px 44px -16px #000b !important}
+:root[data-materials] #board::before,:root[data-materials] #board::after{display:none !important}
+:root[data-materials] #board>button:not(.tile){background:transparent !important;box-shadow:none !important;border-color:transparent !important;font-family:var(--material-serif) !important;font-weight:600 !important;letter-spacing:.06em;font-size:max(7px,calc(var(--cell,24px)*.31)) !important;text-shadow:0 .5px 0 #ffffff2a,0 -.5px 0 #0007 !important}
+:root[data-materials] #board>.bDL:not(.tile){color:var(--label-DL) !important}
+:root[data-materials] #board>.bTL:not(.tile){color:var(--label-TL) !important}
+:root[data-materials] #board>.bDW:not(.tile){color:var(--label-DW) !important}
+:root[data-materials] #board>.bTW:not(.tile){color:var(--label-TW) !important}
+/* The centre star is an inlay in the bake; its text stays for assistive tech. */
+:root[data-materials] #board>button[data-cell="112"]:not(.tile){color:transparent !important;text-shadow:none !important}
+:root[data-materials] #board>button.target:not(.tile){box-shadow:inset 0 0 0 2px var(--target-edge,#e2c896) !important;border-radius:10% !important}
+:root[data-materials] #board>button.draftOption:not(.tile){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--target-edge,#e2c896) 55%,transparent) !important;border-radius:10% !important}
+:root[data-materials] #board>.tile,:root[data-materials] #rack>button,:root[data-materials] #dragGhost{background:var(--tile-face) 0 0/100% 100% no-repeat !important;border-color:transparent !important;color:var(--tile-ink) !important;font-family:var(--material-serif) !important;font-weight:700 !important;border-radius:9% !important;text-shadow:0 1px 0 #ffffff40,0 -.5px 0 #0003 !important;box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,0 4px 7px -2px #0008 !important}
+:root[data-materials] #board>.tile:nth-child(3n+1),:root[data-materials] #rack>button:nth-child(3n+1){background-image:var(--tile-1-face,var(--tile-face)) !important}
+:root[data-materials] #board>.tile:nth-child(3n+2),:root[data-materials] #rack>button:nth-child(3n+2){background-image:var(--tile-2-face,var(--tile-face)) !important}
+/* Blank tiles keep a distinct recessed face and their dashed inner guide. */
+:root[data-materials] #board>.tile.blank,:root[data-materials] #rack>button.blank,:root[data-materials] #dragGhost.blank{background-image:var(--tile-blank-face) !important}
+:root[data-materials] #board>.tile sub,:root[data-materials] #rack>button sub,:root[data-materials] #dragGhost sub{color:var(--tile-ink) !important;opacity:.8;font-family:'Inter',system-ui,-apple-system,sans-serif !important;font-weight:600 !important;text-shadow:none !important}
+:root[data-materials] #board>.tile.recent{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,0 0 0 1.5px var(--target-edge,#d9bf8a) !important}
+:root[data-materials] #board>.tile.draft{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 5px 9px -1px #000b,0 0 0 1.5px var(--selection-edge,#c9a86a) !important}
+:root[data-materials] #rack{background:var(--plate) 0 0/100% 100% no-repeat,#111 !important;border-color:transparent !important;box-shadow:0 1px 1px #0007,0 10px 22px -10px #000a !important}
+:root[data-materials] #rack::before,:root[data-materials] #rack::after{display:none !important}
+:root[data-materials] #rack>button.selected{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 8px 12px -3px #000b,0 0 0 2px var(--selection-edge,#c9a86a) !important}
+:root[data-materials] #dragGhost{box-shadow:0 2px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 14px 22px -6px #000c,0 4px 8px #0006 !important}
+/* Rack tiles stay proportional to board squares (about 1.6x) but never below a 46 px touch target. */
+#rack.rack{container-type:inline-size}
+#game #rack>button{justify-self:center;width:100%;max-width:max(46px,10.2cqi)}
+/* Lift while dragging and settle on drop. */
+#dragGhost{transition:box-shadow .12s ease}
+#board>.tile.settling{animation:tileSettle .22s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes tileSettle{from{transform:scale(1.12) translateY(-3px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){#board>.tile.settling{animation:none}}
+#board>button.dropHover:not(.tile){outline:2px solid var(--target-edge,#e2c896);outline-offset:-2px}
+/* ===== Second-generation themes (data-material-v2) ============================
+   Labels and letters are carved into the bake in the same ink as the live text,
+   which stays in place for assistive technology with a transparent fill. The rack is drawn from the front:
+   ::before is the whole rack, ::after repeats its lower ledge above the tiles. */
+:root[data-board=ocean] .frame{--pad:clamp(9px,2.9vmin,28px);--space:clamp(1px,.2vmin,2px)}
+:root[data-material-v2][data-materials] #board>button:not(.tile):nth-child(n){-webkit-text-fill-color:transparent !important;text-shadow:none !important}
+:root[data-board=ocean][data-focus-play=true] #game[data-focus-eligible=true] .frame{--pad:clamp(7px,2.3vmin,22px)}
+:root[data-material-v2][data-materials] #board>.tile:nth-child(n),:root[data-material-v2][data-materials] #rack>button:nth-child(n),:root[data-material-v2][data-materials] #dragGhost{background:var(--tile-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;border-radius:10% !important}
+:root[data-material-v2] #board>.tile sub,:root[data-material-v2] #rack>button sub,:root[data-material-v2] #dragGhost sub{-webkit-text-fill-color:transparent !important}
+:root[data-material-v2] :is(#board>.tile,#rack>button,#dragGhost).unassignedBlank::before{border-color:var(--tile-ink) !important;opacity:.45}
+/* aspect-ratio is a floor, not a size: with tiles the content sets the height; empty, the carved rack keeps its body instead of collapsing to a strip. */
+:root[data-material-v2] #rack{padding-inline:max(16px,3.7%) !important;aspect-ratio:8.6/1;background:none !important;box-shadow:none !important;position:relative;isolation:isolate}
+:root[data-material-v2] #rack::before{content:"" !important;display:block !important;position:absolute;inset:3% 0 0 0;z-index:-1;border:0;border-radius:0;background:var(--plate) 0 0/100% 100% no-repeat;filter:drop-shadow(0 1.5px 1px #000a) drop-shadow(0 9px 10px #0008);clip-path:inset(2px -30px -30px -30px);pointer-events:none}
+:root[data-material-v2] #rack::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:auto;bottom:0;height:var(--ledge,20%);z-index:3;border:0;border-radius:0;background:var(--plate) 0 100%/100% auto no-repeat;pointer-events:none}
+/* Tile states differ in form as well as colour: a draft tile is lifted with a full ring, the last move carries a bar along its foot. */
+:root[data-material-v2] #board>.tile.draft{box-shadow:0 1px 0 var(--tile-edge-mat),0 6px 10px -1px #000c,0 0 0 2px var(--draft-ring,#fff6d8),0 0 0 3.5px #0009 !important}
+:root[data-material-v2] #board>.tile.recent{box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),0 2px 2px #0009,inset 0 -3px 0 var(--recent-bar,#d08a2c) !important}
+@media(forced-colors:active){:root[data-material-v2] :is(#board>button,#rack>button,#dragGhost),:root[data-material-v2] :is(#board,#rack) sub{-webkit-text-fill-color:CanvasText !important}}
+/* Rack tiles lean on the backrest: a short contact shadow falls on it to the lower right of each tile. */
+:root[data-material-v2][data-materials] #rack>button:not(.selected){box-shadow:0 .5px 0 var(--tile-edge-mat),0 1.5px 0 color-mix(in srgb,var(--tile-edge-mat) 70%,#000),3px 3px 3px -1px #0b2a1f80,6px 5px 8px -2px #0b2a1f55 !important}
+/* Jade experiment C: the board's front sidewall hangs below the playing surface in an orthographic oblique view, so the 15x15 grid
+   and every hit area stay exactly where they were; the shadow moves down to the foot of the sidewall. */
+:root[data-jade-c][data-material-v2][data-materials] #board{overflow:visible !important;margin-bottom:var(--apron-h,0px);box-shadow:none !important}
+:root[data-jade-c][data-material-v2][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;top:100%;height:var(--apron-h,0px);background:var(--apron) 0 0/100% 100% no-repeat;border:0;border-radius:0 0 clamp(4px,1.2%,12px) clamp(4px,1.2%,12px);pointer-events:none;z-index:-1;box-shadow:0 2px 2px #0006,0 18px 30px -12px #000c}
+/* Experiment C: the carved backrest rises above the tiles; the rack keeps its own box, and the stage makes room above it. */
+:root[data-jade-c][data-material-v2] #rack::before{top:calc(3% - var(--rack-rise,0px))}
+:root[data-jade-c][data-material-v2] #rack{margin-top:var(--rack-rise,0px) !important}
+/* Experiment C: a frame wide enough for the carved key to read at the scale of the references (about 8% of the board on a tablet). */
+/* C keeps the squares within 5% of the standard layout: its frame is only slightly wider than A's, and reads bolder by carving, not by width. */
+:root[data-board=ocean][data-jade-c] .frame{--pad:clamp(10px,3.1vmin,30px)}
+:root[data-board=ocean][data-jade-c][data-focus-play=true] #game[data-focus-eligible=true] .frame{--pad:clamp(8px,2.5vmin,24px)}
+/* Jade C with rendered layers (see paint2): the frame image sits behind (::after, z -2) and overhangs the board box; the baked
+   field sits on top of it (::before, z -1), clipped to the playing field, so squares, inlays and labels stay live. The board box,
+   the grid and every hit area are unchanged. Coordinates hide because the rendered frame covers their gutter. */
+:root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board{background:none !important;box-shadow:none !important;overflow:visible !important;margin-bottom:var(--layer-below,0px)}
+:root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board::before{content:"" !important;display:block !important;position:absolute;inset:0;border:0;border-radius:0;opacity:1;box-shadow:none;background:var(--plate) 0 0/100% 100% no-repeat;clip-path:inset(var(--pad));z-index:-1;pointer-events:none}
+:root[data-jade-c][data-jade-board-layer][data-material-v2][data-materials] #board::after{content:"" !important;display:block !important;position:absolute;inset:auto;left:var(--layer-x);top:var(--layer-y);width:var(--layer-w);height:var(--layer-h);background:var(--layer) 0 0/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none;z-index:-2;pointer-events:none}
+:root[data-jade-board-layer] .frame :is(.cols,.rows){visibility:hidden}
+/* Rendered rack: ::before is the whole rack image, ::after the same image cut off above the ledge, drawn over the tiles. */
+:root[data-jade-rack-layer][data-material-v2] #rack::before{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-layer) 0 0/100% 100% no-repeat;clip-path:none}
+:root[data-jade-rack-layer][data-material-v2] #rack::after{inset:auto;left:var(--rack-layer-x);top:var(--rack-layer-y);bottom:auto;width:var(--rack-layer-w);height:var(--rack-layer-h);background:var(--rack-front,var(--rack-layer)) 0 0/100% 100% no-repeat;clip-path:inset(var(--rack-layer-ledge) 0 0 0)}
+/* Bonus label switch (added by the material engine): shown only while Jade C is on the board. */
+#bonusLabelsRow{display:none;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+:root[data-jade-c] #bonusLabelsRow{display:flex}
+/* C: the rack sits against the board's front edge. The move preview goes under the rack, and --dock (measured by the
+   engine) takes up what gap is left, so board and rack read as one object seen by one camera. */
+:root[data-jade-c][data-material-v2] #rackStage #rack{order:1}
+:root[data-jade-c][data-material-v2] #rackStage #preview{order:2}
+:root[data-jade-c][data-material-v2] #rackStage #actions{order:3}
+:root[data-jade-c][data-material-v2] #rack{margin-top:calc(var(--rack-rise,0px) + var(--dock,0px)) !important}
+/* C: the ledge in front of the rack tiles is kept low, so each tile's value in its lower-left corner stays in view. */
+:root[data-jade-c][data-material-v2]:not([data-jade-rack-layer]) #rack::after{height:calc(var(--ledge,20%)*.5)}
+/* Drop-in skin (?skin=<folder>, see paintSkin): finished renders are the whole look. The board and rack keep their boxes, grid,
+   squares and hit areas; the images are placed by their registration and every pseudo-element ignores the pointer. */
+:root[data-skin] #board{background:none !important;box-shadow:none !important;border-color:transparent !important;overflow:visible !important;margin-bottom:var(--skin-below,0px) !important;isolation:isolate}
+:root[data-skin] #board::before{content:none !important}
+:root[data-skin] #board::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--skin-board-x) !important;top:var(--skin-board-y) !important;width:var(--skin-board-w) !important;height:var(--skin-board-h) !important;background:var(--skin-board) 0 0/100% 100% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;opacity:1 !important;z-index:-1 !important;pointer-events:none !important}
+:root[data-skin-wide] .frame :is(.cols,.rows){visibility:hidden}
+/* Empty squares show the render through them; the play hints (target, draft option, focus) keep their rings. */
+:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile){background:transparent !important;border-color:transparent !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile):not(.target):not(.draftOption){box-shadow:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile)::before,:root[data-skin]:not([data-skin-frame]) #board>button:not(.tile)::after{content:none !important}
+/* Tiles: the sprite (letter and value included) is ::after; the button's own text stays for assistive technology. */
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button){background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;position:relative;z-index:0;overflow:visible !important}
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button) sub{color:transparent !important;-webkit-text-fill-color:transparent !important}
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button)::before{content:none !important}
+:root[data-skin]:not([data-skin-frame]) #board>.tile::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--st-x) !important;top:var(--st-y) !important;width:var(--st-w) !important;height:var(--st-h) !important;background:var(--skin-board-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
+:root[data-skin]:not([data-skin-frame]) #rack>button::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--rt-x) !important;top:var(--rt-y) !important;width:var(--rt-w) !important;height:var(--rt-h) !important;background:var(--skin-rack-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
+/* An assigned blank shows its letter over the blank sprite, in italics. */
+:root[data-skin]:not([data-skin-frame]) :is(#board>.tile,#rack>button).assignedBlank{color:#1f2a26 !important;-webkit-text-fill-color:#1f2a26 !important;font-style:italic}
+:root[data-skin]:not([data-skin-frame]) #board>.tile.draft,:root[data-skin]:not([data-skin-frame]) #rack>button.selected{outline:2px solid #fff6d8 !important;outline-offset:1px}
+:root[data-skin]:not([data-skin-frame]) #board>.tile.recent{outline:2px solid #d08a2c99 !important;outline-offset:-1px}
+:root[data-skin]:not([data-skin-frame]) #rack>button.used{opacity:.35}
+:root[data-skin] #rack{background:none !important;box-shadow:none !important;border-color:transparent !important;position:relative;isolation:isolate}
+:root[data-skin] #rack::before,:root[data-skin] #rack::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--skin-rack-x) !important;top:var(--skin-rack-y) !important;width:var(--skin-rack-w) !important;height:var(--skin-rack-h) !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;filter:none !important;clip-path:none !important;opacity:1 !important;pointer-events:none !important}
+:root[data-skin] #rack::before{background:var(--skin-rack-back) 0 0/100% 100% no-repeat !important;z-index:-1 !important}
+:root[data-skin] #rack::after{background:var(--skin-rack-front) 0 0/100% 100% no-repeat !important;z-index:3 !important}
+/* Frame export (the Lab's board_frame format): the render is the frame and the bare playing surface, and the rack in two layers.
+   The theme still draws its own squares and tiles: plain squares are open to the render with a fine joint, bonus squares keep
+   the theme's colours, a little translucent, with their labels, and the tiles are the theme's own, between the rack's layers. */
+:root[data-skin-frame][data-skin] #board>button:not(.tile):nth-child(n){background:transparent !important;border-color:transparent !important;box-shadow:inset 0 0 0 max(.5px,calc(var(--cell,30px)*.025)) #0000002e !important;border-radius:6% !important;-webkit-text-fill-color:currentColor !important;text-shadow:none !important}
+:root[data-skin-frame][data-skin] #board>button:not(.tile)::before,:root[data-skin-frame][data-skin] #board>button:not(.tile)::after{content:none !important}
+:root[data-skin-frame][data-skin] #board>.bDL:not(.tile):nth-child(n){background:color-mix(in srgb,var(--dl) 82%,transparent) !important;color:var(--dl-ink) !important}
+:root[data-skin-frame][data-skin] #board>.bTL:not(.tile):nth-child(n){background:color-mix(in srgb,var(--tl) 82%,transparent) !important;color:var(--tl-ink) !important}
+:root[data-skin-frame][data-skin] #board>.bDW:not(.tile):nth-child(n){background:color-mix(in srgb,var(--dw) 82%,transparent) !important;color:var(--dw-ink) !important}
+:root[data-skin-frame][data-skin] #board>.bTW:not(.tile):nth-child(n){background:color-mix(in srgb,var(--tw) 82%,transparent) !important;color:var(--tw-ink) !important}
+:root[data-skin-frame][data-skin] #board>button.target:not(.tile):nth-child(n){box-shadow:inset 0 0 0 2px var(--target-edge,#e2c896) !important}
+:root[data-skin-frame][data-skin] #board>button.draftOption:not(.tile):nth-child(n){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--target-edge,#e2c896) 55%,transparent) !important}
+:root[data-skin-frame][data-skin] #board>.tile{position:relative;z-index:0}
+:root[data-skin-frame][data-skin] #rack>button{position:relative;z-index:1}
