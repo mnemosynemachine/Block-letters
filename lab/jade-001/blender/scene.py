@@ -394,7 +394,7 @@ if THEME == 'murano':
     MAT['lattice'] = MAT['gold']
     MAT['relief'] = glass_material('lattimo', 'milk.jpg', 1.0, 'Generated', 0.12, 1.0, 0.25)
     MAT['spondylus'] = glass_material('ruby_glass', 'ruby.jpg', 0.55)
-    MAT['abalone'] = glass_material('millefiori', 'millefiori.jpg', 0.45)
+    MAT['abalone'] = glass_material('millefiori', 'millefiori.jpg', 0.16, 'Generated', 0.06, 1.0, 0.0, 0.3)
     MAT['obsidian'] = glass_material('dichroic', 'dichroic.jpg', 0.5)
     MAT['turquoise'] = glass_material('amber_glass', 'amber.jpg', 0.6)
     MAT['shell'] = MAT['relief']
@@ -1172,8 +1172,9 @@ _font = None
 _enamel = None
 
 def enamel_material():
-    if 'gold' in MAT:   # glass/metal themes: gilded letters
-        return MAT['gold']
+    if 'gold' in MAT:   # glass/metal themes: gilded letters, a deeper antique gold so they read on pale faces
+        MAT.setdefault('letter_gold', gold_material('letter_gold', (0.62, 0.38, 0.09), 0.30))
+        return MAT['letter_gold']
     m, nt, p = node_mat('enamel')
     p.inputs['Base Color'].default_value = (0.012, 0.022, 0.018, 1)
     p.inputs['Roughness'].default_value = 0.38
