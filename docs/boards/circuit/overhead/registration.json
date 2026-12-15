@@ -1,0 +1,160 @@
+{
+ "theme": "circuit",
+ "view": "overhead",
+ "camera": {
+  "board": "orthographic, 20 deg from straight down (every square the same size)",
+  "rack": "orthographic, separate camera 40 deg above the table"
+ },
+ "px_per_square": 128.0,
+ "grid_intrusions": [],
+ "hit_test": "H = homography mapping unit square (0,0),(1,0),(1,1),(0,1) to board.grid tl,tr,br,bl; cell of a pointer = floor(15*u), floor(15*v) of H^-1(pointer in board.png pixels)",
+ "layout": {
+  "attached": false,
+  "note": "two separate pieces: draw the rack centred below the board with a gap, at any scale"
+ },
+ "board": {
+  "image": "board.png",
+  "size": [
+   2408,
+   2342
+  ],
+  "grid": {
+   "tl": [
+    223.65,
+    231.42
+   ],
+   "tr": [
+    2143.65,
+    231.42
+   ],
+   "br": [
+    2143.65,
+    2035.64
+   ],
+   "bl": [
+    223.65,
+    2035.64
+   ]
+  },
+  "tile": {
+   "size": [
+    144.01,
+    145.98
+   ],
+   "offset_from_cell_tl": [
+    -5.05,
+    -14.02
+   ],
+   "face": [
+    [
+     11.52,
+     4.7
+    ],
+    [
+     116.48,
+     4.7
+    ],
+    [
+     116.48,
+     103.33
+    ],
+    [
+     11.52,
+     103.33
+    ]
+   ],
+   "ref_cell": [
+    128.0,
+    120.28
+   ]
+  },
+  "tile_scaling": "none: every square is the same size"
+ },
+ "rack": {
+  "image": "rack.png",
+  "front_image": "rack-front.png",
+  "size": [
+   2438,
+   815
+  ],
+  "slots": [
+   [
+    411.27,
+    607.17
+   ],
+   [
+    682.21,
+    607.17
+   ],
+   [
+    953.15,
+    607.17
+   ],
+   [
+    1224.09,
+    607.17
+   ],
+   [
+    1495.03,
+    607.17
+   ],
+   [
+    1765.97,
+    607.17
+   ],
+   [
+    2036.91,
+    607.17
+   ]
+  ],
+  "ledge_top": 595.77,
+  "tile": {
+   "size": [
+    264.35,
+    260.4
+   ],
+   "offset_from_slot": [
+    -129.22,
+    -227.41
+   ],
+   "face": [
+    [
+     -102.86,
+     -205.09
+    ],
+    [
+     102.86,
+     -205.09
+    ],
+    [
+     102.86,
+     -11.79
+    ],
+    [
+     -102.86,
+     -11.79
+    ]
+   ]
+  }
+ },
+ "source": {
+  "branch": "claude/rendering-lab",
+  "commit": "97be13c",
+  "folder": "lab/game-export/circuit/overhead"
+ },
+ "web": {
+  "board": "board.webp",
+  "board_half": "board-half.webp",
+  "rack": "rack.webp",
+  "rack_half": "rack-half.webp",
+  "rack_front": "rack-front.webp",
+  "rack_front_half": "rack-front-half.webp",
+  "tiles": "tiles.webp",
+  "rack_tiles": "rack-tiles.webp",
+  "atlas": [
+   9,
+   6
+  ],
+  "note": "atlas order: A-Z, 26 assigned blanks, unassigned blank; every cell is the Lab's sprite size"
+ }
+}

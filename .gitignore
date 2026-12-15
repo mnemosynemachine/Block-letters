@@ -15,3 +15,5 @@ __pycache__/
 node_modules/
 .wrangler/
 .worker-test-data/
+!docs/boards/SOURCE.txt
+!docs/boards/**/registration.json
