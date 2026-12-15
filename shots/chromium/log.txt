@@ -14,6 +14,7 @@ chromium phone metropolis overhead {"squares": 225, "rack": 7, "drops": 5, "tap"
 chromium phone metropolis seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium phone cabinetmaker overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium phone cabinetmaker seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
+NOTE chromium phone circuit overhead: drag to 119 did not start (pointer over BUTTON.); trying again
 chromium phone circuit overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium phone circuit seated {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
 chromium ipad alhambra overhead {"squares": 225, "rack": 7, "drops": 5, "tap": true, "tiles": 225}
