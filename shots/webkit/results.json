@@ -253,5 +253,26 @@
    "tiles": 225
   }
  },
- "failures": []
+ "failures": [
+  "webkit ipad alhambra overhead: tap with a tile selected placed []",
+  "webkit ipad alhambra overhead: hover tag 'Double wordWord score \u00d72'",
+  "webkit ipad alhambra overhead: tag/legend TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#labKey\")\n  -     - locator resolved to <button id=\"labKey\" type=\"button\" aria-expanded=\"false\" title=\"Bonus squares\" aria-controls=\"labLegend\" aria-label=\"Bonus squares key\">\u2026</button>\n  -   - attempting click action\n  -   ",
+  "webkit ipad alhambra seated: tag on B2 showed ''",
+  "webkit ipad alhambra seated: tag covers the rack None {'x': 22, 'y': 483.71875, 'width': 585.953125, 'height': 125.921875}",
+  "webkit ipad alhambra seated: tap with a tile selected placed []",
+  "webkit ipad alhambra seated: hover tag 'Double wordWord score \u00d72'",
+  "webkit ipad alhambra seated: tag/legend TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#labKey\")\n  -     - locator resolved to <button id=\"labKey\" type=\"button\" aria-expanded=\"false\" title=\"Bonus squares\" aria-controls=\"labLegend\" aria-label=\"Bonus squares key\">\u2026</button>\n  -   - attempting click action\n  -   ",
+  "webkit ipad jade overhead: tag on B2 showed ''",
+  "webkit ipad jade overhead: tag covers the rack None {'x': 51.28125, 'y': 689.90625, 'width': 527.390625, 'height': 155.75}",
+  "webkit ipad jade overhead: tag/legend TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#rack>button\").first\n  -     - locator resolved to <button aria-pressed=\"true\" aria-label=\"Blank tile\" class=\"selected blank unassignedBlank\"></button>\n  -   - attempting click action\n  -     2 \u00d7 waiting for element to be vi",
+  "webkit ipad jade seated: tag on B2 showed ''",
+  "webkit ipad jade seated: tag covers the rack None {'x': 22, 'y': 491.375, 'width': 585.953125, 'height': 114.328125}",
+  "webkit ipad jade seated: tag/legend TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#rack>button\").first\n  -     - locator resolved to <button aria-pressed=\"true\" aria-label=\"Blank tile\" class=\"selected blank unassignedBlank\"></button>\n  -   - attempting click action\n  -     2 \u00d7 waiting for element to be vi",
+  "webkit ipad murano overhead: tag on B2 showed ''",
+  "webkit ipad murano overhead: tag covers the rack None {'x': 51.28125, 'y': 690.140625, 'width': 527.390625, 'height': 155.859375}",
+  "webkit ipad murano overhead: tag/legend TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#rack>button\").first\n  -     - locator resolved to <button aria-pressed=\"true\" aria-label=\"Blank tile\" class=\"selected blank unassignedBlank\"></button>\n  -   - attempting click action\n  -     2 \u00d7 waiting for element to be vi",
+  "webkit ipad murano seated: tag on B2 showed ''",
+  "webkit ipad murano seated: tag covers the rack None {'x': 22, 'y': 488.59375, 'width': 585.953125, 'height': 113.984375}",
+  "webkit ipad murano seated: tag/legend TimeoutError: Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#rack>button\").first\n  -     - locator resolved to <button aria-pressed=\"true\" aria-label=\"Blank tile\" class=\"selected blank unassignedBlank\"></button>\n  -   - attempting click action\n  -     2 \u00d7 waiting for element to be vi"
+ ]
 }
