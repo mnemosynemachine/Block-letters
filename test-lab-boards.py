@@ -246,17 +246,18 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
                     letter = "Z" if view == "seated" else "A"
                     page.locator("#letters button").filter(has_text=letter).click()
                     check(page.evaluate("l=>draft().some(([i,c])=>i===112&&c===l.toLowerCase())",letter), f"{tag}: blank assignment not preserved")
-                    check(page.evaluate("l=>__lab.blankLetter(document.querySelector('#board>.tile.draft'),l)",letter), f"{tag}: assigned blank letter invisible")
+                    check(wait_true(page, f"()=>__lab.blankLetter(document.querySelector('#board>.tile.draft'),'{letter}')"), f"{tag}: assigned blank letter invisible")
                     tile = page.locator("#board>.tile.draft")
                     if tile.count():
                         bb = tile.bounding_box()
                         nx,ny = page.evaluate("i=>__lab.cellCenter(i)",113)
                         page.mouse.move(bb["x"]+bb["width"]/2,bb["y"]+bb["height"]/2)
                         page.mouse.down()
+                        page.wait_for_timeout(40)
                         page.mouse.move(nx,ny,steps=8)
-                        check(page.evaluate("l=>__lab.blankLetter(document.getElementById('dragGhost'),l)",letter), f"{tag}: assigned blank drag letter invisible")
+                        check(wait_true(page, f"()=>__lab.blankLetter(document.getElementById('dragGhost'),'{letter}')"), f"{tag}: assigned blank drag letter invisible")
                         page.mouse.up()
-                        check(page.evaluate("l=>draft().some(([i,c])=>i===113&&c===l.toLowerCase())&&__lab.blankLetter(document.querySelector('#board>.tile.draft'),l)",letter), f"{tag}: moved blank lost its letter")
+                        check(wait_true(page, f"()=>draft().some(([i,c])=>i===113&&c==='{letter.lower()}')&&__lab.blankLetter(document.querySelector('#board>.tile.draft'),'{letter}')"), f"{tag}: moved blank lost its letter")
                 if page.locator("#wild").is_visible():
                     page.locator("#wildCancel").click()
                 if not page.locator("#undo").is_disabled():
