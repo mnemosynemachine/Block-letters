@@ -1284,6 +1284,31 @@ main:has(#game:not([hidden]))>footer{flex:none;margin:10px auto 0;padding:5px 0}
 :root[data-jade-c][data-material-v2] #rack{margin-top:calc(var(--rack-rise,0px) + var(--dock,0px)) !important}
 /* C: the ledge in front of the rack tiles is kept low, so each tile's value in its lower-left corner stays in view. */
 :root[data-jade-c][data-material-v2]:not([data-jade-rack-layer]) #rack::after{height:calc(var(--ledge,20%)*.5)}
+/* Drop-in skin (?skin=<folder>, see paintSkin): finished renders are the whole look. The board and rack keep their boxes, grid,
+   squares and hit areas; the images are placed by their registration and every pseudo-element ignores the pointer. */
+:root[data-skin] #board{background:none !important;box-shadow:none !important;border-color:transparent !important;overflow:visible !important;margin-bottom:var(--skin-below,0px) !important;isolation:isolate}
+:root[data-skin] #board::before{content:none !important}
+:root[data-skin] #board::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--skin-board-x) !important;top:var(--skin-board-y) !important;width:var(--skin-board-w) !important;height:var(--skin-board-h) !important;background:var(--skin-board) 0 0/100% 100% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;opacity:1 !important;z-index:-1 !important;pointer-events:none !important}
+:root[data-skin-wide] .frame :is(.cols,.rows){visibility:hidden}
+/* Empty squares show the render through them; the play hints (target, draft option, focus) keep their rings. */
+:root[data-skin] #board>button:not(.tile){background:transparent !important;border-color:transparent !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important}
+:root[data-skin] #board>button:not(.tile):not(.target):not(.draftOption){box-shadow:none !important}
+:root[data-skin] #board>button:not(.tile)::before,:root[data-skin] #board>button:not(.tile)::after{content:none !important}
+/* Tiles: the sprite (letter and value included) is ::after; the button's own text stays for assistive technology. */
+:root[data-skin] :is(#board>.tile,#rack>button){background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:transparent !important;-webkit-text-fill-color:transparent !important;text-shadow:none !important;position:relative;z-index:0;overflow:visible !important}
+:root[data-skin] :is(#board>.tile,#rack>button) sub{color:transparent !important;-webkit-text-fill-color:transparent !important}
+:root[data-skin] :is(#board>.tile,#rack>button)::before{content:none !important}
+:root[data-skin] #board>.tile::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--st-x) !important;top:var(--st-y) !important;width:var(--st-w) !important;height:var(--st-h) !important;background:var(--skin-board-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
+:root[data-skin] #rack>button::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--rt-x) !important;top:var(--rt-y) !important;width:var(--rt-w) !important;height:var(--rt-h) !important;background:var(--skin-rack-atlas) calc(var(--fx,8)*12.5%) calc(var(--fy,5)*20%)/900% 600% no-repeat !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;z-index:-1 !important;pointer-events:none !important}
+/* An assigned blank shows its letter over the blank sprite, in italics. */
+:root[data-skin] :is(#board>.tile,#rack>button).assignedBlank{color:#1f2a26 !important;-webkit-text-fill-color:#1f2a26 !important;font-style:italic}
+:root[data-skin] #board>.tile.draft,:root[data-skin] #rack>button.selected{outline:2px solid #fff6d8 !important;outline-offset:1px}
+:root[data-skin] #board>.tile.recent{outline:2px solid #d08a2c99 !important;outline-offset:-1px}
+:root[data-skin] #rack>button.used{opacity:.35}
+:root[data-skin] #rack{background:none !important;box-shadow:none !important;border-color:transparent !important;position:relative;isolation:isolate}
+:root[data-skin] #rack::before,:root[data-skin] #rack::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:var(--skin-rack-x) !important;top:var(--skin-rack-y) !important;width:var(--skin-rack-w) !important;height:var(--skin-rack-h) !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;filter:none !important;clip-path:none !important;opacity:1 !important;pointer-events:none !important}
+:root[data-skin] #rack::before{background:var(--skin-rack-back) 0 0/100% 100% no-repeat !important;z-index:-1 !important}
+:root[data-skin] #rack::after{background:var(--skin-rack-front) 0 0/100% 100% no-repeat !important;z-index:3 !important}
 /*</materials-css>*/
 </style>
 <main>
@@ -4142,7 +4167,44 @@ function layersFor(){
  if(!layerBase)return Promise.resolve(null)
  if(!layerJob)layerJob=fetch(layerBase+'registration.json').then(r=>r.ok?r.json():null).then(j=>j&&fromRegistration(j,layerBase)).catch(()=>null)
  return layerJob}
-return {photo,usePhoto:true,variant,bonusLabels,layersFor,fromRegistration,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
+// Drop-in skins: a folder of finished renders (the Rendering Lab's registration.json, frame, rack and tile sprites) shown as the
+// whole look of a theme, with no art of ours. ?skin=<folder> turns one on (kept on this device), ?skin= turns it off.
+// The game's own grid, squares and hit areas never move: each image is placed so its registered playing surface lands on them.
+const skinBase=(()=>{try{const q=new URLSearchParams(location.search).get('skin');if(q!=null)localStorage.setItem('te-skin',q&&/^[\w./-]+$/.test(q)&&!q.includes('..')?q.replace(/\/?$/,'/'):'');return localStorage.getItem('te-skin')||''}catch{return ''}})()
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+// Reads a skin and checks it against what the game needs. Problems that would move or shrink a square are errors (the skin is
+// not used); the rest are numbers in the report, so a render can be judged against the size note before anyone looks at it.
+function readSkin(reg,base){
+ const err=[],rep={},n=v=>Math.round(v*1000)/1000,b=reg.board||{},r=reg.rack||{},g=b.grid||{}
+ const pts=['tl','tr','br','bl'].map(k=>g[k]);if(pts.some(p=>!Array.isArray(p)))err.push('board.grid needs tl, tr, br and bl')
+ let field=null
+ if(!err.length){
+  const [tl,tr,br,bl]=pts,top=tr[0]-tl[0],bottom=br[0]-bl[0],left=bl[1]-tl[1],right=br[1]-tr[1]
+  rep.gridTop=n(top);rep.gridBottom=n(bottom)
+  if(Math.abs(top-bottom)>1||Math.abs(left-right)>1||Math.abs(tl[1]-tr[1])>1||Math.abs(tl[0]-bl[0])>1)
+   err.push('the playing surface is not a rectangle (a perspective view): top '+n(top)+' px wide, bottom '+n(bottom)+' px; squares would shrink toward the back')
+  const gw=(top+bottom)/2,gh=(left+right)/2,[bw,bh]=b.size||[0,0]
+  rep.pitch=[n(gw/15),n(gh/15)];rep.stretch=n(gw/gh)
+  // The game's squares are square: a surface that is not would be stretched to fit, which bends the art.
+  if(Math.abs(gw/gh-1)>.05)err.push('the playing surface is '+n(gw)+' by '+n(gh)+' px; squares need it within 5% of square')
+  rep.frame={left:n(tl[0]/gw),right:n((bw-tr[0])/gw),top:n(tl[1]/gh),bottom:n((bh-bl[1])/gh)}
+  field=[tl[0]/bw,tl[1]/bh,tr[0]/bw,bl[1]/bh]}
+ const sl=r.slots||[],f=r.tile&&r.tile.face
+ if(sl.length!==7||!f)err.push('rack needs 7 slots and the tile face')
+ let row=null
+ if(!err.length){const pitch=(sl[6][0]-sl[0][0])/6,[rw,rh]=r.size,fw=f[1][0]-f[0][0],fh=f[2][1]-f[0][1]
+  row=[(sl[0][0]-pitch/2)/rw,(sl[0][1]+f[0][1])/rh,(sl[6][0]+pitch/2)/rw,(sl[0][1]+f[2][1])/rh]
+  rep.rack={width:n(rw/(pitch*7)),face:[n(fw),n(fh)],faceRatio:n(fw/fh)}}
+ const tile=(kind,c)=>base+(kind==='rack'?'rack-tile-':'tile-')+c+'.webp'
+ return {base,errors:err,report:rep,theme:reg.theme||'ocean',board:field&&{src:base+'board.webp',size:b.size,field,tile:b.tile,pitch:rep.pitch},
+  rack:row&&{back:base+'rack-back.webp',front:base+'rack-front.webp',size:r.size,row,tile:r.tile,slots:sl},tile}}
+let skinJob=null
+function skin(){
+ if(!skinBase)return Promise.resolve(null)
+ if(!skinJob)skinJob=fetch(skinBase+'registration.json').then(r=>r.ok?r.json():Promise.reject(new Error('no registration.json in '+skinBase)))
+  .then(j=>readSkin(j,skinBase)).catch(e=>({base:skinBase,errors:[String(e&&e.message||e)],report:{}}))
+ return skinJob}
+return {photo,usePhoto:true,variant,bonusLabels,layersFor,fromRegistration,skinBase,skin,readSkin,LETTERS,bake,setBonus:m=>{if(init())setBonus(m)},init,stats:[],slow:false,get ok(){return init()}}
 })()
 
 const MaterialThemes={
@@ -4226,6 +4288,57 @@ const MaterialPaint=(()=>{
  const decoded=u=>{if(!u)return Promise.resolve(u);const i=new Image();i.src=u;return (i.decode?i.decode():Promise.resolve()).then(()=>u,()=>u)}
  // Device resolution, capped at 2048 px. Slow GPUs (one board bake over 0.7 s) drop to 1x.
  const kfor=w=>Math.max(.75,Math.min(Materials.slow?1:Math.max(1,devicePixelRatio||1)*1.25,2048/w,3))
+ // Drop-in skin (see Materials.skin): the renders are the whole look; nothing of ours is drawn under or over them.
+ const skinAtlas=new Map()
+ function skinAtlasFor(sk,kind){
+  const key=sk.base+kind
+  if(!skinAtlas.has(key))skinAtlas.set(key,(async()=>{
+   const chars=[...Materials.LETTERS,'_'],imgs=await Promise.all(chars.map(c=>Materials.photo(sk.tile(kind,c))))
+   const missing=chars.filter((c,i)=>!imgs[i]).map(c=>(kind==='rack'?'rack-tile-':'tile-')+c+'.webp')
+   if(missing.length)return {missing}
+   // One atlas in the layout tileFace() expects: A to Z, then the assigned blanks (a to z), then the unassigned blank.
+   const w=Math.max(...imgs.map(i=>i.naturalWidth)),h=Math.max(...imgs.map(i=>i.naturalHeight)),cv=document.createElement('canvas')
+   cv.width=w*9;cv.height=h*6;const cx=cv.getContext('2d')
+   for(let i=0;i<53;i++)cx.drawImage(imgs[i<26?i:26],(i%9)*w,Math.floor(i/9)*h)
+   const url=await new Promise(r=>cv.toBlob(b=>r(b?URL.createObjectURL(b):''),'image/png'))
+   return {url,w,h}})())
+  return skinAtlas.get(key)}
+ const SKIN_VARS=['--skin-board','--skin-board-x','--skin-board-y','--skin-board-w','--skin-board-h','--skin-below','--skin-rack-back','--skin-rack-front','--skin-rack-x','--skin-rack-y','--skin-rack-w','--skin-rack-h','--skin-board-atlas','--skin-rack-atlas','--st-x','--st-y','--st-w','--st-h','--rt-x','--rt-y','--rt-w','--rt-h']
+ function clearSkin(){const root=document.documentElement;if(!root.hasAttribute('data-skin'))return
+  root.removeAttribute('data-skin');root.removeAttribute('data-skin-wide');SKIN_VARS.forEach(v=>root.style.removeProperty(v))}
+ async function paintSkin(name,B,R,pad,gap,cell,wanted){
+  const root=document.documentElement,sk=await Materials.skin()
+  if(!wanted())return true
+  const fail=msg=>{Materials.skinState={base:Materials.skinBase,applied:false,errors:[].concat(msg),report:sk&&sk.report||{}};root.dataset.skinError=Materials.skinState.errors.join('; ');clearSkin();return false}
+  if(!sk||sk.errors.length)return fail(sk?sk.errors:'no skin')
+  if(sk.theme!==name){clearSkin();return false}
+  const [board,back,front,ba,ra]=await Promise.all([Materials.photo(sk.board.src),Materials.photo(sk.rack.back),Materials.photo(sk.rack.front),skinAtlasFor(sk,'board'),skinAtlasFor(sk,'rack')])
+  if(!wanted())return true
+  const missing=[!board&&'board.webp',!back&&'rack-back.webp',!front&&'rack-front.webp',...(ba.missing||[]),...(ra.missing||[])].filter(Boolean)
+  if(missing.length)return fail('missing '+missing.join(', '))
+  const px=v=>(Math.round(v*100)/100)+'px',set=(k2,v)=>root.style.setProperty(k2,v)
+  // Board: the registered playing surface lands exactly on the 15 by 15 grid; the frame overhangs the board's box.
+  const bw=B.clientWidth,bh=B.clientHeight,fw=bw-2*pad,fh=bh-2*pad,f=sk.board.field
+  const iw=fw/(f[2]-f[0]),ih=fh/(f[3]-f[1]),bx=pad-f[0]*iw,by=pad-f[1]*ih
+  set('--skin-board','url("'+sk.board.src+'")');set('--skin-board-x',px(bx));set('--skin-board-y',px(by));set('--skin-board-w',px(iw));set('--skin-board-h',px(ih))
+  set('--skin-below',px(Math.max(0,by+ih-bh)))
+  root.toggleAttribute('data-skin-wide',bx<-.5||by<-.5||bx+iw>bw+.5)
+  // Board tiles: one sprite per letter, placed against its square as the render placed it against the cell.
+  const sx=(cell+gap)/sk.board.pitch[0],sy=(cell+gap)/sk.board.pitch[1],to=sk.board.tile&&sk.board.tile.offset||[0,0]
+  set('--skin-board-atlas','url("'+ba.url+'")');set('--st-x',px(to[0]*sx));set('--st-y',px(to[1]*sy));set('--st-w',px(ba.w*sx));set('--st-h',px(ba.h*sy))
+  // Rack: the row of tile faces lands on the rack's row of tiles; the image keeps its proportions.
+  const cs=getComputedStyle(R),pl=parseFloat(cs.paddingLeft)||0,pt=parseFloat(cs.paddingTop)||0
+  const cw=R.clientWidth-pl-(parseFloat(cs.paddingRight)||0),ch=R.clientHeight-pt-(parseFloat(cs.paddingBottom)||0),r=sk.rack.row
+  const rw=cw/(r[2]-r[0]),rh=rw*back.naturalHeight/back.naturalWidth
+  set('--skin-rack-back','url("'+sk.rack.back+'")');set('--skin-rack-front','url("'+sk.rack.front+'")')
+  set('--skin-rack-x',px(pl-r[0]*rw));set('--skin-rack-y',px(pt+ch/2-(r[1]+r[3])/2*rh));set('--skin-rack-w',px(rw));set('--skin-rack-h',px(rh))
+  // Rack tiles: the sprite's face fills the tile button; in percent, so it follows the button at any size.
+  const rf=sk.rack.tile.face,ro=sk.rack.tile.offset,fW=rf[1][0]-rf[0][0],fH=rf[2][1]-rf[0][1],pc=v=>(Math.round(v*1e4)/100)+'%'
+  set('--skin-rack-atlas','url("'+ra.url+'")');set('--rt-x',pc((ro[0]-rf[0][0])/fW));set('--rt-y',pc((ro[1]-rf[0][1])/fH));set('--rt-w',pc(ra.w/fW));set('--rt-h',pc(ra.h/fH))
+  ;['data-materials','data-material-v2','data-material-stone','data-jade-c','data-jade-board-layer','data-jade-rack-layer'].forEach(a=>root.removeAttribute(a))
+  root.removeAttribute('data-skin-error');root.setAttribute('data-skin',sk.base)
+  Materials.skinState={base:sk.base,applied:true,errors:[],report:sk.report}
+  return true}
  async function paint(){
   queued=0
   const gen=++generation,root=document.documentElement,name=root.dataset.board;let t=MaterialThemes[name]
@@ -4234,6 +4347,7 @@ const MaterialPaint=(()=>{
   if(!t||!B.clientWidth){if(!t)root.removeAttribute('data-materials');return}
   const wanted=()=>gen===generation,cs=getComputedStyle(B),W=B.clientWidth,Hh=B.clientHeight
   const pad=parseFloat(cs.paddingLeft)||0,gap=parseFloat(cs.columnGap)||0,cell=(W-2*pad-14*gap)/15,k=kfor(W)
+  if(Materials.skinBase){const done=await paintSkin(name,B,R,pad,gap,cell,wanted);if(done||!wanted())return}else clearSkin()
   Materials.setBonus(bonusMap())
   const geoB={grid:[pad,pad,cell+gap,cell],frame:[Math.max(4,W*.012),Math.max(3,pad*.62),Math.max(1.2,cell*.05),t.drop*Math.max(.6,cell*.025)],pocket:[t.depth*Math.max(.6,cell*.035),Math.max(.7,cell*t.chamfer),cell*.08,t.style||0]}
   const bonusKey=Array.from(bonusMap()).join('')

@@ -32,7 +32,11 @@ jobs:
           pid=$!
           trap 'kill "$pid"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/ > /dev/null && break; sleep 1; done
-          python test-appearance.py
+          # Both suites run even if the first fails, so one flaky step does not hide the other's result.
+          status=0
+          python test-appearance.py || status=1
+          python test-skin.py || status=1
+          exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
