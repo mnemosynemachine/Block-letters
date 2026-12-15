@@ -97,12 +97,14 @@ function paintTiles(){
  const g=$('dragGhost');if(g&&!g.hidden)set(g)
 }
 
+// Share the same resolution policy between preloading and visible layout.
+const boardResolution=(reg,width)=>width*(devicePixelRatio||1)<=reg.board.size[0]*.55?'half':'full'
 function measure(){
  const b=$('board'),r=$('rack');if(!b||!current)return
  const bw=b.offsetWidth;if(bw)root.style.setProperty('--lab-k',String(bw/current.reg.board.size[0]))
  if(bw)root.style.setProperty('--lab-bw',bw+'px')
  const rw=r?.offsetWidth;if(rw)root.style.setProperty('--lab-rk',String(rw/current.reg.rack.size[0]))
- const want=bw*(devicePixelRatio||1)<=current.reg.board.size[0]*.55?'half':'full'
+ const want=boardResolution(current.reg,bw)
  if(bw&&want!==res){res=want;styleEl.textContent=BASE+css(current.reg,current.board,current.view,res==='half')}
  attach()
 }
@@ -126,12 +128,13 @@ async function load(requestedBoard=board){
   $('boardRetry').hidden=true
  }
  const requestedView=view
- let reg;try{
+ let reg,preloadedRes;try{
   reg=await fetchReg(requestedBoard,requestedView)
   if(g!==generation)return
   const resources=['tiles','rack_tiles']
   {
-   const half=($('board').offsetWidth||innerWidth)*(devicePixelRatio||1)<=reg.board.size[0]*.55
+   preloadedRes=boardResolution(reg,$('board').offsetWidth||innerWidth)
+    const half=preloadedRes==='half'
    for(const key of ['board','rack','rack_front'])resources.push(half?key+'_half':key)
   }
   await Promise.all(resources.map(key=>new Promise((resolve,reject)=>{
@@ -155,16 +158,20 @@ async function load(requestedBoard=board){
  }
  if(g!==generation)return
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='labBoardStyle';document.head.append(styleEl)}
- showBoard({board:requestedBoard,view:requestedView,reg})
+ showBoard({board:requestedBoard,view:requestedView,reg,preloadedRes})
  if(requestedBoard!==board)return
  $('boardNotice').hidden=true
+ // Do not compete with the active board or dictionary on touch-first devices.
+ if(!matchMedia('(hover: hover) and (pointer: fine)').matches||navigator.connection?.saveData||$('game').hidden)return
+ const loaded=current,other=loaded.view==='seated'?'overhead':'seated'
+ const stillCurrent=()=>generation===g&&current===loaded&&!$('game').hidden&&!document.hidden
  const idle=window.requestIdleCallback||(f=>setTimeout(f,1500))
- idle(()=>{const other=view==='seated'?'overhead':'seated';fetchReg(board,other).then(o=>{if(current?.board!==board)return;for(const k of ['board','rack','rack_front'])new Image().src=url(board,other,o.web[res==='half'?k+'_half':k]);for(const k of ['tiles','rack_tiles'])new Image().src=url(board,other,o.web[k])}).catch(()=>{})})
+ idle(()=>{if(!stillCurrent())return;fetchReg(loaded.board,other).then(o=>{if(!stillCurrent())return;const variant=boardResolution(o,$('board').offsetWidth||innerWidth);for(const k of ['board','rack','rack_front'])new Image().src=url(loaded.board,other,o.web[variant==='half'?k+'_half':k]);for(const k of ['tiles','rack_tiles'])new Image().src=url(loaded.board,other,o.web[k])}).catch(()=>{})})
 }
 function showBoard(next){
  current=next;res=''
  root.dataset.lab=current.board;root.dataset.labView=current.view
- measure();if(!res){res='full';styleEl.textContent=BASE+css(current.reg,current.board,current.view,false)}
+ measure();if(!res){res=next.preloadedRes||'full';styleEl.textContent=BASE+css(current.reg,current.board,current.view,res==='half')}
  paintTiles();syncUi();requestAnimationFrame(()=>{measure();requestAnimationFrame(measure)})
 }
 let boardPreviewTimer,previewing=false,saved=null

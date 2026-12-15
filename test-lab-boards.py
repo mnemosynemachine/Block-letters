@@ -184,6 +184,8 @@ def check_board_retry(browser):
 def run_size(browser, engine_name, size_name, viewport, dpr, touch):
     page = browser.new_page(viewport=viewport, device_scale_factor=dpr, has_touch=touch)
     errors = []
+    board_requests = []
+    page.on("request", lambda r: board_requests.append(r.url) if "/boards/" in r.url else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(base)
     page.evaluate(HELPERS)
@@ -191,11 +193,19 @@ def run_size(browser, engine_name, size_name, viewport, dpr, touch):
     page.wait_for_function("labBoards.state.ready", timeout=20000)
     state = page.evaluate("labBoards.state")
     check(state["board"] == "alhambra" and state["view"] == "overhead", f"{engine_name} {size_name}: default is {state}")
+    if touch:
+        expected = page.evaluate("()=>((document.getElementById('board').offsetWidth||innerWidth)*devicePixelRatio<=labBoards.registration().board.size[0]*.55)?'half':'full'")
+        check(state["res"] == expected, f"{engine_name} {size_name}: startup resolution {state['res']}, expected {expected}")
+        if expected == "half":
+            check(not any("/overhead/board.webp" in url for url in board_requests), f"{engine_name} {size_name}: redundant full board request on startup")
     try:
         page.evaluate("guestMode=true;mode('solo')")
         page.evaluate("()=>{const d=document.getElementById('difficulty');d.value='easy';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('soloStart').click()}")
         page.locator("#board button").first.wait_for(timeout=30000)
         my_turn(page)
+        if touch:
+            page.wait_for_timeout(1800)  # Beyond the fallback idle prefetch delay.
+            check(not any("/alhambra/seated/" in url for url in board_requests), f"{engine_name} {size_name}: unsolicited alternate view requests")
         if not touch: check_picker_gaps(page)
         # Geometry tests require a deterministic rack. Blank selection is tested
         # separately below, so random blanks cannot block all following checks.
