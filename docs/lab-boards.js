@@ -240,6 +240,8 @@ html[data-lab] #board>button.draft::before{filter:drop-shadow(0 0 5px rgba(140,2
 html[data-lab] #board>button.recent::before{filter:drop-shadow(0 0 5px rgba(255,214,120,.85))!important}
 html[data-lab] #rack{all:unset!important;display:block!important;position:relative!important;box-sizing:border-box!important;width:calc(var(--lab-bw,100%) * var(--lab-rack-share))!important;max-width:100%!important;margin:6px auto 0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;isolation:isolate!important;transform:translateY(var(--lab-lift,0px))!important}
 html[data-lab][data-lab-view=seated] #rack{margin-top:0!important}
+/* The legacy desktop tray reserves 20px for row labels. Painted seated boards hide those labels and must share the rack's full grid track. */
+html[data-lab][data-lab-view=seated]:not([data-focus-play=true]) #game #rackStage{margin-left:0!important}
 html[data-lab] #rack[hidden]{display:none!important}
 html[data-lab] #rack::before{content:none!important}
 html[data-lab] #rack::after{all:unset!important;content:""!important;position:absolute!important;inset:0!important;background-size:100% 100%!important;background-repeat:no-repeat!important;pointer-events:none!important;z-index:20!important}
