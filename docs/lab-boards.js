@@ -55,9 +55,9 @@ function css(reg,b,v,half){
  out.push(q(`#rack{aspect-ratio:${RW}/${RH}!important;background-image:url("${img('rack')}")!important}`))
  out.push(q(`#rack::after{background-image:url("${img('rack_front')}")!important}`))
  const tiles=`url("${url(b,v,reg.web.tiles)}")`,rackTiles=`url("${url(b,v,reg.web.rack_tiles)}")`
- out.push(q(`#board>.tile::before,#dragGhost::before{background-image:${tiles}!important}`))
+ out.push(q(`#board>button.tile::before,#dragGhost::before{background-image:${tiles}!important}`))
  out.push(q(`#board>.tile{width:${n(f1[0]-f0[0])}px!important;height:${n(f1[1]-f0[1])}px!important}`))
- out.push(q(`#board>.tile::before{left:${n(T.offset_from_cell_tl[0]-f0[0])}px!important;top:${n(T.offset_from_cell_tl[1]-f0[1])}px!important;width:${n(T.size[0])}px!important;height:${n(T.size[1])}px!important}`))
+ out.push(q(`#board>button.tile::before{left:${n(T.offset_from_cell_tl[0]-f0[0])}px!important;top:${n(T.offset_from_cell_tl[1]-f0[1])}px!important;width:${n(T.size[0])}px!important;height:${n(T.size[1])}px!important}`))
  out.push(q(`#dragGhost{aspect-ratio:${n(T.size[0])}/${n(T.size[1])}}`))
  out.push(q(`#rack>button{width:${n(r1[0]-r0[0])}px!important;height:${n(r1[1]-r0[1])}px!important}`))
  out.push(q(`#rack>button::before{background-image:${rackTiles}!important;left:${n(R.tile.offset_from_slot[0]-r0[0])}px!important;top:${n(R.tile.offset_from_slot[1]-r0[1])}px!important;width:${n(R.tile.size[0])}px!important;height:${n(R.tile.size[1])}px!important}`))
@@ -110,7 +110,19 @@ async function load(){
  const g=++generation
  hideTag();closeLegend()
  if(board==='off'){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();return}
- let reg;try{reg=await fetchReg(board,view)}catch{if(g===generation){delete root.dataset.lab;syncUi()}return}
+ const requestedBoard=board,requestedView=view
+ let reg;try{
+  reg=await fetchReg(requestedBoard,requestedView)
+  await Promise.all(['tiles','rack_tiles'].map(key=>new Promise((resolve,reject)=>{
+   const image=new Image(),timeout=setTimeout(()=>reject(Error('Tile atlas timed out')),12000)
+   image.onload=()=>{clearTimeout(timeout);image.naturalWidth?resolve():reject(Error('Empty tile atlas'))}
+   image.onerror=()=>{clearTimeout(timeout);reject(Error('Tile atlas unavailable'))}
+   image.src=url(requestedBoard,requestedView,reg.web[key])
+  })))
+ }catch(error){
+  if(g===generation){current=null;delete root.dataset.lab;delete root.dataset.labView;if(styleEl)styleEl.textContent=BASE;syncUi();console.warn('Painted board unavailable; classic rendering retained',error)}
+  return
+ }
  if(g!==generation)return
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='labBoardStyle';document.head.append(styleEl)}
  current={board,view,reg};res=''
@@ -249,7 +261,7 @@ html[data-lab] #board>button.target:not(.tile){background:rgba(255,236,176,.2)!i
 html[data-lab] #board>button.draftOption:not(.tile){background:rgba(255,255,255,.07)!important}
 html[data-lab] #board>button:focus-visible{outline:5px solid #fff!important;outline-offset:-5px!important}
 html[data-lab][data-lab-labels] #board>button:is(.bTW,.bDW,.bTL,.bDL):not(.tile){display:grid!important;place-items:center!important;color:#fffdf8!important;font:800 26px/1 system-ui,-apple-system,sans-serif!important;letter-spacing:.02em!important;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 6px rgba(0,0,0,.45)!important}
-html[data-lab] #board>button.tile::before,html[data-lab] #rack>button::before{all:unset!important;content:""!important;position:absolute!important;pointer-events:none!important;z-index:-1!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
+html[data-lab] #board>button.tile::before,html[data-lab] #rack>button::before{all:unset!important;content:""!important;position:absolute!important;pointer-events:none!important;z-index:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
 html[data-lab] #board>button.tile.assignedBlank,html[data-lab] #rack>button.assignedBlank{display:grid!important;place-items:center!important;color:#3a2f26!important;font:700 58px/1 Georgia,serif!important}
 html[data-lab] #board>button.draft::before{filter:drop-shadow(0 0 5px rgba(140,205,255,.95))!important}
 html[data-lab] #board>button.recent::before{filter:drop-shadow(0 0 5px rgba(255,214,120,.85))!important}
@@ -267,7 +279,7 @@ html[data-lab] #rack>button.used::before{opacity:0!important}
 html[data-lab] #rack>button.selected::before{translate:0 -34px!important;filter:drop-shadow(0 0 9px rgba(255,222,150,.95))!important}
 html[data-lab] #rack>button:focus-visible{outline:6px solid #fff!important;outline-offset:4px!important;border-radius:10px!important}
 html[data-lab] #dragGhost{pointer-events:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:transparent!important;height:auto!important;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
-html[data-lab] #dragGhost::before{pointer-events:none!important;content:""!important;position:absolute!important;inset:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
+html[data-lab] #dragGhost::before{pointer-events:none!important;content:""!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;opacity:1!important;z-index:0!important;background-repeat:no-repeat!important;background-size:900% 600%!important;background-position:calc(var(--fx,0)*12.5%) calc(var(--fy,0)*20%)!important}
 html[data-lab] #dragGhost sub{display:none!important}
 html[data-lab] #dragGhost.assignedBlank{color:#3a2f26!important;font-family:Georgia,serif!important}
 html[data-lab] #rackStage{display:flex!important;flex-direction:column!important}
