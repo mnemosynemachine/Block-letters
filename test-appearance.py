@@ -180,10 +180,12 @@ with sync_playwright() as p:
             print(engine.name,"board style",theme,page.evaluate("JSON.stringify({baking:(window.Materials&&Materials.stats||[]).length,materials:document.documentElement.dataset.materials||''})"),flush=True)
             page.locator("#appearance").click()
             page.locator("#theme-"+theme).click()
+            # Materials are baked asynchronously; the legacy styles are the fallback without WebGL. Wait for the bake before
+            # closing settings: on WebKit's software renderer the Jade bake can keep the close button from settling for 30 s.
+            page.wait_for_function("t => document.documentElement.dataset.materials===t || document.documentElement.dataset.materialEngine==='off'",arg=theme,timeout=60000)
             page.locator("#preferences button[aria-label='Close settings']").click()
             page.wait_for_timeout(400)
             assert page.evaluate("document.documentElement.dataset.board")==theme
-            # Materials are baked asynchronously; the legacy styles are the fallback without WebGL.
             page.wait_for_function("t => document.documentElement.dataset.materials===t || document.documentElement.dataset.materialEngine==='off'",arg=theme,timeout=60000)
             assert "letters left" in page.locator("#bag").text_content().lower()
             rack_tile=page.locator("#rack button").first

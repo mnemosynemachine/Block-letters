@@ -66,7 +66,7 @@ def settle(page, skin=False, theme="ocean"):
     if skin:
         page.wait_for_function("document.documentElement.dataset.skin||document.documentElement.dataset.skinError", timeout=60000)
     else:
-        page.wait_for_function("document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials===t", arg=theme, timeout=120000)
+        page.wait_for_function("t=>document.documentElement.dataset.materialEngine==='off'||document.documentElement.dataset.materials===t", arg=theme, timeout=120000)
     page.wait_for_timeout(300)
 
 def check_squares(page, label):
