@@ -22,6 +22,13 @@ def resize(browser_page, size):
 with sync_playwright() as p:
     for engine in (p.chromium,p.webkit):
         browser=engine.launch()
+        # These checks cover the classic boards; the painted Lab boards have their own test (test-lab-boards.py).
+        _new_page=browser.new_page
+        def classic_page(**kw):
+            pg=_new_page(**kw)
+            pg.add_init_script("try{if(!localStorage.getItem('tile-error:lab-board'))localStorage.setItem('tile-error:lab-board','off')}catch(e){}")
+            return pg
+        browser.new_page=classic_page
         page=browser.new_page(viewport={"width":1024,"height":1366},color_scheme="dark")
         page.goto(base)
         page.wait_for_function("document.documentElement.dataset.resolvedAppearance === 'dark'")
