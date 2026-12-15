@@ -11,9 +11,11 @@ const N = 15, CENTER = 112;
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const FMT = params.get('fmt') === 'avif' ? 'avif' : 'webp';
-const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry'];
+const EXPS = ['001', '002', '003', '004', '005', 'murano', 'maison', 'foundry', 'basilica'];
 // Board themes (006+) share Jade 005's pipeline; each has its own title and legend.
 const THEMES = {
+  basilica: {title: 'Tile &amp; Error · Basilica', words: [['CHAPEL', 'F8', 'across'], ['VAULT', 'H7', 'down']], rack: 'GOTHIC?', legend: [['#6b1830', 'Porphyry square, gilt quatrefoil: triple word'], ['#1f3a8a', 'Lapis square, gilt cross: double word'],
+    ['#5f8a55', 'Verde antico square, gilt trefoil: triple letter'], ['linear-gradient(135deg,#a8741f,#f1c766,#a8741f)', 'Gold mosaic square: double letter'], ['#1f3a8a', 'Lapis square, gilt rosette (H8): start, double word']]},
   foundry: {title: 'Tile &amp; Error · Foundry', words: [['FORGE', 'F8', 'across'], ['STEEL', 'J5', 'down']], rack: 'RIVETS?', legend: [['linear-gradient(135deg,#e7a58f,#b8705c)', 'Rose gold square, engraved gear: triple word'],
     ['repeating-linear-gradient(160deg,#2b2c30 0 3px,#a9abaf 3px 5px)', 'Damascus steel square, engraved diamond: double word'],
     ['linear-gradient(135deg,#d9b25a,#8a4f2a,#6b3a8f,#2b5fb8)', 'Heat-tinted titanium square, engraved squares: triple letter'],
@@ -119,7 +121,7 @@ let tileLayer, cells = [], rackLayer;
 function buildBoard() {
   const [W, Hh] = R.board.size;
   boardStage.style.width = px(W); boardStage.style.height = px(Hh);
-  boardStage.append(img('board', W, Hh));                                   // L1
+  boardStage.append(img('board', W, Hh + (R.board.overlap || 0)));                                   // L1
   const inl = document.createElement('div'); inl.className = 'layer';       // L3
   for (const [i, k] of Object.entries(BONUS)) {
     const key = +i === CENTER ? 'STAR' : k, S = R.board.inlays[key], [cx, cy] = cellTL(+i);

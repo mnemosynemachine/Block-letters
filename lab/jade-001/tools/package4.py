@@ -47,12 +47,14 @@ bb = scene_im.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
 x0, y0, x1, y1 = max(0, bb[0] - 6), max(0, bb[1] - 6), min(scene_im.width, bb[2] + 6), min(scene_im.height, bb[3] + 6)
 cut = S['cut_y']
 board_im = scene_im.crop((x0, y0, x1, cut)); rack_im = scene_im.crop((x0, cut, x1, y1)); front_im = front.crop((x0, cut, x1, y1))
-save(board_im, 'board'); save(rack_im, 'rack-back'); save(front_im, 'rack-front')
+from seam import feather
+board_px, rack_px, OVERLAP = feather(board_im, rack_im)   # hide the 1 px hairline at the cut
+save(board_px, 'board'); save(rack_px, 'rack-back'); save(front_im, 'rack-front')
 B = lambda p: [round(p[0] - x0, 3), round(p[1] - y0, 3)]
 Rk = lambda p: [round(p[0] - x0, 3), round(p[1] - cut, 3)]
 
 reg = {'attached': True, 'elev_deg': S['elev'], 'grid_intrusions': S['grid_intrusions'],
-       'board': {'size': list(board_im.size), 'tilt_deg': 90 - S['elev'],
+       'board': {'size': list(board_im.size), 'overlap': OVERLAP, 'tilt_deg': 90 - S['elev'],
                  'grid': {k: B(v) for k, v in S['grid_corners_px'].items()}, 'inlays': {}}}
 # board tile: one sprite per letter rendered on the centre square; the page scales it per square
 r = T['tile_region_px']; ctl = T['tile_cell_tl_px']
